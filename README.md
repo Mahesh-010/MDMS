@@ -1,23 +1,74 @@
-# MDMS
+# MDMS – Meter Data Management System
 
-Phase 1 of the Meter Data Management System is a read-only front end built with
-Vite, React, TypeScript, React Router, Axios, Recharts, and JSON Server.
+## Overview
+
+MDMS is a web-based Meter Data Management System developed using React and TypeScript. It provides separate interfaces for Enterprise Administrators, Zone Administrators, and End Users to manage and monitor meter-related information.
+
+The project uses JSON Server as a demonstration API and generated sample data for development and testing.
+
+## Features
+
+### 1. Enterprise Admin
+
+- Enterprise dashboard with key statistics.
+- Zone management.
+- Meter management.
+- User and role management.
+- Reports and analytics.
+- Alert monitoring.
+- Audit log viewing.
+- Enterprise settings.
+
+### 2. Zone Admin
+
+- Zone dashboard with zone-specific statistics.
+- Meter management and meter details.
+- Customer management.
+- Reports and billing analytics.
+- Alert monitoring and status updates.
+- Zone-level settings, including daily usage alert threshold.
+
+### 3. End User
+
+- Personal dashboard.
+- Meter data and consumption information.
+- Bill listing and bill details.
+- Alerts and notifications.
+- User settings.
+
+## Technology Stack
+
+| Category          | Technologies              |
+| ----------------- | ------------------------- |
+| Frontend          | React, TypeScript, Vite   |
+| Routing           | React Router              |
+| API Requests      | Axios                     |
+| Charts            | Recharts                  |
+| Demo Backend      | JSON Server               |
+| Styling           | CSS                       |
+| Development Tools | Node.js, npm, Git, GitHub |
 
 ## Requirements
 
 - Node.js 20.19+ or 22.12+
 - npm
 
-## Install
+## Installation
 
-From the project directory (the folder containing `package.json`), install the
-dependencies:
+Clone the repository:
+
+```bash
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd MDMS
+```
+
+Install dependencies:
 
 ```bash
 npm install
 ```
 
-## Generate sample data
+## Generate Sample Data
 
 Generate and validate the sample database:
 
@@ -25,65 +76,132 @@ Generate and validate the sample database:
 npm run seed
 ```
 
-> **Warning:** seeding replaces `db.json` with the generated sample dataset.
+**Warning:** Running the seed command replaces `db.json` with the generated sample dataset. Back up any data you want to keep before running it.
 
-## Run JSON Server
+## Run the Application
 
-In a terminal, start the API:
+Start the JSON Server in the first terminal:
 
 ```bash
 npm run api
 ```
 
-The API listens at `http://localhost:3001`.
+The API will be available at:
 
-## Run the web app
+`http://localhost:3001`
 
-In a second terminal, start Vite:
+Start the React application in a second terminal:
 
 ```bash
 npm run dev
 ```
 
-Open the local URL printed by Vite (normally
-`http://localhost:5173`). The end-user dashboard is at
-`http://localhost:5173/user/dashboard`.
+Open the local URL printed by Vite, normally:
 
-## Other commands
+`http://localhost:5173`
 
-```bash
-npm run build  # Type-check and create a production build in dist/
-npm run lint   # Run ESLint
-npm run preview # Preview the production build locally
-```
+## Demo Navigation
 
-The login, password recovery, and dashboard screens are demonstration UI; no
-authentication, payment, or write APIs are connected. Routes not implemented
-yet display title-only placeholders.
+The application provides demonstration entry points for:
 
-## JSON Server query examples
+- Enterprise Admin
+- Zone Admin
+- End User
 
-This project uses `json-server@1.0.0-beta.15`. Filtering, sorting, and
-pagination are performed by the API:
+The login and role-selection flow is for demonstration purposes and is not connected to production authentication.
+
+## Available Scripts
+
+| Command           | Description                            |
+| ----------------- | -------------------------------------- |
+| `npm install`     | Install project dependencies           |
+| `npm run seed`    | Generate sample database               |
+| `npm run api`     | Start JSON Server                      |
+| `npm run dev`     | Start Vite development server          |
+| `npm run build`   | Type-check and create production build |
+| `npm run lint`    | Run ESLint                             |
+| `npm run preview` | Preview production build               |
+
+## Project Structure
 
 ```text
-# Exact filters
+MDMS/
+├── public/
+├── scripts/
+│   └── generate-data.js
+├── src/
+│   ├── app/
+│   ├── auth/
+│   ├── modules/
+│   │   ├── enterprise-admin/
+│   │   ├── zone-admin/
+│   │   └── end-user/
+│   ├── services/
+│   ├── shared/
+│   └── main.tsx
+├── db.json
+├── index.html
+├── package.json
+├── tsconfig.json
+└── vite.config.ts
+```
+
+## JSON Server API Examples
+
+This project uses `json-server@1.0.0-beta.15`.
+
+### Filtering
+
+```text
 /meters?zoneId=zone-mangalore&status=active
-
-# Conditions use field:operator=value
 /bills?status:eq=overdue&amount:gte=500
-
-# Case-insensitive substring search
 /users?name:contains=an
+```
 
-# Sort ascending, or prefix a field with "-" for descending
+### Sorting
+
+```text
 /bills?_sort=issuedAt
 /bills?_sort=-issuedAt,amount
+```
 
-# Filter, sort, and paginate together
+### Pagination
+
+```text
 /bills?ownerId=customer-001&_sort=-issuedAt&_page=1&_per_page=10
 ```
 
-Supported condition operators include `eq`, `ne`, `lt`, `lte`, `gt`, `gte`,
-`in`, `contains`, `startsWith`, and `endsWith`. Pagination uses `_page` and
-`_per_page` and returns a `data` array with paging metadata.
+Supported condition operators include:
+
+`eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `in`, `contains`, `startsWith`, and `endsWith`.
+
+Pagination uses `_page` and `_per_page`, returning a `data` array with paging metadata.
+
+## Demo Limitations
+
+- Authentication and role selection are demonstration functionality.
+- There is no production authentication or backend-enforced role authorization.
+- JSON Server provides the demonstration data API; it is not a production backend.
+- Status and settings changes are demonstration operations and may update the local JSON database.
+- Sample data is generated for development and testing.
+
+## Validation
+
+Run the following commands before submitting changes:
+
+```bash
+npm run build
+npm run lint
+```
+
+## Future Scope
+
+- Integration with a production backend using ASP.NET Core Web API.
+- SQL Server database integration.
+- Secure authentication and role-based authorization.
+- Real-time meter data collection and monitoring.
+- Advanced reporting and analytics.
+
+## Contributors
+
+Developed collaboratively as part of the MDMS project.
