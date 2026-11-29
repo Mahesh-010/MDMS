@@ -10,6 +10,10 @@ import { PageLoader } from "../shared/components/PageLoader";
 import { ServerErrorPage } from "../shared/components/ServerErrorPage";
 import { AppLayout } from "../shared/layout/AppLayout";
 import { StatusPage } from "../shared/pages/StatusPage";
+import ZoneUserManagementPage from "../modules/zone-admin/pages/ZoneUserManagementPage";
+import ZoneReportsPage from "../modules/zone-admin/pages/ZoneReportsPage";
+import ZoneAlertsPage from "../modules/zone-admin/pages/ZoneAlertsPage";
+import ZoneSettingsPage from "../modules/zone-admin/pages/ZoneSettingsPage";
 
 function lazyPlaceholder(title: string) {
   return lazy(() =>
@@ -203,13 +207,64 @@ const appRoutes: RouteObject[] = [
         index: true,
         element: <Navigate replace to="/zone/dashboard" />,
       },
-      { path: "dashboard", element: pageElement("Zone dashboard") },
-      { path: "meters", element: pageElement("Zone meters") },
-      { path: "meters/:meterId", element: pageElement("Meter details") },
-      { path: "users", element: pageElement("Zone users") },
-      { path: "reports", element: pageElement("Zone reports") },
-      { path: "alerts", element: pageElement("Zone alerts") },
-      { path: "settings", element: pageElement("Zone settings") },
+      {
+        path: "dashboard",
+        lazy: async () => {
+          const { default: ZoneDashboardPage } = await import(
+            "../modules/zone-admin/pages/ZoneDashboardPage"
+          );
+          return {
+            element: (
+              <Suspense fallback={<PageLoader />}>
+                <ZoneDashboardPage />
+              </Suspense>
+            ),
+          };
+        },
+      },
+      {
+        path: "meters",
+        lazy: async () => {
+          const { default: ZoneMeterManagementPage } = await import(
+            "../modules/zone-admin/pages/ZoneMeterManagementPage"
+          );
+          return {
+            element: (
+              <Suspense fallback={<PageLoader />}>
+                <ZoneMeterManagementPage />
+              </Suspense>
+            ),
+          };
+        },
+      },
+      {
+        path: "meters/:meterId",
+        lazy: async () => {
+          const { default: ZoneMeterDetailsPage } = await import(
+            "../modules/zone-admin/pages/ZoneMeterDetailsPage"
+          );
+          return {
+            element: (
+              <Suspense fallback={<PageLoader />}>
+                <ZoneMeterDetailsPage />
+              </Suspense>
+            ),
+          };
+        },
+      },
+      { path: "users", element: <ZoneUserManagementPage /> },
+      {
+        path: "reports",
+        element: <ZoneReportsPage />,
+      },
+      {
+        path: "alerts",
+        element: <ZoneAlertsPage />,
+      },
+      {
+        path: "settings",
+        element: <ZoneSettingsPage />,
+      },
     ],
   },
   {

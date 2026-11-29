@@ -1,0 +1,212 @@
+import { useEffect, useState } from "react";
+import type { Setting } from "../../../shared/types";
+import { PageHeader } from "../../../shared/components/PageHeader";
+import { Loader } from "../../../shared/components/Loader";
+import {
+  getZoneSettings,
+  updateZoneSetting,
+} from "../services/zoneAdminService";
+import type { ZoneSettingsData } from "../services/zoneAdminService";
+import "./ZoneAdminPages.css";
+
+const DAILY_THRESHOLD_KEY = "alert.dailyUsageThresholdKwh";
+
+export default function ZoneSettingsPage() {
+  const [data, setData] = useState<ZoneSettingsData | null>(null);
+  const [threshold, setThreshold] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    getZoneSettings()
+      .then((result) => {
+        if (!active) return;
+
+        setData(result);
+
+        const thresholdSetting = result.settings.find(
+          (setting) => setting.key === DAILY_THRESHOLD_KEY,
+        );
+
+        setThreshold(thresholdSetting ? String(thresholdSetting.value) : "");
+      })
+      .catch(() => {
+        if (active) setError("Unable to load zone settings.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSave() {
+    const numericValue = Number(threshold);
+
+    if (!Number.isFinite(numericValue) || numericValue <= 0) {
+      setError("Enter a valid threshold greater than zero.");
+      setSuccess("");
+      return;
+    }
+
+    const setting = data?.settings.find(
+      (item) => item.key === DAILY_THRESHOLD_KEY,
+    );
+
+    if (!setting) {
+      setError("The daily usage threshold setting was not found.");
+      setSuccess("");
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const updated: Setting = await updateZoneSetting(
+        setting.id,
+        numericValue,
+      );
+
+      setData((current) =>
+        current
+          ? {
+              ...current,
+              settings: current.settings.map((item) =>
+                item.id === updated.id ? updated : item,
+              ),
+            }
+          : current,
+      );
+
+      setThreshold(String(updated.value));
+      setSuccess("Zone settings updated successfully.");
+    } catch {
+      setError("Could not save settings. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) return <Loader size="large" />;
+
+  const thresholdExists = data?.settings.some(
+    (setting) => setting.key === DAILY_THRESHOLD_KEY,
+  );
+
+  return (
+    <div className="zone-admin-page">
+      <PageHeader
+        title="Zone Settings"
+        subtitle="Manage configuration settings for your zone."
+      />
+
+      {error && <div className="zone-error-message">{error}</div>}
+      {success && <div className="zone-success-message">{success}</div>}
+
+      <section className="zone-panel">
+        <div className="zone-panel-header">
+          <div>
+            <h2>Zone Information</h2>
+            <p>Details of the zone assigned to this administrator.</p>
+          </div>
+        </div>
+
+        <div className="zone-settings-info">
+          <div>
+            <span>Zone Name</span>
+            <strong>{data?.zone.name ?? "—"}</strong>
+          </div>
+          <div>
+            <span>Zone Code</span>
+            <strong>{data?.zone.code ?? "—"}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section className="zone-panel">
+        <div className="zone-panel-header">
+          <div>
+            <h2>Alert Configuration</h2>
+            <p>Configure the daily consumption alert threshold.</p>
+          </div>
+        </div>
+
+        {thresholdExists ? (
+          <div className="zone-setting-field">
+            <label htmlFor="daily-threshold">Daily Usage Threshold (kWh)</label>
+            <p>An alert threshold value used for daily usage monitoring.</p>
+
+            <input
+              id="daily-threshold"
+              className="zone-search-input"
+              type="number"
+              min="1"
+              step="1"
+              value={threshold}
+              onChange={(event) => setThreshold(event.target.value)}
+            />
+
+            <button
+              type="button"
+              className="zone-save-button"
+              disabled={saving}
+              onClick={() => void handleSave()}
+            >
+              {saving ? "Saving..." : "Save Settings"}
+            </button>
+          </div>
+        ) : (
+          <div className="zone-empty-state">
+            The daily usage threshold setting is not configured for this zone.
+          </div>
+        )}
+      </section>
+
+      <section className="zone-panel">
+        <div className="zone-panel-header">
+          <div>
+            <h2>Available Zone Settings</h2>
+            <p>Settings currently stored for this zone.</p>
+          </div>
+        </div>
+
+        <div className="zone-table-wrapper">
+          <table className="zone-table">
+            <thead>
+              <tr>
+                <th>Setting</th>
+                <th>Value</th>
+                <th>Scope</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data?.settings ?? []).map((setting) => (
+                <tr key={setting.id}>
+                  <td>{setting.key}</td>
+                  <td>{String(setting.value)}</td>
+                  <td>{setting.scope}</td>
+                </tr>
+              ))}
+
+              {data?.settings.length === 0 && (
+                <tr>
+                  <td colSpan={3} className="zone-empty-state">
+                    No zone settings available.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
