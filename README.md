@@ -58,7 +58,7 @@ The project uses JSON Server as a demonstration API and generated sample data fo
 Clone the repository:
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/Mahesh-010/MDMS
 cd MDMS
 ```
 
