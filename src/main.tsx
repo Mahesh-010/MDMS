@@ -1,10 +1,13 @@
+
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router-dom'
 import { router } from './app/routes'
+import { AuthProvider } from './auth/context/AuthContext.tsx'
 import './index.css'
 
 const savedTheme = window.localStorage.getItem('mdms-theme')
+
 if (savedTheme === 'light' || savedTheme === 'dark') {
   document.documentElement.dataset.theme = savedTheme
 } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -13,6 +16,8 @@ if (savedTheme === 'light' || savedTheme === 'dark') {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </StrictMode>,
 )

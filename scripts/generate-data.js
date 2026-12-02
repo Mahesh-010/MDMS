@@ -42,18 +42,22 @@ const makeAddress = (city) => ({
   postalCode: String(faker.number.int({ min: 570001, max: 581999 })),
   country: 'India',
 })
+
 const makeUser = (role, zoneId, city) => {
   const name = faker.person.fullName()
   const emailName = name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '')
+
   const user = {
     id: `${role}-${String(users.length + 1).padStart(3, '0')}`,
     name,
     email: `${emailName}.${emailSequence++}@mdms.example`,
+    password: 'Mdms@123',
     role,
     zoneId,
     status: 'active',
     address: makeAddress(city),
   }
+
   users.push(user)
   return user
 }

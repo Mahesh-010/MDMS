@@ -1,6 +1,8 @@
+
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { roleLabels, type AppRole, type ThemeMode } from './menuConfig'
+import { useAuth } from '../../auth/context/useAuth'
 
 interface HeaderProps {
   theme: ThemeMode
@@ -18,6 +20,16 @@ export function Header({
   role,
 }: HeaderProps) {
   const [language, setLanguage] = useState('en')
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  const userName = user?.name ?? 'User'
+  const userInitial = userName.charAt(0).toUpperCase()
+
+  function handleLogout() {
+    logout()
+    navigate('/login', { replace: true })
+  }
 
   return (
     <header className="app-header">
@@ -31,14 +43,25 @@ export function Header({
         >
           <span aria-hidden="true">{isSidebarOpen ? '×' : '☰'}</span>
         </button>
-        <Link to={`/${role === 'end-user' ? 'user' : role}/dashboard`} className="app-brand">
+
+        <Link
+          to={`/${role === 'end-user' ? 'user' : role}/dashboard`}
+          className="app-brand"
+        >
           MDMS
         </Link>
-        <span className="app-product-name">Meter Data Management System</span>
+
+        <span className="app-product-name">
+          Meter Data Management System
+        </span>
       </div>
 
       <div className="header-actions">
-        <button type="button" className="header-icon-button notification-button" aria-label="Notifications, 3 unread">
+        <button
+          type="button"
+          className="header-icon-button notification-button"
+          aria-label="Notifications, 3 unread"
+        >
           <svg
             viewBox="0 0 24 24"
             width="20"
@@ -61,8 +84,12 @@ export function Header({
           aria-pressed={theme === 'dark'}
           onClick={() => onThemeChange(theme === 'light' ? 'dark' : 'light')}
         >
-          <span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span>
-          <span className="theme-toggle-label">{theme === 'light' ? 'Dark' : 'Light'}</span>
+          <span aria-hidden="true">
+            {theme === 'light' ? '☾' : '☀'}
+          </span>
+          <span className="theme-toggle-label">
+            {theme === 'light' ? 'Dark' : 'Light'}
+          </span>
         </button>
 
         <label className="language-control">
@@ -80,17 +107,27 @@ export function Header({
 
         <details className="profile-menu">
           <summary aria-label="Open profile menu">
-            <span className="profile-avatar" aria-hidden="true">U</span>
-            <span className="profile-name">User</span>
+            <span className="profile-avatar" aria-hidden="true">
+              {userInitial}
+            </span>
+            <span className="profile-name">{userName}</span>
             <span aria-hidden="true">⌄</span>
           </summary>
+
           <div className="profile-menu-panel">
-            <p className="profile-menu-role">{roleLabels[role]}</p>
+            <p className="profile-menu-role">
+              {roleLabels[role]}
+            </p>
+
             <Link to="/profile">Profile</Link>
+
             <Link to={`/${role === 'end-user' ? 'user' : role}/settings`}>
               Settings
             </Link>
-            <Link to="/login">Logout</Link>
+
+            <button type="button" onClick={handleLogout}>
+              Logout
+            </button>
           </div>
         </details>
       </div>
