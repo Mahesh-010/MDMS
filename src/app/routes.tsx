@@ -408,7 +408,22 @@ const appRoutes: RouteObject[] = [
   {
     path: "profile",
     element: <AppLayout role="end-user" />,
-    children: [{ index: true, element: pageElement("Profile") }],
+    children: [
+      {
+        index: true,
+        lazy: async () => {
+          const { default: ProfilePage } =
+            await import("../shared/pages/ProfilePage");
+          return {
+            element: (
+              <Suspense fallback={<PageLoader />}>
+                <ProfilePage />
+              </Suspense>
+            ),
+          };
+        },
+      },
+    ],
   },
 ];
 

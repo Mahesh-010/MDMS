@@ -21,10 +21,19 @@ export interface User {
   id: string
   name: string
   email: string
+  phone?: string
+  passwordHash?: string
+  notificationPreferences?: NotificationPreferences
   role: UserRole
   zoneId: string | null
   status: RecordStatus
   address: IndianAddress
+  deactivatedAt?: string | null
+}
+
+export interface NotificationPreferences {
+  email: boolean
+  sms: boolean
 }
 
 export type MeterStatus = 'active' | 'inactive' | 'underMaintenance'
@@ -34,6 +43,8 @@ export interface Meter {
   serialNumber: string
   ownerId: string
   zoneId: string
+  tariffCategory?: string
+  address?: string
   status: MeterStatus
   installedAt: string
   latestReadingKwh: number
@@ -139,6 +150,16 @@ export interface AuditLog {
   createdAt: string
 }
 
+export interface MailPreview {
+  id: string
+  userId: string
+  to: string
+  subject: string
+  body: string
+  status: 'queued'
+  createdAt: string
+}
+
 export type SettingValue = string | number | boolean
 export type SettingScope = 'enterprise' | 'zone' | 'user'
 
@@ -160,6 +181,7 @@ export interface MdmsDatabase {
   consumption: ConsumptionPointRecord[]
   alerts: Alert[]
   notifications: Notification[]
+  mails: MailPreview[]
   auditLogs: AuditLog[]
   settings: Setting[]
 }

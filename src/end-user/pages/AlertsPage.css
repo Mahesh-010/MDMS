@@ -308,6 +308,28 @@
   gap: 10px;
 }
 
+.notification-mark-read {
+  padding: 6px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.notification-mark-read:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+}
+
+.notification-mark-read:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .notification-heading h3 {
   margin: 0;
   color: var(--color-text-heading);

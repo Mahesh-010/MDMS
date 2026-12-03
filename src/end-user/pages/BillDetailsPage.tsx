@@ -5,10 +5,8 @@ import { StatCard } from "../../shared/components/StatCard";
 import { StatusBadge } from "../../shared/components/StatusBadge";
 import { Loader } from "../../shared/components/Loader";
 import { getBillDetails } from "../services/billsService";
-import type {
-  BillDetailsData,
-  // The data type is imported from the billing service.
-} from "../services/billsService";
+import type { BillDetailsData } from "../services/billsService";
+import { downloadBillPdf } from "../services/billPdfService";
 import type { BillStatus } from "../../shared/types";
 import "./BillDetailsPage.css";
 
@@ -42,6 +40,7 @@ export default function BillDetailsPage() {
   const [selectedDayId, setSelectedDayId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const loadDetails = useCallback(async () => {
     if (!billId) {
@@ -129,11 +128,45 @@ export default function BillDetailsPage() {
         subtitle={`Detailed billing information for ${bill.id}`}
       />
 
-      <div className="bill-details-back">
+      <div className="bill-details-back" data-print-hidden>
         <Link to="/user/bills" className="bill-back-link">
           ← Back to Billing History
         </Link>
       </div>
+
+      <div className="bill-action-buttons" data-print-hidden>
+        <button
+          className="ui-button ui-button--secondary"
+          type="button"
+          onClick={() => window.print()}
+        >
+          Print bill
+        </button>
+        <button
+          className="ui-button ui-button--primary"
+          type="button"
+          onClick={() => {
+            setPdfError(null);
+            try {
+              downloadBillPdf(details);
+            } catch (err: unknown) {
+              setPdfError(
+                err instanceof Error
+                  ? err.message
+                  : "Unable to generate the bill PDF.",
+              );
+            }
+          }}
+        >
+          Download PDF
+        </button>
+      </div>
+
+      {pdfError && (
+        <p className="bill-action-error" role="alert">
+          {pdfError}
+        </p>
+      )}
 
       {/* Bill overview */}
       <section className="bill-overview">

@@ -3,13 +3,21 @@ import { EmptyState } from "../../shared/components/EmptyState";
 import { Loader } from "../../shared/components/Loader";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { StatCard } from "../../shared/components/StatCard";
+import { Toast } from "../../shared/components/Toast";
 import type {
   Alert,
   AlertSeverity,
   AlertStatus,
   Notification,
 } from "../../shared/types";
-import { getCustomerAlerts } from "../services/alertsService";
+import {
+  getCustomerAlerts,
+  getCustomerNotifications,
+} from "../services/alertsService";
+import {
+  markNotificationRead,
+  type NotificationFilter,
+} from "../../shared/services/notificationService";
 import type { CustomerAlertsData } from "../services/alertsService";
 import "./AlertsPage.css";
 
@@ -51,9 +59,20 @@ export default function AlertsPage() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("alerts");
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [notificationFilter, setNotificationFilter] =
+    useState<NotificationFilter>("all");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const [markingNotificationIds, setMarkingNotificationIds] = useState<
+    Set<string>
+  >(() => new Set());
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    variant: "success" | "error";
+    title: string;
+    message: string;
+  } | null>(null);
 
   const loadAlerts = useCallback(() => getCustomerAlerts(), []);
 
@@ -132,6 +151,78 @@ export default function AlertsPage() {
     });
   }, [notifications, search]);
 
+  async function handleNotificationFilterChange(
+    filter: NotificationFilter,
+  ): Promise<void> {
+    if (!data || filter === notificationFilter) return;
+
+    setLoadingNotifications(true);
+    try {
+      const results = await getCustomerNotifications(data.customer.id, filter);
+      setData((current) =>
+        current ? { ...current, notifications: results } : current,
+      );
+      setNotificationFilter(filter);
+    } catch (err: unknown) {
+      setToast({
+        variant: "error",
+        title: "Unable to filter notifications",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Unable to load your notifications.",
+      });
+    } finally {
+      setLoadingNotifications(false);
+    }
+  }
+
+  async function handleMarkAsRead(notification: Notification): Promise<void> {
+    if (!data || notification.readAt || markingNotificationIds.has(notification.id)) {
+      return;
+    }
+
+    setMarkingNotificationIds((current) => new Set(current).add(notification.id));
+    try {
+      const updated = await markNotificationRead(
+        notification.id,
+        data.customer.id,
+      );
+      setData((current) => {
+        if (!current) return current;
+        return {
+          ...current,
+          notifications:
+            notificationFilter === "unread"
+              ? current.notifications.filter((item) => item.id !== updated.id)
+              : current.notifications.map((item) =>
+                  item.id === updated.id ? updated : item,
+                ),
+        };
+      });
+      setToast({
+        variant: "success",
+        title: "Notification marked as read",
+        message: notification.title,
+      });
+    } catch (err: unknown) {
+      setToast({
+        variant: "error",
+        title: "Unable to mark notification as read",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Unable to update this notification.",
+      });
+    } finally {
+      setMarkingNotificationIds((current) => {
+        const next = new Set(current);
+        next.delete(notification.id);
+        return next;
+      });
+    }
+  }
+
   if (loading) {
     return (
       <div className="alerts-loading">
@@ -143,6 +234,14 @@ export default function AlertsPage() {
   if (error || !data) {
     return (
       <div className="alerts-page">
+        {toast && (
+          <Toast
+            variant={toast.variant}
+            title={toast.title}
+            message={toast.message}
+            onDismiss={() => setToast(null)}
+          />
+        )}
         <PageHeader
           title="Alerts"
           subtitle="Stay informed about your electricity service."
@@ -265,7 +364,7 @@ export default function AlertsPage() {
             />
           </div>
 
-          {activeTab === "alerts" && (
+          {activeTab === "alerts" ? (
             <div className="alerts-filters">
               <select
                 value={severityFilter}
@@ -291,6 +390,22 @@ export default function AlertsPage() {
                 <option value="open">Open</option>
                 <option value="acknowledged">Acknowledged</option>
                 <option value="resolved">Resolved</option>
+              </select>
+            </div>
+          ) : (
+            <div className="alerts-filters">
+              <select
+                value={notificationFilter}
+                onChange={(event) =>
+                  void handleNotificationFilterChange(
+                    event.target.value as NotificationFilter,
+                  )
+                }
+                disabled={loadingNotifications}
+                aria-label="Filter notifications"
+              >
+                <option value="all">All notifications</option>
+                <option value="unread">Unread</option>
               </select>
             </div>
           )}
@@ -358,8 +473,14 @@ export default function AlertsPage() {
             )}
           </div>
         ) : (
-          <div className="alerts-list" role="tabpanel">
-            {filteredNotifications.length > 0 ? (
+          <div
+            className="alerts-list"
+            role="tabpanel"
+            aria-busy={loadingNotifications}
+          >
+            {loadingNotifications ? (
+              <Loader label="Loading notifications..." />
+            ) : filteredNotifications.length > 0 ? (
               filteredNotifications.map((notification: Notification) => (
                 <article
                   className={`notification-item ${notification.readAt === null ? "is-unread" : ""}`}
@@ -375,6 +496,20 @@ export default function AlertsPage() {
 
                       {notification.readAt === null && (
                         <span className="notification-new">New</span>
+                      )}
+                      {notification.readAt === null && (
+                        <button
+                          type="button"
+                          className="notification-mark-read"
+                          disabled={markingNotificationIds.has(notification.id)}
+                          onClick={() =>
+                            void handleMarkAsRead(notification)
+                          }
+                        >
+                          {markingNotificationIds.has(notification.id)
+                            ? "Saving..."
+                            : "Mark as Read"}
+                        </button>
                       )}
                     </div>
 
@@ -414,8 +549,8 @@ export default function AlertsPage() {
       <div className="alerts-readonly-note">
         <span>ⓘ</span>
         <p>
-          This is a read-only alerts centre. Acknowledging, resolving or marking
-          notifications as read is not available in Phase 1.
+          Alerts are read-only in this phase. You can mark individual
+          notifications as read.
         </p>
       </div>
     </div>

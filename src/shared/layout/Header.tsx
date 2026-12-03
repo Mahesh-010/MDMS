@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { roleLabels, type AppRole, type ThemeMode } from './menuConfig'
+import { getDemoUser } from '../services/userProfileService'
+import type { UserRole } from '../types'
+import { getDemoUserUnreadNotificationCount } from '../services/notificationService'
 
 interface HeaderProps {
   theme: ThemeMode
@@ -18,6 +21,64 @@ export function Header({
   role,
 }: HeaderProps) {
   const [language, setLanguage] = useState('en')
+  const [profileName, setProfileName] = useState('')
+  const [unreadCount, setUnreadCount] = useState<number | null>(null)
+
+  useEffect(() => {
+    let active = true
+    let profileChanged = false
+    const userRole: UserRole =
+      role === 'end-user'
+        ? 'customer'
+        : role === 'zone'
+          ? 'zoneAdmin'
+          : 'enterprise'
+
+    void getDemoUser(userRole)
+      .then((user) => {
+        if (active && !profileChanged) setProfileName(user.name)
+      })
+      .catch(() => {
+        if (active) setProfileName('Account unavailable')
+      })
+
+    const refreshUnreadCount = () => {
+      void getDemoUserUnreadNotificationCount(userRole)
+        .then((count) => {
+          if (active) setUnreadCount(count)
+        })
+        .catch((error: unknown) => {
+          if (active) {
+            setUnreadCount(null)
+            console.error('Unable to load unread notification count.', error)
+          }
+        })
+    }
+
+    refreshUnreadCount()
+    window.addEventListener('mdms:notifications-changed', refreshUnreadCount)
+
+    const handleProfileNameUpdate = (event: Event) => {
+      if (event instanceof CustomEvent && typeof event.detail === 'string') {
+        profileChanged = true
+        setProfileName(event.detail)
+      }
+    }
+
+    window.addEventListener('mdms:profile-name-updated', handleProfileNameUpdate)
+
+    return () => {
+      active = false
+      window.removeEventListener(
+        'mdms:profile-name-updated',
+        handleProfileNameUpdate,
+      )
+      window.removeEventListener(
+        'mdms:notifications-changed',
+        refreshUnreadCount,
+      )
+    }
+  }, [role])
 
   return (
     <header className="app-header">
@@ -38,7 +99,15 @@ export function Header({
       </div>
 
       <div className="header-actions">
-        <button type="button" className="header-icon-button notification-button" aria-label="Notifications, 3 unread">
+        <button
+          type="button"
+          className="header-icon-button notification-button"
+          aria-label={
+            unreadCount === null
+              ? 'Notifications, unread count unavailable'
+              : `Notifications, ${unreadCount} unread`
+          }
+        >
           <svg
             viewBox="0 0 24 24"
             width="20"
@@ -51,7 +120,11 @@ export function Header({
             <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
             <path d="M10 21h4" />
           </svg>
-          <span className="unread-count" aria-hidden="true">3</span>
+          {unreadCount !== null && unreadCount > 0 && (
+            <span className="unread-count" aria-hidden="true">
+              {unreadCount}
+            </span>
+          )}
         </button>
 
         <button
@@ -80,8 +153,10 @@ export function Header({
 
         <details className="profile-menu">
           <summary aria-label="Open profile menu">
-            <span className="profile-avatar" aria-hidden="true">U</span>
-            <span className="profile-name">User</span>
+            <span className="profile-avatar" aria-hidden="true">
+              {profileName.charAt(0).toUpperCase() || 'U'}
+            </span>
+            <span className="profile-name">{profileName || 'Loading profile...'}</span>
             <span aria-hidden="true">⌄</span>
           </summary>
           <div className="profile-menu-panel">

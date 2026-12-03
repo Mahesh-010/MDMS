@@ -1,5 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import type { Alert, AlertStatus } from "../../../shared/types";
+import { useEffect, useState } from "react";
+import type {
+  Alert,
+  AlertSeverity,
+  AlertStatus,
+} from "../../../shared/types";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
@@ -7,26 +11,45 @@ import {
   getZoneAlerts,
   updateZoneAlertStatus,
 } from "../services/zoneAdminService";
+import type { ZoneAlertStats } from "../services/zoneAdminService";
 import "./ZoneAdminPages.css";
 
-type AlertFilter = "all" | AlertStatus;
+type AlertFilter<T> = "all" | T;
+
+const EMPTY_STATS: ZoneAlertStats = {
+  total: 0,
+  open: 0,
+  acknowledged: 0,
+  resolved: 0,
+};
 
 export default function ZoneAlertsPage() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [filter, setFilter] = useState<AlertFilter>("all");
+  const [severity, setSeverity] = useState<AlertFilter<AlertSeverity>>("all");
+  const [status, setStatus] = useState<AlertFilter<AlertStatus>>("all");
+  const [stats, setStats] = useState(EMPTY_STATS);
+  const [totalItems, setTotalItems] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     let active = true;
 
-    getZoneAlerts()
-      .then((data) => {
-        if (active) setAlerts(data);
+    void getZoneAlerts({ severity, status })
+      .then((result) => {
+        if (!active) return;
+        setAlerts(result.alerts);
+        setStats(result.stats);
+        setTotalItems(result.totalItems);
       })
-      .catch(() => {
-        if (active) setError("Unable to load alerts.");
+      .catch((err: unknown) => {
+        if (active) {
+          setError(
+            err instanceof Error ? err.message : "Unable to load zone alerts.",
+          );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -35,34 +58,22 @@ export default function ZoneAlertsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [severity, status, reloadToken]);
 
-  const filteredAlerts = useMemo(
-    () =>
-      filter === "all"
-        ? alerts
-        : alerts.filter((alert) => alert.status === filter),
-    [alerts, filter],
-  );
-
-  const openCount = alerts.filter((a) => a.status === "open").length;
-  const acknowledgedCount = alerts.filter(
-    (a) => a.status === "acknowledged",
-  ).length;
-  const resolvedCount = alerts.filter((a) => a.status === "resolved").length;
-
-  async function changeStatus(alert: Alert, status: AlertStatus) {
+  async function changeStatus(alert: Alert, nextStatus: AlertStatus) {
     setUpdatingId(alert.id);
+    setLoading(true);
     setError("");
 
     try {
-      const updated = await updateZoneAlertStatus(alert.id, status);
-
-      setAlerts((current) =>
-        current.map((item) => (item.id === updated.id ? updated : item)),
+      await updateZoneAlertStatus(alert.id, nextStatus);
+      setReloadToken((current) => current + 1);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to update this alert. Please try again.",
       );
-    } catch {
-      setError("Unable to update this alert. Please try again.");
     } finally {
       setUpdatingId(null);
     }
@@ -77,13 +88,13 @@ export default function ZoneAlertsPage() {
         subtitle="Monitor and manage alerts generated in your zone."
       />
 
-      {error && <div className="zone-error-message">{error}</div>}
+      {error && <div className="zone-error-message" role="alert">{error}</div>}
 
       <div className="zone-stats-grid">
-        <StatCard label="Total Alerts" value={alerts.length} />
-        <StatCard label="Open" value={openCount} />
-        <StatCard label="Acknowledged" value={acknowledgedCount} />
-        <StatCard label="Resolved" value={resolvedCount} />
+        <StatCard label="Total Alerts" value={stats.total} />
+        <StatCard label="Open" value={stats.open} />
+        <StatCard label="Acknowledged" value={stats.acknowledged} />
+        <StatCard label="Resolved" value={stats.resolved} />
       </div>
 
       <section className="zone-panel">
@@ -97,21 +108,39 @@ export default function ZoneAlertsPage() {
         <div className="zone-filter-row">
           <select
             className="zone-filter-select"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value as AlertFilter)}
+            value={severity}
+            onChange={(event) => {
+              setLoading(true);
+              setError("");
+              setSeverity(event.target.value as AlertFilter<AlertSeverity>);
+            }}
+            aria-label="Filter by severity"
           >
-            <option value="all">All alerts</option>
+            <option value="all">All severities</option>
+            <option value="info">Info</option>
+            <option value="warning">Warning</option>
+            <option value="critical">Critical</option>
+          </select>
+          <select
+            className="zone-filter-select"
+            value={status}
+            onChange={(event) => {
+              setLoading(true);
+              setError("");
+              setStatus(event.target.value as AlertFilter<AlertStatus>);
+            }}
+            aria-label="Filter by status"
+          >
+            <option value="all">All statuses</option>
             <option value="open">Open</option>
             <option value="acknowledged">Acknowledged</option>
             <option value="resolved">Resolved</option>
           </select>
-          <span className="zone-result-count">
-            {filteredAlerts.length} alerts
-          </span>
+          <span className="zone-result-count">{totalItems} alerts</span>
         </div>
 
-        <div className="zone-alert-list">
-          {filteredAlerts.map((alert) => (
+        <div className="zone-alert-list" aria-busy={loading}>
+          {alerts.map((alert) => (
             <article className="zone-alert-item" key={alert.id}>
               <div className="zone-alert-main">
                 <div className="zone-alert-heading">
@@ -136,27 +165,35 @@ export default function ZoneAlertsPage() {
                 <span className={`zone-status-badge ${alert.status}`}>
                   {alert.status}
                 </span>
-
-                <select
-                  className="zone-filter-select"
-                  value={alert.status}
-                  disabled={updatingId === alert.id}
-                  onChange={(event) =>
-                    void changeStatus(alert, event.target.value as AlertStatus)
-                  }
-                  aria-label={`Update status for ${alert.title}`}
-                >
-                  <option value="open">Open</option>
-                  <option value="acknowledged">Acknowledged</option>
-                  <option value="resolved">Resolved</option>
-                </select>
+                {alert.status === "open" && (
+                  <button
+                    className="ui-button ui-button--secondary"
+                    type="button"
+                    disabled={updatingId === alert.id}
+                    onClick={() =>
+                      void changeStatus(alert, "acknowledged")
+                    }
+                  >
+                    {updatingId === alert.id ? "Updating..." : "Acknowledge"}
+                  </button>
+                )}
+                {alert.status !== "resolved" && (
+                  <button
+                    className="ui-button ui-button--primary"
+                    type="button"
+                    disabled={updatingId === alert.id}
+                    onClick={() => void changeStatus(alert, "resolved")}
+                  >
+                    {updatingId === alert.id ? "Updating..." : "Resolve"}
+                  </button>
+                )}
               </div>
             </article>
           ))}
 
-          {filteredAlerts.length === 0 && (
+          {alerts.length === 0 && (
             <div className="zone-empty-state">
-              No alerts found for this filter.
+              No alerts found for these filters.
             </div>
           )}
         </div>

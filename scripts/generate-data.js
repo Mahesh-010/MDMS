@@ -19,6 +19,7 @@ const billDays = []
 const consumption = []
 const alerts = []
 const notifications = []
+const mails = []
 const auditLogs = []
 const settings = []
 const customerMeters = new Map()
@@ -366,6 +367,7 @@ const db = {
   consumption,
   alerts,
   notifications,
+  mails,
   auditLogs,
   settings,
 }

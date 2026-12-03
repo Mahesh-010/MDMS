@@ -1,18 +1,28 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { StatCard } from "../../shared/components/StatCard";
 import { StatusBadge } from "../../shared/components/StatusBadge";
 import { Pagination } from "../../shared/components/Pagination";
 import { Loader } from "../../shared/components/Loader";
-import { getCustomerBills } from "../services/billsService";
+import {
+  getCustomerBills,
+  type BillSortOrder,
+} from "../services/billsService";
 import type { Bill, BillStatus } from "../../shared/types";
 import "./BillsPage.css";
 
 type StatusFilter = "all" | BillStatus;
-type SortOrder = "newest" | "oldest";
 
 const PAGE_SIZE = 8;
+
+const EMPTY_SUMMARY = {
+  total: 0,
+  paid: 0,
+  pending: 0,
+  overdue: 0,
+  outstanding: 0,
+};
 
 function formatCurrency(amount: number, currency = "INR") {
   return new Intl.NumberFormat("en-IN", {
@@ -37,27 +47,83 @@ function getStatusLabel(status: BillStatus): "Paid" | "Pending" | "Overdue" {
   return "Overdue";
 }
 
+function parsePage(value: string | null): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+}
+
+function parseStatus(value: string | null): StatusFilter {
+  return value === "paid" || value === "pending" || value === "overdue"
+    ? value
+    : "all";
+}
+
+function parseSort(value: string | null): BillSortOrder {
+  return value === "oldest" ? "oldest" : "newest";
+}
+
 export default function BillsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlSearch = searchParams.get("search") ?? "";
+  const currentPage = parsePage(searchParams.get("page"));
+  const statusFilter = parseStatus(searchParams.get("status"));
+  const sortOrder = parseSort(searchParams.get("sort"));
   const [bills, setBills] = useState<Bill[]>([]);
   const [customerName, setCustomerName] = useState("");
+  const [summary, setSummary] = useState(EMPTY_SUMMARY);
+  const [totalItems, setTotalItems] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
 
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const loadBills = useCallback(() => getCustomerBills(), []);
+  const updateQuery = useCallback(
+    (updates: Record<string, string | null>, replace = false) => {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          for (const [key, value] of Object.entries(updates)) {
+            if (value === null) next.delete(key);
+            else next.set(key, value);
+          }
+          return next;
+        },
+        { replace },
+      );
+      setLoading(true);
+      setError(null);
+    },
+    [setSearchParams],
+  );
 
   useEffect(() => {
     let active = true;
 
-    void loadBills()
+    void Promise.resolve()
+      .then(() => {
+        if (!active) return undefined;
+        setLoading(true);
+        setError(null);
+        return getCustomerBills({
+          search: urlSearch,
+          status: statusFilter,
+          sort: sortOrder,
+          page: currentPage,
+          pageSize: PAGE_SIZE,
+        });
+      })
       .then((response) => {
-        if (active) {
-          setBills(response.bills);
-          setCustomerName(response.customerName);
+        if (!active || !response) return;
+        setBills(response.bills);
+        setCustomerName(response.customerName);
+        setSummary(response.summary);
+        setTotalItems(response.totalItems);
+        setHasLoaded(true);
+        if (
+          (response.totalPages === 0 && currentPage !== 1) ||
+          (response.totalPages > 0 && currentPage > response.totalPages)
+        ) {
+          updateQuery({ page: response.totalPages > 0 ? String(response.totalPages) : "1" });
         }
       })
       .catch((err: unknown) => {
@@ -76,72 +142,27 @@ export default function BillsPage() {
     return () => {
       active = false;
     };
-  }, [loadBills]);
-
-  const summary = useMemo(() => {
-    const paid = bills.filter((bill) => bill.status === "paid");
-    const pending = bills.filter((bill) => bill.status === "pending");
-    const overdue = bills.filter((bill) => bill.status === "overdue");
-
-    const outstanding = bills
-      .filter((bill) => bill.status === "pending" || bill.status === "overdue")
-      .reduce((total, bill) => total + bill.amount, 0);
-
-    return {
-      total: bills.length,
-      paid: paid.length,
-      pending: pending.length,
-      overdue: overdue.length,
-      outstanding,
-    };
-  }, [bills]);
-
-  const filteredBills = useMemo(() => {
-    let result = [...bills];
-
-    if (statusFilter !== "all") {
-      result = result.filter((bill) => bill.status === statusFilter);
-    }
-
-    if (search.trim()) {
-      const query = search.trim().toLowerCase();
-
-      result = result.filter((bill) =>
-        [bill.id, bill.meterId, bill.periodStart, bill.periodEnd].some(
-          (value) => value.toLowerCase().includes(query),
-        ),
-      );
-    }
-
-    result.sort((a, b) => {
-      const comparison = a.issuedAt.localeCompare(b.issuedAt);
-      return sortOrder === "newest" ? -comparison : comparison;
-    });
-
-    return result;
-  }, [bills, search, statusFilter, sortOrder]);
-
-  const visibleBills = filteredBills.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  );
-
-  function handleSearch(value: string) {
-    setSearch(value);
-    setCurrentPage(1);
-  }
+  }, [urlSearch, statusFilter, sortOrder, currentPage, reloadToken, updateQuery]);
 
   function handleStatusChange(value: StatusFilter) {
-    setStatusFilter(value);
-    setCurrentPage(1);
+    updateQuery({ status: value === "all" ? null : value, page: "1" });
   }
 
-  function handleSortChange(value: SortOrder) {
-    setSortOrder(value);
-    setCurrentPage(1);
+  function handleSortChange(value: BillSortOrder) {
+    updateQuery({ sort: value === "newest" ? null : value, page: "1" });
   }
 
-  if (loading) {
+  function handlePageChange(page: number) {
+    updateQuery({ page: String(page) });
+  }
+
+  function retry() {
+    setLoading(true);
+    setError(null);
+    setReloadToken((token) => token + 1);
+  }
+
+  if (loading && !hasLoaded) {
     return (
       <div className="bills-loading">
         <Loader label="Loading bills and payments..." size="large" />
@@ -149,37 +170,20 @@ export default function BillsPage() {
     );
   }
 
-  if (error) {
+  if (error && !hasLoaded) {
     return (
       <div className="bills-page">
         <PageHeader
           title="Bills & Payments"
           subtitle="View your electricity bills and payment history."
         />
-
         <div className="bills-error" role="alert">
           <h2>Unable to load bills</h2>
           <p>{error}</p>
           <button
             className="ui-button ui-button--primary"
             type="button"
-            onClick={() => {
-              setLoading(true);
-              setError(null);
-              void loadBills()
-                .then((response) => {
-                  setBills(response.bills);
-                  setCustomerName(response.customerName);
-                })
-                .catch((err: unknown) => {
-                  setError(
-                    err instanceof Error
-                      ? err.message
-                      : "Unable to load billing information.",
-                  );
-                })
-                .finally(() => setLoading(false));
-            }}
+            onClick={retry}
           >
             Try again
           </button>
@@ -196,24 +200,17 @@ export default function BillsPage() {
       />
 
       <section className="bills-summary">
-        <StatCard
-          label="Total Bills"
-          value={summary.total}
-          hint="All billing records"
-        />
-
+        <StatCard label="Total Bills" value={summary.total} hint="All billing records" />
         <StatCard
           label="Paid Bills"
           value={summary.paid}
           hint="Successfully paid"
         />
-
         <StatCard
           label="Pending Bills"
           value={summary.pending}
           hint="Awaiting payment"
         />
-
         <StatCard
           label="Overdue Bills"
           value={summary.overdue}
@@ -229,22 +226,18 @@ export default function BillsPage() {
           <h2>{formatCurrency(summary.outstanding)}</h2>
           <p>Combined amount of pending and overdue bills</p>
         </div>
-
         <div className="bills-outstanding-icon" aria-hidden="true">
           ₹
         </div>
       </section>
 
-      <section className="bills-table-section">
+      <section className="bills-table-section" aria-busy={loading}>
         <div className="bills-section-heading">
           <div>
             <h2>Billing History</h2>
             <p>All your electricity billing records</p>
           </div>
-
-          <span className="bills-record-count">
-            {filteredBills.length} records
-          </span>
+          <span className="bills-record-count">{totalItems} records</span>
         </div>
 
         <div className="bills-toolbar">
@@ -253,12 +246,16 @@ export default function BillsPage() {
             <input
               type="search"
               placeholder="Search by bill ID or meter ID..."
-              value={search}
-              onChange={(event) => handleSearch(event.target.value)}
+              value={urlSearch}
+              onChange={(event) =>
+                updateQuery(
+                  { search: event.target.value || null, page: "1" },
+                  true,
+                )
+              }
               aria-label="Search bills"
             />
           </div>
-
           <div className="bills-filters">
             <select
               value={statusFilter}
@@ -272,11 +269,10 @@ export default function BillsPage() {
               <option value="pending">Pending</option>
               <option value="overdue">Overdue</option>
             </select>
-
             <select
               value={sortOrder}
               onChange={(event) =>
-                handleSortChange(event.target.value as SortOrder)
+                handleSortChange(event.target.value as BillSortOrder)
               }
               aria-label="Sort bills"
             >
@@ -286,7 +282,16 @@ export default function BillsPage() {
           </div>
         </div>
 
-        {visibleBills.length > 0 ? (
+        {error && (
+          <div className="bills-inline-error" role="alert">
+            <p>{error}</p>
+            <button type="button" onClick={retry}>
+              Retry
+            </button>
+          </div>
+        )}
+
+        {bills.length > 0 ? (
           <>
             <div className="bills-table-wrapper">
               <table className="bills-table">
@@ -301,9 +306,8 @@ export default function BillsPage() {
                     <th>Status</th>
                   </tr>
                 </thead>
-
                 <tbody>
-                  {visibleBills.map((bill) => (
+                  {bills.map((bill) => (
                     <tr key={bill.id}>
                       <td>
                         <Link
@@ -314,7 +318,6 @@ export default function BillsPage() {
                         </Link>
                         <span className="bills-meter-id">{bill.meterId}</span>
                       </td>
-
                       <td>
                         <span className="bills-period">
                           {formatDate(bill.periodStart)}
@@ -323,18 +326,14 @@ export default function BillsPage() {
                           to {formatDate(bill.periodEnd)}
                         </span>
                       </td>
-
                       <td>{formatDate(bill.issuedAt)}</td>
                       <td>{formatDate(bill.dueAt)}</td>
-
                       <td>
                         {bill.unitsConsumedKwh.toLocaleString("en-IN")} kWh
                       </td>
-
                       <td className="bills-amount">
                         {formatCurrency(bill.amount, bill.currency)}
                       </td>
-
                       <td>
                         <StatusBadge status={getStatusLabel(bill.status)} />
                       </td>
@@ -343,13 +342,13 @@ export default function BillsPage() {
                 </tbody>
               </table>
             </div>
-
             <div className="bills-pagination">
               <Pagination
                 page={currentPage}
                 pageSize={PAGE_SIZE}
-                total={filteredBills.length}
-                onPageChange={setCurrentPage}
+                total={totalItems}
+                onPageChange={handlePageChange}
+                disabled={loading}
               />
             </div>
           </>
@@ -358,14 +357,11 @@ export default function BillsPage() {
             <span aria-hidden="true">▤</span>
             <h3>No bills found</h3>
             <p>Try changing your search or payment status filter.</p>
-
             <button
               type="button"
               className="ui-button ui-button--secondary"
               onClick={() => {
-                setSearch("");
-                setStatusFilter("all");
-                setCurrentPage(1);
+                updateQuery({ search: null, status: null, page: "1" });
               }}
             >
               Clear filters

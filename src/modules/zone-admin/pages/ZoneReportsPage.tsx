@@ -1,11 +1,98 @@
-import { useEffect, useMemo, useState } from "react";
-import type { Bill } from "../../../shared/types";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import type { Bill, Meter } from "../../../shared/types";
+import {
+  calculateZoneMeterConsumptionSeries,
+  sumConsumptionSeries,
+} from "../../../shared/services/consumptionAnalytics";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
 import { getZoneReportData } from "../services/zoneAdminService";
 import type { ZoneReportData } from "../services/zoneAdminService";
 import "./ZoneAdminPages.css";
+
+const chartColors = [
+  "#2563eb",
+  "#16a34a",
+  "#dc2626",
+  "#9333ea",
+  "#d97706",
+  "#0891b2",
+  "#db2777",
+  "#4f46e5",
+];
+const EMPTY_BILLS: Bill[] = [];
+
+interface ChartRow {
+  periodStart: string;
+  label: string;
+  [meterId: string]: number | string;
+}
+
+interface ConsumptionTrendChartProps {
+  data: ChartRow[];
+  meters: Meter[];
+}
+
+const ConsumptionTrendChart = lazy(async () => {
+  const {
+    CartesianGrid,
+    Legend,
+    Line,
+    LineChart,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+  } = await import("recharts");
+
+  function TrendChart({ data, meters }: ConsumptionTrendChartProps) {
+    return (
+      <div className="zone-report-chart" aria-label="Consumption trend chart">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 10, right: 20, bottom: 5, left: 5 }}>
+            <CartesianGrid stroke="var(--color-border)" strokeDasharray="4 4" vertical={false} />
+            <XAxis
+              dataKey="label"
+              tick={{ fill: "var(--color-text-muted)", fontSize: 11 }}
+              minTickGap={24}
+            />
+            <YAxis
+              tick={{ fill: "var(--color-text-muted)", fontSize: 11 }}
+              width={55}
+            />
+            <Tooltip
+              formatter={(value, name) => [
+                `${formatNumber(Number(value))} kWh`,
+                meters.find((meter) => meter.id === name)?.serialNumber ?? String(name),
+              ]}
+              labelFormatter={(label) => formatDate(String(label))}
+            />
+            <Legend
+              formatter={(value) =>
+                meters.find((meter) => meter.id === value)?.serialNumber ?? value
+              }
+            />
+            {meters.map((meter, index) => (
+              <Line
+                key={meter.id}
+                type="monotone"
+                dataKey={meter.id}
+                name={meter.id}
+                stroke={chartColors[index % chartColors.length]}
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 4 }}
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    );
+  }
+
+  return { default: TrendChart };
+});
 
 const currency = (amount: number) =>
   new Intl.NumberFormat("en-IN", {
@@ -14,8 +101,171 @@ const currency = (amount: number) =>
     maximumFractionDigits: 0,
   }).format(amount);
 
+function formatNumber(amount: number): string {
+  return new Intl.NumberFormat("en-IN", {
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+function formatDate(value: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`));
+}
+
+function defaultDateRange(data: ZoneReportData): { start: string; end: string } {
+  const end =
+    data.dailyReadings.reduce(
+      (latest, point) =>
+        point.periodStart > latest ? point.periodStart : latest,
+      "",
+    ) || new Date().toISOString().slice(0, 10);
+  const endDate = new Date(`${end}T00:00:00Z`);
+  endDate.setUTCDate(endDate.getUTCDate() - 29);
+  return { start: endDate.toISOString().slice(0, 10), end };
+}
+
+function escapeCsv(value: string | number): string {
+  let text = String(value);
+  if (typeof value === "string" && /^[=+\-@]/.test(text)) {
+    text = `'${text}`;
+  }
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+function downloadCsv(
+  data: ZoneReportData,
+  startDate: string,
+  endDate: string,
+  points: ReturnType<typeof calculateZoneMeterConsumptionSeries>,
+  selectedMeters: Meter[],
+): void {
+  const summaryByMeter = new Map<string, number>();
+  for (const point of points) {
+    summaryByMeter.set(
+      point.meterId,
+      (summaryByMeter.get(point.meterId) ?? 0) + point.unitsKwh,
+    );
+  }
+  const rows: (string | number)[][] = [
+    ["Zone consumption report", data.zone.name],
+    ["Period", `${startDate} to ${endDate}`],
+    [],
+    ["Meter ID", "Serial number", "Customer", "Total consumption (kWh)"],
+    ...selectedMeters.map((meter) => [
+      meter.id,
+      meter.serialNumber,
+      data.customers.find((customer) => customer.id === meter.ownerId)?.name ??
+        "Unknown customer",
+      Number((summaryByMeter.get(meter.id) ?? 0).toFixed(2)),
+    ]),
+    [],
+    ["Date", "Meter ID", "Serial number", "Consumption (kWh)"],
+    ...points.map((point) => [
+      point.periodStart,
+      point.meterId,
+      selectedMeters.find((meter) => meter.id === point.meterId)
+        ?.serialNumber ?? point.meterId,
+      point.unitsKwh,
+    ]),
+  ];
+  const csv = rows.map((row) => row.map(escapeCsv).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF", csv], {
+    type: "text/csv;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `zone-${data.zone.code}-consumption-${startDate}-to-${endDate}.csv`;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function downloadPdf(
+  data: ZoneReportData,
+  startDate: string,
+  endDate: string,
+  points: ReturnType<typeof calculateZoneMeterConsumptionSeries>,
+  selectedMeters: Meter[],
+): Promise<void> {
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF();
+  const totals = new Map<string, number>();
+  for (const point of points) {
+    totals.set(point.meterId, (totals.get(point.meterId) ?? 0) + point.unitsKwh);
+  }
+  let y = 18;
+  const ensureSpace = (height: number) => {
+    if (y + height > 280) {
+      pdf.addPage();
+      y = 18;
+    }
+  };
+
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(18);
+  pdf.text("Zone Consumption Report", 15, y);
+  y += 9;
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(10);
+  pdf.text(`Zone: ${data.zone.name} (${data.zone.code})`, 15, y);
+  y += 6;
+  pdf.text(`Period: ${formatDate(startDate)} to ${formatDate(endDate)}`, 15, y);
+  y += 10;
+
+  pdf.setFont("helvetica", "bold");
+  pdf.text("Consumption summary", 15, y);
+  y += 7;
+  pdf.setFont("helvetica", "normal");
+  for (const meter of selectedMeters) {
+    ensureSpace(7);
+    const owner =
+      data.customers.find((customer) => customer.id === meter.ownerId)?.name ??
+      "Unknown customer";
+    pdf.text(
+      `${meter.serialNumber} - ${owner}: ${formatNumber(totals.get(meter.id) ?? 0)} kWh`,
+      15,
+      y,
+    );
+    y += 6;
+  }
+
+  y += 5;
+  pdf.setFont("helvetica", "bold");
+  pdf.text("Daily readings", 15, y);
+  y += 7;
+  pdf.setFontSize(9);
+  pdf.text("Date", 15, y);
+  pdf.text("Meter", 60, y);
+  pdf.text("Consumption (kWh)", 190, y, { align: "right" });
+  y += 2;
+  pdf.line(15, y, 195, y);
+  y += 6;
+  pdf.setFont("helvetica", "normal");
+  for (const point of points) {
+    ensureSpace(7);
+    const serial =
+      selectedMeters.find((meter) => meter.id === point.meterId)?.serialNumber ??
+      point.meterId;
+    pdf.text(point.periodStart, 15, y);
+    pdf.text(serial.slice(0, 30), 60, y);
+    pdf.text(formatNumber(point.unitsKwh), 190, y, { align: "right" });
+    y += 6;
+  }
+
+  pdf.save(
+    `zone-${data.zone.code}-consumption-${startDate}-to-${endDate}.pdf`,
+  );
+}
+
 export default function ZoneReportsPage() {
   const [data, setData] = useState<ZoneReportData | null>(null);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [selectedMeterIds, setSelectedMeterIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -24,10 +274,23 @@ export default function ZoneReportsPage() {
 
     getZoneReportData()
       .then((result) => {
-        if (active) setData(result);
+        if (!active) return;
+        setData(result);
+        const range = defaultDateRange(result);
+        setStartDate(range.start);
+        setEndDate(range.end);
+        setSelectedMeterIds([
+          ...new Set(result.dailyReadings.map((reading) => reading.meterId)),
+        ]);
       })
-      .catch(() => {
-        if (active) setError("Unable to load zone reports.");
+      .catch((err: unknown) => {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load zone reports.",
+          );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -38,8 +301,8 @@ export default function ZoneReportsPage() {
     };
   }, []);
 
-  const summary = useMemo(() => {
-    const bills = data?.bills ?? [];
+  const bills = data?.bills ?? EMPTY_BILLS;
+  const billingSummary = useMemo(() => {
     const paid = bills.filter((bill) => bill.status === "paid");
     const pending = bills.filter((bill) => bill.status === "pending");
     const overdue = bills.filter((bill) => bill.status === "overdue");
@@ -49,16 +312,87 @@ export default function ZoneReportsPage() {
       collected: paid.reduce((sum, bill) => sum + bill.amount, 0),
       pending: pending.reduce((sum, bill) => sum + bill.amount, 0),
       overdue: overdue.reduce((sum, bill) => sum + bill.amount, 0),
-      units: bills.reduce((sum, bill) => sum + bill.unitsConsumedKwh, 0),
       paidCount: paid.length,
       pendingCount: pending.length,
       overdueCount: overdue.length,
     };
-  }, [data]);
+  }, [bills]);
+
+  const selectedMeters = useMemo(
+    () =>
+      (data?.meters ?? []).filter((meter) =>
+        selectedMeterIds.includes(meter.id),
+      ),
+    [data?.meters, selectedMeterIds],
+  );
+
+  const rangeError =
+    startDate && endDate && startDate > endDate
+      ? "Start date must be on or before end date."
+      : "";
+
+  const consumption = useMemo(() => {
+    if (!data || !startDate || !endDate || rangeError) return [];
+    return calculateZoneMeterConsumptionSeries(
+      data.dailyReadings,
+      data.zone.id,
+      startDate,
+      endDate,
+      selectedMeterIds,
+    );
+  }, [data, startDate, endDate, selectedMeterIds, rangeError]);
+
+  const chartData = useMemo(() => {
+    const grouped = new Map<string, ChartRow>();
+    for (const point of consumption) {
+      let row = grouped.get(point.periodStart);
+      if (!row) {
+        row = { periodStart: point.periodStart, label: point.label };
+        grouped.set(point.periodStart, row);
+      }
+      row[point.meterId] = point.unitsKwh;
+    }
+    return [...grouped.values()];
+  }, [consumption]);
+
+  const summaryRows = useMemo(
+    () =>
+      selectedMeters.map((meter) => {
+        const meterReadings = consumption.filter(
+          (point) => point.meterId === meter.id,
+        );
+        return {
+          meter,
+          customerName:
+            data?.customers.find((customer) => customer.id === meter.ownerId)
+              ?.name ?? "Unknown customer",
+          units: sumConsumptionSeries(meterReadings),
+          daysRecorded: meterReadings.filter((point) => point.unitsKwh > 0)
+            .length,
+        };
+      }),
+    [consumption, data?.customers, selectedMeters],
+  );
+
+  const totalUnits = sumConsumptionSeries(consumption);
+  const canExport =
+    Boolean(data && selectedMeters.length && startDate && endDate) &&
+    !rangeError;
+
+  async function handlePdfDownload() {
+    if (!data) return;
+    try {
+      await downloadPdf(data, startDate, endDate, consumption, selectedMeters);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Unable to generate the PDF report: ${err.message}`
+          : "Unable to generate the PDF report.",
+      );
+    }
+  }
 
   if (loading) return <Loader size="large" />;
-
-  const bills = data?.bills ?? [];
 
   return (
     <div className="zone-admin-page">
@@ -67,7 +401,7 @@ export default function ZoneReportsPage() {
         subtitle="Review consumption and billing performance for your zone."
       />
 
-      {error && <div className="zone-error-message">{error}</div>}
+      {error && <div className="zone-error-message" role="alert">{error}</div>}
 
       {data && (
         <div className="zone-report-context">
@@ -80,25 +414,169 @@ export default function ZoneReportsPage() {
       <div className="zone-stats-grid">
         <StatCard
           label="Total Billed"
-          value={currency(summary.totalBilled)}
+          value={currency(billingSummary.totalBilled)}
           hint="Across all available bills"
         />
         <StatCard
           label="Amount Collected"
-          value={currency(summary.collected)}
-          hint={`${summary.paidCount} paid bills`}
+          value={currency(billingSummary.collected)}
+          hint={`${billingSummary.paidCount} paid bills`}
         />
         <StatCard
           label="Pending Amount"
-          value={currency(summary.pending)}
-          hint={`${summary.pendingCount} pending bills`}
+          value={currency(billingSummary.pending)}
+          hint={`${billingSummary.pendingCount} pending bills`}
         />
         <StatCard
           label="Overdue Amount"
-          value={currency(summary.overdue)}
-          hint={`${summary.overdueCount} overdue bills`}
+          value={currency(billingSummary.overdue)}
+          hint={`${billingSummary.overdueCount} overdue bills`}
         />
       </div>
+
+      <section className="zone-panel">
+        <div className="zone-panel-header">
+          <div>
+            <h2>Consumption report</h2>
+            <p>Choose an inclusive date range and one or more zone meters.</p>
+          </div>
+          <div className="zone-report-export-actions">
+            <button
+              className="ui-button ui-button--secondary"
+              type="button"
+              disabled={!canExport}
+              onClick={() =>
+                data &&
+                downloadCsv(data, startDate, endDate, consumption, selectedMeters)
+              }
+            >
+              Download CSV
+            </button>
+            <button
+              className="ui-button ui-button--primary"
+              type="button"
+              disabled={!canExport}
+              onClick={() => void handlePdfDownload()}
+            >
+              Download PDF
+            </button>
+          </div>
+        </div>
+
+        <div className="zone-report-controls">
+          <label>
+            From
+            <input
+              aria-label="Report start date"
+              type="date"
+              value={startDate}
+              max={endDate || undefined}
+              onChange={(event) => setStartDate(event.target.value)}
+            />
+          </label>
+          <label>
+            To
+            <input
+              aria-label="Report end date"
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(event) => setEndDate(event.target.value)}
+            />
+          </label>
+          <fieldset className="zone-report-meter-select">
+            <legend>Meters</legend>
+            <div className="zone-report-meter-options">
+              {(data?.meters ?? []).map((meter) => {
+                const customerName =
+                  data?.customers.find(
+                    (customer) => customer.id === meter.ownerId,
+                  )?.name ?? "Unknown customer";
+                return (
+                  <label key={meter.id}>
+                    <input
+                      type="checkbox"
+                      checked={selectedMeterIds.includes(meter.id)}
+                      onChange={(event) =>
+                        setSelectedMeterIds((current) =>
+                          event.target.checked
+                            ? [...current, meter.id]
+                            : current.filter((id) => id !== meter.id),
+                        )
+                      }
+                    />
+                    <span>{meter.serialNumber} · {customerName}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="zone-report-meter-actions">
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedMeterIds((current) => [
+                    ...new Set([...current, ...(data?.meters ?? []).map((meter) => meter.id)]),
+                  ])
+                }
+              >
+                Select all
+              </button>
+              <button type="button" onClick={() => setSelectedMeterIds([])}>
+                Clear
+              </button>
+            </div>
+          </fieldset>
+        </div>
+
+        {rangeError && <p className="zone-error-message" role="alert">{rangeError}</p>}
+
+        <div className="zone-report-consumption-summary">
+          <strong>{formatNumber(totalUnits)} kWh</strong>
+          <span>
+            Total consumption · {formatDate(startDate)} – {formatDate(endDate)}
+          </span>
+        </div>
+
+        {selectedMeters.length ? (
+          <Suspense fallback={<Loader size="large" />}>
+            <ConsumptionTrendChart data={chartData} meters={selectedMeters} />
+          </Suspense>
+        ) : (
+          <div className="zone-empty-state">
+            Select at least one meter to display consumption.
+          </div>
+        )}
+
+        <div className="zone-table-wrapper">
+          <table className="zone-table">
+            <thead>
+              <tr>
+                <th>Meter</th>
+                <th>Customer</th>
+                <th>Days recorded</th>
+                <th>Total consumption (kWh)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summaryRows.map((row) => (
+                <tr key={row.meter.id}>
+                  <td>{row.meter.serialNumber}</td>
+                  <td>{row.customerName}</td>
+                  <td>{row.daysRecorded}</td>
+                  <td>{formatNumber(row.units)}</td>
+                </tr>
+              ))}
+              {!summaryRows.length && (
+                <tr>
+                  <td colSpan={4} className="zone-empty-state">
+                    No meters selected.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <div className="zone-report-grid">
         <section className="zone-panel">
@@ -112,20 +590,20 @@ export default function ZoneReportsPage() {
           {[
             {
               label: "Paid",
-              count: summary.paidCount,
-              amount: summary.collected,
+              count: billingSummary.paidCount,
+              amount: billingSummary.collected,
               className: "paid",
             },
             {
               label: "Pending",
-              count: summary.pendingCount,
-              amount: summary.pending,
+              count: billingSummary.pendingCount,
+              amount: billingSummary.pending,
               className: "pending",
             },
             {
               label: "Overdue",
-              count: summary.overdueCount,
-              amount: summary.overdue,
+              count: billingSummary.overdueCount,
+              amount: billingSummary.overdue,
               className: "overdue",
             },
           ].map((item) => (
@@ -138,7 +616,7 @@ export default function ZoneReportsPage() {
                 <div
                   className={`zone-report-fill ${item.className}`}
                   style={{
-                    width: `${summary.totalBilled > 0 ? (item.amount / summary.totalBilled) * 100 : 0}%`,
+                    width: `${billingSummary.totalBilled > 0 ? (item.amount / billingSummary.totalBilled) * 100 : 0}%`,
                   }}
                 />
               </div>
@@ -150,16 +628,10 @@ export default function ZoneReportsPage() {
         <section className="zone-panel">
           <div className="zone-panel-header">
             <div>
-              <h2>Consumption Summary</h2>
-              <p>Based on consumption recorded in available bills.</p>
+              <h2>Zone Summary</h2>
+              <p>Billing totals for this zone.</p>
             </div>
           </div>
-
-          <div className="zone-consumption-total">
-            <strong>{summary.units.toLocaleString("en-IN")} kWh</strong>
-            <span>Total billed consumption</span>
-          </div>
-
           <div className="zone-report-detail">
             <span>Total bills</span>
             <strong>{bills.length}</strong>
@@ -171,7 +643,7 @@ export default function ZoneReportsPage() {
           <div className="zone-report-detail">
             <span>Average bill amount</span>
             <strong>
-              {currency(bills.length ? summary.totalBilled / bills.length : 0)}
+              {currency(bills.length ? billingSummary.totalBilled / bills.length : 0)}
             </strong>
           </div>
         </section>
@@ -211,7 +683,7 @@ export default function ZoneReportsPage() {
                     <td>{bill.ownerId}</td>
                     <td>{bill.unitsConsumedKwh.toLocaleString("en-IN")}</td>
                     <td>{currency(bill.amount)}</td>
-                    <td>{new Date(bill.dueAt).toLocaleDateString("en-IN")}</td>
+                    <td>{formatDate(bill.dueAt)}</td>
                     <td>
                       <span className={`zone-status-badge ${bill.status}`}>
                         {bill.status}

@@ -16,6 +16,9 @@ import { PageHeader } from '../../shared/components/PageHeader'
 import { StatCard } from '../../shared/components/StatCard'
 import type { TimeRange } from '../../shared/components/TimeRangeToggle'
 import {
+  sumConsumptionSeries,
+} from '../../shared/services/consumptionAnalytics'
+import {
   getConsumptionSeries,
   getDashboardProfile,
   getDashboardSummary,
@@ -24,13 +27,6 @@ import {
 } from '../services/dashboardService'
 import type { DashboardChartPoint, DashboardData } from '../types/dashboard'
 import './DashboardPage.css'
-
-const chartLimits: Record<TimeRange, number> = {
-  day: 24,
-  week: 12,
-  month: 12,
-  year: 5,
-}
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'An unexpected error occurred.'
@@ -42,6 +38,13 @@ function formatCurrency(value: number, currency = 'INR'): string {
     currency,
     maximumFractionDigits: 0,
   }).format(value)
+}
+
+function formatConsumption(value: number): string {
+  return `${value.toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} kWh`
 }
 
 function formatDate(value: string | null | undefined): string {
@@ -83,7 +86,6 @@ export default function DashboardPage() {
       const points = await getConsumptionSeries({
         userId,
         period,
-        limit: chartLimits[period],
       })
       if (requestId === chartRequest.current) setChartPoints(points)
     } catch (error) {
@@ -171,6 +173,7 @@ export default function DashboardPage() {
   const { profile, zone, meter, summary } = dashboard
   const bill = summary.currentMonthBill
   const lastPayment = summary.lastPayment
+  const chartTotal = sumConsumptionSeries(chartPoints)
 
   return (
     <div className="end-user-dashboard">
@@ -241,7 +244,11 @@ export default function DashboardPage() {
 
       <ChartCard
         title="Consumption"
-        subtitle="Energy used over time"
+        subtitle={
+          chartPeriod === 'day'
+            ? `Hourly allocation from daily reading · Total: ${formatConsumption(chartTotal)}`
+            : `Energy used over time · Total: ${formatConsumption(chartTotal)}`
+        }
         timeRange={chartPeriod}
         onTimeRangeChange={handleRangeChange}
       >

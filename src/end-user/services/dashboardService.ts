@@ -1,11 +1,12 @@
 import API from '../../services/http'
 import type {
   Bill,
-  ConsumptionPointRecord,
+  CustomerConsumptionPoint,
   Meter,
-  User,
   Zone,
 } from '../../shared/types'
+import { calculateConsumptionSeries } from '../../shared/services/consumptionAnalytics'
+import { getDemoUser } from '../../shared/services/userProfileService'
 import type {
   DashboardChartPoint,
   DashboardChartQuery,
@@ -28,18 +29,7 @@ function firstRecord<T>(page: JsonServerPage<T>): T | null {
 }
 
 export async function getDashboardProfile(): Promise<DashboardProfile> {
-  const response = await API.get<JsonServerPage<User>>('/users', {
-    params: {
-      role: 'customer',
-      _page: 1,
-      _per_page: 1,
-    },
-  })
-  const customer = firstRecord(response.data)
-
-  if (!customer) {
-    throw new Error('No customer profile is available in the sample data.')
-  }
+  const customer = await getDemoUser('customer')
 
   return {
     id: customer.id,
@@ -113,7 +103,7 @@ export async function getDashboardSummary(
           _per_page: 1,
         },
       }),
-      API.get<JsonServerPage<ConsumptionPointRecord>>('/consumption', {
+      API.get<JsonServerPage<CustomerConsumptionPoint>>('/consumption', {
         params: {
           scopeType: 'customer',
           userId,
@@ -158,25 +148,41 @@ export async function getDashboardSummary(
 export async function getConsumptionSeries({
   userId,
   period,
-  limit,
 }: DashboardChartQuery): Promise<DashboardChartPoint[]> {
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new RangeError('Consumption series limit must be a positive integer.')
-  }
-
-  const response = await API.get<JsonServerPage<DashboardChartPoint>>(
+  const firstPage = await API.get<JsonServerPage<CustomerConsumptionPoint>>(
     '/consumption',
     {
       params: {
         scopeType: 'customer',
         userId,
-        period,
-        _sort: '-periodStart',
+        period: 'day',
+        _sort: 'periodStart',
         _page: 1,
-        _per_page: limit,
+        _per_page: 1000,
       },
     },
   )
 
-  return response.data.data.reverse()
+  const remainingPages = await Promise.all(
+    Array.from(
+      { length: Math.max(0, firstPage.data.pages - 1) },
+      (_, index) =>
+        API.get<JsonServerPage<CustomerConsumptionPoint>>('/consumption', {
+          params: {
+            scopeType: 'customer',
+            userId,
+            period: 'day',
+            _sort: 'periodStart',
+            _page: index + 2,
+            _per_page: 1000,
+          },
+        }),
+    ),
+  )
+  const dailyReadings = [
+    ...firstPage.data.data,
+    ...remainingPages.flatMap((page) => page.data.data),
+  ]
+
+  return calculateConsumptionSeries(dailyReadings, userId, period)
 }
