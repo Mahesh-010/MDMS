@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import type { Setting } from "../../../shared/types";
+import { useAuth } from "../../../auth/context/useAuth";
+import { createAuditLog } from "../services/enterpriseOperationsService";
 import {
   getEnterpriseSettings,
   saveEnterpriseSetting,
@@ -28,6 +30,7 @@ export default function EnterpriseSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const { user } = useAuth();
 
   const loadSettings = useCallback(() => getEnterpriseSettings(), []);
 
@@ -130,7 +133,34 @@ export default function EnterpriseSettingsPage() {
         ),
       );
 
-      setSuccess("Enterprise settings saved successfully.");
+      const auditResults = user
+        ? await Promise.allSettled(
+            updated.map((setting) => {
+              const previousSetting = changedSettings.find(
+                (item) => item.id === setting.id,
+              );
+
+              return createAuditLog({
+                userId: user.id,
+                zoneId: null,
+                action: "UPDATE_ENTERPRISE_SETTING",
+                entityType: "Setting",
+                entityId: setting.id,
+                details: `${setting.key} changed from "${previousSetting?.value}" to "${setting.value}".`,
+              });
+            }),
+          )
+        : [];
+
+      const auditFailed = auditResults.some(
+        (result) => result.status === "rejected",
+      );
+
+      setSuccess(
+        auditFailed
+          ? "Settings saved, but some audit records could not be saved."
+          : "Enterprise settings saved successfully.",
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to save settings.");
       await refreshSettings();

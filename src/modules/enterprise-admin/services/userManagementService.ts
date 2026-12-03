@@ -1,5 +1,5 @@
 import API from "../../../services/http";
-import type { User, Zone } from "../../../shared/types";
+import type { User, Zone, RecordStatus } from "../../../shared/types";
 
 interface JsonServerPage<T> {
   pages: number;
@@ -42,4 +42,49 @@ export async function getEnterpriseUsers(): Promise<User[]> {
 
 export async function getUserZones(): Promise<Zone[]> {
   return getAllRecords<Zone>("/zones");
+}
+
+export async function updateEnterpriseUserStatus(
+  userId: string,
+  status: RecordStatus,
+): Promise<User> {
+  const response = await API.patch<User>(`/users/${userId}`, {
+    status,
+  });
+
+  return response.data;
+}
+
+export interface CreateEnterpriseUserInput {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  role: Exclude<User["role"], "enterprise">;
+  zoneId: string | null;
+  status: RecordStatus;
+  address: User["address"];
+}
+
+export async function createEnterpriseUser(
+  input: CreateEnterpriseUserInput,
+): Promise<User> {
+  const response = await API.post<User>("/users", input);
+  return response.data;
+}
+
+export interface UpdateEnterpriseUserInput {
+  name: string;
+  email: string;
+  role: Exclude<User["role"], "enterprise">;
+  zoneId: string | null;
+  address: User["address"];
+}
+
+export async function updateEnterpriseUser(
+  userId: string,
+  input: UpdateEnterpriseUserInput,
+): Promise<User> {
+  const response = await API.patch<User>(`/users/${userId}`, input);
+  return response.data;
 }

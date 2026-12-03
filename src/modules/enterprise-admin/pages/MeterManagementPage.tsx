@@ -45,7 +45,6 @@ export default function MeterManagementPage() {
   const [selected, setSelected] = useState<EnterpriseMeterRecord | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
   useEffect(() => {
     let active = true;
 
