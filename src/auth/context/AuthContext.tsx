@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 
-import API from "../../services/http";
+import { AuthAPI } from "../../services/http";
 import { AuthContext } from "./authContextStore";
 import type {
   AuthContextValue,
@@ -46,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function login(credentials: LoginCredentials): Promise<void> {
     const email = credentials.email.trim().toLowerCase();
 
-    const response = await API.get<LoginUserRecord[]>("/users", {
+    const response = await AuthAPI.get<LoginUserRecord[]>("/users", {
       params: { email },
     });
 

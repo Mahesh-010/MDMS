@@ -69,6 +69,16 @@ export interface CreateEnterpriseUserInput {
 export async function createEnterpriseUser(
   input: CreateEnterpriseUserInput,
 ): Promise<User> {
+  const existing = await API.get<User[]>("/users", {
+    params: { email: input.email.trim().toLowerCase() },
+  });
+  if (
+    existing.data.some(
+      (user) => user.email.toLowerCase() === input.email.trim().toLowerCase(),
+    )
+  ) {
+    throw new Error("An account already uses this email address.");
+  }
   const response = await API.post<User>("/users", input);
   return response.data;
 }

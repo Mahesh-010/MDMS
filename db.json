@@ -244017,5 +244017,6 @@
       "zoneId": null
     }
   ],
+  "mailPreview": [],
   "$schema": "./node_modules/json-server/schema.json"
 }

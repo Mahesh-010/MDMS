@@ -150,3 +150,26 @@
   font-size: 13px;
   line-height: 1.45;
 }
+
+.auth-mail-list {
+  display: grid;
+  width: 100%;
+  gap: 14px;
+}
+
+.auth-mail-item {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-muted);
+}
+
+.auth-mail-item p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.auth-mail-item .auth-flow-link-button {
+  margin-top: 8px;
+}

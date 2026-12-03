@@ -42,11 +42,15 @@ export interface ZoneMeterDetails extends ZoneMeterRecord {
 /**
  * Fetches every page from a JSON Server collection.
  */
-async function getAll<T>(endpoint: string): Promise<T[]> {
+async function getAll<T>(
+  endpoint: string,
+  filters: Record<string, string> = {},
+): Promise<T[]> {
   const firstResponse = await API.get<JsonServerPage<T>>(endpoint, {
     params: {
       _page: 1,
       _per_page: 100,
+      ...filters,
     },
   });
 
@@ -63,6 +67,7 @@ async function getAll<T>(endpoint: string): Promise<T[]> {
         params: {
           _page: index + 2,
           _per_page: 100,
+          ...filters,
         },
       }),
     ),
@@ -74,30 +79,40 @@ async function getAll<T>(endpoint: string): Promise<T[]> {
   ];
 }
 
-/**
- * Gets the first generated Zone Admin and their assigned zone.
- *
- * This is temporary demo behaviour until authentication is connected.
- */
 export async function getDemoZoneContext(): Promise<ZoneContext> {
-  const response = await API.get<JsonServerPage<User>>("/users", {
-    params: {
-      role: "zoneAdmin",
-      _sort: "id",
-      _page: 1,
-      _per_page: 1,
-    },
-  });
-
-  const admin = response.data.data[0];
-
-  if (!admin || !admin.zoneId) {
-    throw new Error("No demo zone administrator is available.");
+  const saved = (() => {
+    try {
+      return (
+        localStorage.getItem("mdms-session") ??
+        sessionStorage.getItem("mdms-session")
+      );
+    } catch {
+      return null;
+    }
+  })();
+  const userId = saved
+    ? (
+        JSON.parse(saved) as {
+          user?: { id?: string; role?: string; zoneId?: string | null };
+        }
+      ).user
+    : null;
+  if (!userId?.id || userId.role !== "zoneAdmin" || !userId.zoneId) {
+    throw new Error("An authenticated Zone Admin session is required.");
   }
 
-  const zoneResponse = await API.get<Zone>(
-    `/zones/${encodeURIComponent(admin.zoneId)}`,
-  );
+  const [adminResponse, zoneResponse] = await Promise.all([
+    API.get<User>(`/users/${encodeURIComponent(userId.id)}`),
+    API.get<Zone>(`/zones/${encodeURIComponent(userId.zoneId)}`),
+  ]);
+  const admin = adminResponse.data;
+  if (admin.role !== "zoneAdmin" || admin.status !== "active" || admin.zoneId !== userId.zoneId) {
+    throw new Error("The Zone Admin session is no longer active.");
+  }
+
+  if (zoneResponse.data.status !== "active") {
+    throw new Error("Your assigned zone is inactive.");
+  }
 
   return {
     admin,
@@ -112,11 +127,11 @@ export async function getZoneDashboard(): Promise<ZoneDashboardData> {
   const context = await getDemoZoneContext();
 
   const [users, meters, bills, alerts, consumption] = await Promise.all([
-    getAll<User>("/users"),
-    getAll<Meter>("/meters"),
-    getAll<Bill>("/bills"),
-    getAll<Alert>("/alerts"),
-    getAll<ConsumptionPointRecord>("/consumption"),
+    getAll<User>("/users", { zoneId: context.zone.id }),
+    getAll<Meter>("/meters", { zoneId: context.zone.id }),
+    getAll<Bill>("/bills", { zoneId: context.zone.id }),
+    getAll<Alert>("/alerts", { zoneId: context.zone.id }),
+    getAll<ConsumptionPointRecord>("/consumption", { zoneId: context.zone.id }),
   ]);
 
   const zoneId = context.zone.id;
@@ -160,8 +175,8 @@ export async function getZoneMeters(): Promise<{
   const context = await getDemoZoneContext();
 
   const [meters, users] = await Promise.all([
-    getAll<Meter>("/meters"),
-    getAll<User>("/users"),
+    getAll<Meter>("/meters", { zoneId: context.zone.id }),
+    getAll<User>("/users", { zoneId: context.zone.id }),
   ]);
 
   const owners = new Map(users.map((user) => [user.id, user]));
@@ -189,10 +204,10 @@ export async function getZoneMeterDetails(
   const context = await getDemoZoneContext();
 
   const [meters, users, bills, alerts] = await Promise.all([
-    getAll<Meter>("/meters"),
-    getAll<User>("/users"),
-    getAll<Bill>("/bills"),
-    getAll<Alert>("/alerts"),
+    getAll<Meter>("/meters", { zoneId: context.zone.id }),
+    getAll<User>("/users", { zoneId: context.zone.id }),
+    getAll<Bill>("/bills", { zoneId: context.zone.id }),
+    getAll<Alert>("/alerts", { zoneId: context.zone.id }),
   ]);
 
   const meter = meters.find(

@@ -38,6 +38,34 @@ function pageElement(title: string) {
 
 const publicRoutes: RouteObject[] = [
   {
+    path: "check-your-email",
+    lazy: async () => {
+      const { default: CheckYourEmailPage } =
+        await import("../auth/pages/CheckYourEmailPage");
+      return {
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <CheckYourEmailPage />
+          </Suspense>
+        ),
+      };
+    },
+  },
+  {
+    path: "mail-preview",
+    lazy: async () => {
+      const { default: MailPreviewPage } =
+        await import("../auth/pages/MailPreviewPage");
+      return {
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <MailPreviewPage />
+          </Suspense>
+        ),
+      };
+    },
+  },
+  {
     path: "login",
     lazy: async () => {
       const { default: LoginPage } = await import("../auth/pages/LoginPage");

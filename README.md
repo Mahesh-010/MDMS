@@ -102,13 +102,13 @@ Open the local URL printed by Vite, normally:
 
 ## Demo Navigation
 
-The application provides demonstration entry points for:
+Sign in with an account from the generated `users` collection. The account role determines the dashboard; there is no role switcher on the login page. Protected routes remember their requested destination and return users there after login when their role is allowed.
 
-- Enterprise Admin
-- Zone Admin
-- End User
+## Email and password recovery
 
-The login and role-selection flow is for demonstration purposes and is not connected to production authentication.
+The demo uses a **JSON Server mail-preview fallback**. New Zone Admin accounts, new customer accounts, and password reset links are written to the `mailPreview` collection. Open `/mail-preview` in the running app to inspect the messages. No email is sent. The generated reset token expires after one hour and is cleared after it is used. Running `npm run seed` resets the preview inbox.
+
+The JSON Server fallback is for local demonstrations only. It stores demo credentials and reset tokens in plain JSON and does not provide reliable delivery or production security. Replace it with an authenticated backend and a real email provider (for example, a .NET SMTP service or Node/Nodemailer) before deployment.
 
 ## Available Scripts
 
@@ -179,8 +179,8 @@ Pagination uses `_page` and `_per_page`, returning a `data` array with paging me
 
 ## Demo Limitations
 
-- Authentication and role selection are demonstration functionality.
-- There is no production authentication or backend-enforced role authorization.
+- Authentication uses demo credentials stored in JSON Server; passwords are not hashed.
+- Zone Admin requests are scoped by the signed-in user's zone and guarded by client checks, but JSON Server does not enforce authorization. A user can bypass browser-side restrictions by calling the API directly.
 - JSON Server provides the demonstration data API; it is not a production backend.
 - Status and settings changes are demonstration operations and may update the local JSON database.
 - Sample data is generated for development and testing.

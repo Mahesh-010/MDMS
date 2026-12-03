@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Input } from "../../shared/components/Input";
-import API from "../../services/http";
+import { AuthAPI } from "../../services/http";
 import type { User } from "../../shared/types";
+import { queueMailPreview } from "../services/mailPreview";
 import "./AuthFlow.css";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -36,7 +37,7 @@ export default function ForgotPasswordPage() {
     try {
       setIsLoading(true);
 
-      const response = await API.get<User[]>("/users", {
+      const response = await AuthAPI.get<User[]>("/users", {
         params: { email: trimmedEmail },
       });
 
@@ -44,22 +45,24 @@ export default function ForgotPasswordPage() {
         (user) => user.email.toLowerCase() === trimmedEmail,
       );
 
-      if (!account) {
-        setFormError("No account was found with this email address.");
-        return;
+      if (account) {
+        const token = crypto.randomUUID();
+        const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+        await AuthAPI.patch(`/users/${encodeURIComponent(account.id)}`, {
+          resetToken: token,
+          resetTokenExpiresAt: expiresAt,
+        });
+
+        const actionUrl = `${window.location.origin}/reset-password/${token}`;
+        await queueMailPreview({
+          to: account.email,
+          subject: "Reset your MDMS password",
+          body: "Use the link below to choose a new password. This link expires in one hour and can be used once.",
+          actionUrl,
+        });
       }
 
-      const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-      sessionStorage.setItem(
-        "mdms-password-reset",
-        JSON.stringify({
-          userId: account.id,
-          token,
-        }),
-      );
-
-      navigate(`/reset-password/${token}`);
+      navigate("/check-your-email", { replace: true });
     } catch {
       setFormError(
         "Unable to process your request. Please check whether the API server is running.",
@@ -110,7 +113,7 @@ export default function ForgotPasswordPage() {
             className="auth-flow-primary"
             disabled={isLoading}
           >
-            {isLoading ? "Checking account..." : "Continue"}
+            {isLoading ? "Sending request..." : "Continue"}
           </button>
         </form>
 

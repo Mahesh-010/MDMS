@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Input } from "../../shared/components/Input";
 import { PasswordField } from "../../shared/components/PasswordField";
 import { useAuth } from "../context/useAuth";
@@ -29,6 +29,8 @@ function getPasswordError(password: string): string | undefined {
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { login } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -79,6 +81,18 @@ export default function LoginPage() {
 
       const { user } = JSON.parse(savedSession);
 
+      const requestedPath = (
+        location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null
+      )?.from;
+      const redirectTo = requestedPath?.pathname?.startsWith("/")
+        ? `${requestedPath.pathname}${requestedPath.search ?? ""}${requestedPath.hash ?? ""}`
+        : null;
+
+      if (redirectTo) {
+        navigate(redirectTo, { replace: true });
+        return;
+      }
+
       if (user.role === "enterprise") {
         navigate("/enterprise/dashboard", { replace: true });
       } else if (user.role === "zoneAdmin") {
@@ -108,6 +122,12 @@ export default function LoginPage() {
         <p className="login-intro">
           Sign in to continue to your MDMS workspace.
         </p>
+
+        {searchParams.get("passwordReset") === "1" && (
+          <div className="login-inline-message" role="status">
+            Your password was updated. Sign in with your new password.
+          </div>
+        )}
 
         <form className="login-form" noValidate onSubmit={handleSubmit}>
           <Input

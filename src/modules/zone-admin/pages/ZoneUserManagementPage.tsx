@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { User, RecordStatus } from "../../../shared/types";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
+import { queueMailPreview } from "../../../auth/services/mailPreview";
 import {
+  createZoneCustomer,
   getZoneCustomers,
   updateZoneCustomerStatus,
 } from "../services/zoneUserService";
+import { getDemoZoneContext } from "../services/zoneMeterService";
 import "./ZoneAdminPages.css";
+import "../../enterprise-admin/pages/ZoneManagementPage.css";
 
 type StatusFilter = "all" | RecordStatus;
 
@@ -18,6 +22,10 @@ export default function ZoneUserManagementPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const [customerForm, setCustomerForm] = useState({ name: "", email: "", street: "", city: "", state: "", postalCode: "" });
 
   useEffect(() => {
     let active = true;
@@ -86,6 +94,42 @@ export default function ZoneUserManagementPage() {
     }
   }
 
+  async function handleCreateCustomer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCreateError("");
+    setCreating(true);
+    try {
+      const { zone } = await getDemoZoneContext();
+      const temporaryPassword = `${crypto.randomUUID().slice(0, 8)}A9!`;
+      const created = await createZoneCustomer({
+        id: `user-${crypto.randomUUID()}`,
+        name: customerForm.name.trim(),
+        email: customerForm.email.trim().toLowerCase(),
+        password: temporaryPassword,
+        zoneId: zone.id,
+        address: {
+          street: customerForm.street.trim(),
+          city: customerForm.city.trim(),
+          state: customerForm.state.trim(),
+          postalCode: customerForm.postalCode.trim(),
+          country: "India",
+        },
+      });
+      setUsers((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name)));
+      await queueMailPreview({
+        to: created.email,
+        subject: "Your MDMS account is ready",
+        body: `Hello ${created.name}, your customer account has been created. Temporary password: ${temporaryPassword}. Please sign in and change it.`,
+      });
+      setCreateOpen(false);
+      setCustomerForm({ name: "", email: "", street: "", city: "", state: "", postalCode: "" });
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : "Unable to create customer.");
+    } finally {
+      setCreating(false);
+    }
+  }
+
   if (loading) return <Loader size="large" />;
 
   return (
@@ -93,6 +137,7 @@ export default function ZoneUserManagementPage() {
       <PageHeader
         title="User Management"
         subtitle="View and manage customers registered in your zone."
+        actions={[{ label: "Add Customer", variant: "primary", onClick: () => { setCreateError(""); setCreateOpen(true); } }]}
       />
 
       {error && <div className="zone-error-message">{error}</div>}
@@ -189,6 +234,36 @@ export default function ZoneUserManagementPage() {
           </table>
         </div>
       </section>
+
+      {createOpen && (
+        <div className="zone-modal-backdrop" role="presentation">
+          <section className="zone-modal" role="dialog" aria-modal="true" aria-labelledby="create-customer-title">
+            <h2 id="create-customer-title">Create customer account</h2>
+            <p>Credentials are added to the JSON Server mail preview.</p>
+            <form onSubmit={handleCreateCustomer}>
+              {createError && <div className="zone-error-message" role="alert">{createError}</div>}
+              {([
+                ["Full name", "name"], ["Email", "email"], ["Street address", "street"],
+                ["City", "city"], ["State", "state"], ["Postal code", "postalCode"],
+              ] as const).map(([label, field]) => (
+                <label className="zone-form-field" key={field}>
+                  <span>{label}</span>
+                  <input
+                    required
+                    type={field === "email" ? "email" : "text"}
+                    value={customerForm[field]}
+                    onChange={(event) => setCustomerForm((current) => ({ ...current, [field]: event.target.value }))}
+                  />
+                </label>
+              ))}
+              <div className="zone-modal-footer">
+                <button type="button" className="ui-button ui-button--secondary" disabled={creating} onClick={() => setCreateOpen(false)}>Cancel</button>
+                <button type="submit" className="ui-button ui-button--primary" disabled={creating}>{creating ? "Creating..." : "Create customer"}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

@@ -25,20 +25,32 @@ export interface ZoneSettingsData {
   settings: Setting[];
 }
 
-async function getAll<T>(endpoint: string): Promise<T[]> {
+async function getAll<T>(
+  endpoint: string,
+  filters: Record<string, string> = {},
+): Promise<T[]> {
   const response = await API.get<JsonServerPage<T>>(endpoint, {
-    params: { _page: 1, _per_page: 100 },
+    params: { _page: 1, _per_page: 100, ...filters },
   });
 
-  return response.data.data;
+  const first = response.data;
+  if (first.pages <= 1) return first.data;
+  const rest = await Promise.all(
+    Array.from({ length: first.pages - 1 }, (_, index) =>
+      API.get<JsonServerPage<T>>(endpoint, {
+        params: { _page: index + 2, _per_page: 100, ...filters },
+      }),
+    ),
+  );
+  return [...first.data, ...rest.flatMap((page) => page.data.data)];
 }
 
 export async function getZoneReportData(): Promise<ZoneReportData> {
   const { zone } = await getDemoZoneContext();
 
   const [users, bills] = await Promise.all([
-    getAll<User>("/users"),
-    getAll<Bill>("/bills"),
+    getAll<User>("/users", { zoneId: zone.id }),
+    getAll<Bill>("/bills", { zoneId: zone.id }),
   ]);
 
   return {
@@ -52,7 +64,7 @@ export async function getZoneReportData(): Promise<ZoneReportData> {
 
 export async function getZoneAlerts(): Promise<Alert[]> {
   const { zone } = await getDemoZoneContext();
-  const alerts = await getAll<Alert>("/alerts");
+  const alerts = await getAll<Alert>("/alerts", { zoneId: zone.id });
 
   return alerts
     .filter((alert) => alert.zoneId === zone.id)
@@ -84,7 +96,10 @@ export async function updateZoneAlertStatus(
 
 export async function getZoneSettings(): Promise<ZoneSettingsData> {
   const { zone } = await getDemoZoneContext();
-  const settings = await getAll<Setting>("/settings");
+  const settings = await getAll<Setting>("/settings", {
+    scope: "zone",
+    zoneId: zone.id,
+  });
 
   return {
     zone,

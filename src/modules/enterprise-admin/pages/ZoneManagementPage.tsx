@@ -7,6 +7,8 @@ import {
 } from "react";
 import { useAuth } from "../../../auth/context/useAuth";
 import { createAuditLog } from "../services/enterpriseOperationsService";
+import { createEnterpriseUser } from "../services/userManagementService";
+import { queueMailPreview } from "../../../auth/services/mailPreview";
 import { Link } from "react-router-dom";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
@@ -28,12 +30,16 @@ interface ZoneFormValues {
   name: string;
   code: string;
   status: "active" | "inactive";
+  adminName: string;
+  adminEmail: string;
 }
 
 const initialForm: ZoneFormValues = {
   name: "",
   code: "",
   status: "active",
+  adminName: "",
+  adminEmail: "",
 };
 
 function getErrorMessage(error: unknown): string {
@@ -123,6 +129,8 @@ export default function ZoneManagementPage() {
       name: zone.name,
       code: zone.code,
       status: zone.status,
+      adminName: "",
+      adminEmail: "",
     });
     setFormError(null);
     setMessage(null);
@@ -143,6 +151,10 @@ export default function ZoneManagementPage() {
 
     if (!name || !code) {
       return "Zone name and zone code are required.";
+    }
+
+    if (!editingZone && (!form.adminName.trim() || !form.adminEmail.trim())) {
+      return "Zone Admin name and email are required.";
     }
 
     if (!/^[A-Z0-9-]{2,10}$/.test(code)) {
@@ -246,6 +258,29 @@ export default function ZoneManagementPage() {
 
         const created = await createZone(input);
 
+        const temporaryPassword = `${crypto.randomUUID().slice(0, 8)}A9!`;
+        const zoneAdmin = await createEnterpriseUser({
+          id: `user-${crypto.randomUUID()}`,
+          name: form.adminName.trim(),
+          email: form.adminEmail.trim().toLowerCase(),
+          password: temporaryPassword,
+          role: "zoneAdmin",
+          zoneId: created.id,
+          status: "active",
+          address: {
+            street: "",
+            city: created.name,
+            state: "Karnataka",
+            postalCode: "000000",
+            country: "India",
+          },
+        });
+        await queueMailPreview({
+          to: zoneAdmin.email,
+          subject: `Your MDMS ${created.name} Zone Admin account`,
+          body: `Hello ${zoneAdmin.name}, your Zone Admin account for ${created.name} has been created. Temporary password: ${temporaryPassword}. Please sign in and change it.`,
+        });
+
         const auditSaved = await recordZoneAudit(
           "CREATE_ZONE",
           created,
@@ -257,8 +292,8 @@ export default function ZoneManagementPage() {
         );
         setMessage(
           auditSaved
-            ? `${created.name} has been created successfully.`
-            : `${created.name} was created, but its audit entry could not be saved.`,
+          ? `${created.name} and its Zone Admin account have been created successfully.`
+            : `${created.name} and its Zone Admin account were created, but its audit entry could not be saved.`,
         );
       }
 
@@ -564,6 +599,30 @@ export default function ZoneManagementPage() {
                   />
                   <small>Use 2–10 letters, numbers or hyphens.</small>
                 </label>
+
+                {!editingZone && (
+                  <>
+                    <label className="zone-form-field">
+                      <span>Zone Admin name *</span>
+                      <input
+                        required
+                        value={form.adminName}
+                        onChange={(event) => setForm((current) => ({ ...current, adminName: event.target.value }))}
+                        autoComplete="name"
+                      />
+                    </label>
+                    <label className="zone-form-field">
+                      <span>Zone Admin email *</span>
+                      <input
+                        required
+                        type="email"
+                        value={form.adminEmail}
+                        onChange={(event) => setForm((current) => ({ ...current, adminEmail: event.target.value }))}
+                        autoComplete="email"
+                      />
+                    </label>
+                  </>
+                )}
 
                 <label className="zone-form-field">
                   <span>Status</span>

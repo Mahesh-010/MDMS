@@ -372,6 +372,7 @@ const db = {
   notifications,
   auditLogs,
   settings,
+  mailPreview: [],
 }
 
 await writeFile(fileURLToPath(new URL('../db.json', import.meta.url)), `${JSON.stringify(db, null, 2)}\n`)
