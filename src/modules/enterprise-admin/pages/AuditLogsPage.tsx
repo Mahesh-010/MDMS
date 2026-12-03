@@ -232,8 +232,9 @@ export default function AuditLogsPage() {
       </section>
 
       <p className="enterprise-muted">
-        These entries reflect the audit data currently seeded in JSON Server.
-        This page does not yet provide tamper-proof audit storage.
+        This page displays recorded enterprise activities, including zone,
+        meter, alert and settings changes. Audit records are stored in JSON
+        Server and are not tamper-proof.
       </p>
     </div>
   );

@@ -114,3 +114,31 @@ export async function saveEnterpriseSetting(
 
   return response.data;
 }
+
+export interface CreateAuditLogInput {
+  userId: string;
+  zoneId?: string | null;
+  action: string;
+  entityType: string;
+  entityId: string;
+  details: string;
+}
+
+export async function createAuditLog(
+  input: CreateAuditLogInput,
+): Promise<AuditLog> {
+  const auditRecord: AuditLog = {
+    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    userId: input.userId,
+    zoneId: input.zoneId ?? null,
+    action: input.action,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    details: input.details,
+    createdAt: new Date().toISOString(),
+  };
+
+  const response = await API.post<AuditLog>("/auditLogs", auditRecord);
+
+  return response.data;
+}

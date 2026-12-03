@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import type { Alert, AlertStatus } from "../../../shared/types";
+import { useAuth } from "../../../auth/context/useAuth";
+import { createAuditLog } from "../services/enterpriseOperationsService";
 import {
   getEnterpriseAlerts,
   updateAlertStatus,
@@ -17,6 +19,7 @@ function dateTime(value: string) {
 }
 
 export default function AlertsPage() {
+  const { user } = useAuth();
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -37,7 +40,9 @@ export default function AlertsPage() {
       })
       .catch((err: unknown) => {
         if (active) {
-          setError(err instanceof Error ? err.message : "Unable to load alerts.");
+          setError(
+            err instanceof Error ? err.message : "Unable to load alerts.",
+          );
         }
       })
       .finally(() => {
@@ -80,10 +85,33 @@ export default function AlertsPage() {
 
     try {
       const updated = await updateAlertStatus(alert.id, status);
+      let auditSaved = false;
+
+      if (user) {
+        try {
+          await createAuditLog({
+            userId: user.id,
+            zoneId: alert.zoneId || null,
+            action:
+              status === "acknowledged" ? "ACKNOWLEDGE_ALERT" : "RESOLVE_ALERT",
+            entityType: "Alert",
+            entityId: updated.id,
+            details: `Changed alert "${updated.title}" status from ${alert.status} to ${updated.status}.`,
+          });
+
+          auditSaved = true;
+        } catch (auditError) {
+          console.error("Failed to record alert audit log:", auditError);
+        }
+      }
       setAlerts((current) =>
         current.map((item) => (item.id === updated.id ? updated : item)),
       );
-      setSuccess(`Alert ${alert.id} marked as ${status}.`);
+      setSuccess(
+        auditSaved
+          ? `Alert ${alert.id} marked as ${status}.`
+          : `Alert ${alert.id} updated, but its audit entry could not be saved.`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to update alert.");
     } finally {

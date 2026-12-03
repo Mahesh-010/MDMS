@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import API from "../../services/http";
 import { AuthContext } from "./authContextStore";
@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
-  const updateUser = useCallback((updatedUser: Partial<AuthUser>) => {
+  function updateUser(updatedUser: Partial<AuthUser>) {
     setUser((currentUser) => {
       if (!currentUser) return null;
 
@@ -103,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       return updated;
     });
-  }, []);
+  }
 
   const value: AuthContextValue = {
     user,

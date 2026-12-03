@@ -5,6 +5,8 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { useAuth } from "../../../auth/context/useAuth";
+import { createAuditLog } from "../services/enterpriseOperationsService";
 import { Link } from "react-router-dom";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
@@ -63,6 +65,8 @@ export default function ZoneManagementPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const loadZones = useCallback(() => getZones(), []);
+
+  const { user } = useAuth();
 
   useEffect(() => {
     let active = true;
@@ -162,6 +166,26 @@ export default function ZoneManagementPage() {
     return null;
   }
 
+  async function recordZoneAudit(action: string, zone: Zone, details: string) {
+    if (!user) return false;
+
+    try {
+      await createAuditLog({
+        userId: user.id,
+        zoneId: null,
+        action,
+        entityType: "Zone",
+        entityId: zone.id,
+        details,
+      });
+
+      return true;
+    } catch (err) {
+      console.error("Failed to record zone audit log:", err);
+      return false;
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage(null);
@@ -188,10 +212,20 @@ export default function ZoneManagementPage() {
 
         const updated = await updateZone(editingZone.id, input);
 
+        const auditSaved = await recordZoneAudit(
+          "UPDATE_ZONE",
+          updated,
+          `Updated zone details for ${updated.name}.`,
+        );
+
         setZones((current) =>
           current.map((zone) => (zone.id === updated.id ? updated : zone)),
         );
-        setMessage(`${updated.name} has been updated successfully.`);
+        setMessage(
+          auditSaved
+            ? `${updated.name} has been updated successfully.`
+            : `${updated.name} was updated, but its audit entry could not be saved.`,
+        );
       } else {
         const id = createZoneId(normalizedCode);
 
@@ -212,10 +246,20 @@ export default function ZoneManagementPage() {
 
         const created = await createZone(input);
 
+        const auditSaved = await recordZoneAudit(
+          "CREATE_ZONE",
+          created,
+          `Created a new zone: ${created.name} (${created.code}).`,
+        );
+
         setZones((current) =>
           [...current, created].sort((a, b) => a.name.localeCompare(b.name)),
         );
-        setMessage(`${created.name} has been created successfully.`);
+        setMessage(
+          auditSaved
+            ? `${created.name} has been created successfully.`
+            : `${created.name} was created, but its audit entry could not be saved.`,
+        );
       }
 
       setFormOpen(false);
@@ -246,10 +290,20 @@ export default function ZoneManagementPage() {
         status: nextStatus,
       });
 
+      const auditSaved = await recordZoneAudit(
+        "CHANGE_ZONE_STATUS",
+        updated,
+        `Changed ${updated.name} status from ${zone.status} to ${updated.status}.`,
+      );
+
       setZones((current) =>
         current.map((item) => (item.id === updated.id ? updated : item)),
       );
-      setMessage(`${updated.name} is now ${updated.status}.`);
+      setMessage(
+        auditSaved
+          ? `${updated.name} is now ${updated.status}.`
+          : `${updated.name} status changed, but its audit entry could not be saved.`,
+      );
     } catch (err) {
       setError(getErrorMessage(err));
     }
