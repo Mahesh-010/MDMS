@@ -44,6 +44,8 @@ export async function createZoneCustomer(input: {
     ...input,
     role: "customer",
     status: "active",
+    createdAt: new Date().toISOString(),
+    deactivatedAt: null,
   });
   return response.data;
 }
@@ -61,6 +63,9 @@ export async function updateZoneCustomerStatus(
     throw new Error("This customer does not belong to your zone.");
   }
 
-  const updated = await API.patch<User>(`/users/${userId}`, { status });
+  const updated = await API.patch<User>(`/users/${userId}`, {
+    status,
+    deactivatedAt: status === "inactive" ? new Date().toISOString() : null,
+  });
   return updated.data;
 }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader } from "../../shared/components/Loader";
+import { useAuth } from "../../auth/context/useAuth";
+import { createAuditLog } from "../../modules/enterprise-admin/services/enterpriseOperationsService";
 import type { FormEvent } from "react";
 import { PageHeader } from "../../shared/components/PageHeader";
 import type { IndianAddress, User } from "../../shared/types";
@@ -75,8 +77,14 @@ export default function SettingsPage() {
   const [savingPreferences, setSavingPreferences] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const { user: actor } = useAuth();
 
-  const loadSettings = useCallback(() => getCustomerSettings(), []);
+  const loadSettings = useCallback(() => {
+    if (!actor) {
+      return Promise.reject(new Error("A signed-in customer account is required."));
+    }
+    return getCustomerSettings(actor.id);
+  }, [actor]);
 
   useEffect(() => {
     let active = true;
@@ -147,7 +155,25 @@ export default function SettingsPage() {
         current ? { ...current, profile: updated } : current,
       );
 
-      setSuccess("Your profile has been updated successfully.");
+      if (!actor) {
+        setSuccess("Profile updated, but no signed-in actor was available to record the audit entry.");
+        return;
+      }
+
+      try {
+        await createAuditLog({
+          userId: actor.id,
+          zoneId: updated.zoneId,
+          action: "UPDATE_CUSTOMER_PROFILE",
+          entityType: "User",
+          entityId: updated.id,
+          details: `Updated profile details for ${updated.name}.`,
+        });
+        setSuccess("Your profile was updated and recorded in the audit log.");
+      } catch (auditError) {
+        console.error("Failed to record customer profile update:", auditError);
+        setSuccess("Your profile was updated, but its audit entry could not be saved.");
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to update your profile.",
@@ -166,7 +192,32 @@ export default function SettingsPage() {
 
     try {
       await saveCustomerPreferences(data.profile.id, preferences);
-      setSuccess("Your preferences have been saved successfully.");
+      setData((current) =>
+        current ? { ...current, preferences: { ...preferences } } : current,
+      );
+      if (!actor) {
+        setSuccess("Preferences saved, but no signed-in actor was available to record the audit entry.");
+        return;
+      }
+
+      const changedKeys = (
+        Object.keys(preferences) as Array<keyof CustomerPreferences>
+      ).filter((key) => preferences[key] !== data.preferences[key]);
+
+      try {
+        await createAuditLog({
+          userId: actor.id,
+          zoneId: data.profile.zoneId,
+          action: "UPDATE_CUSTOMER_PREFERENCES",
+          entityType: "Setting",
+          entityId: data.profile.id,
+          details: `Updated customer preferences: ${changedKeys.join(", ") || "no changes"}.`,
+        });
+        setSuccess("Your preferences were saved and recorded in the audit log.");
+      } catch (auditError) {
+        console.error("Failed to record customer preference update:", auditError);
+        setSuccess("Your preferences were saved, but their audit entry could not be saved.");
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to save your preferences.",

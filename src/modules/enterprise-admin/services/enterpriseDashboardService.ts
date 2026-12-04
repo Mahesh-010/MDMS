@@ -84,6 +84,9 @@ export function calculateEnterpriseSummary(
     totalZones: zones.length,
     activeZones: zones.filter((zone) => zone.status === 'active').length,
     totalCustomers: users.filter((user) => user.role === 'customer').length,
+    activeCustomers: users.filter(
+      (user) => user.role === 'customer' && user.status === 'active',
+    ).length,
     totalMeters: meters.length,
     activeMeters: meters.filter((meter) => meter.status === 'active').length,
     inactiveMeters: meters.filter((meter) => meter.status === 'inactive').length,
@@ -113,6 +116,12 @@ export function calculateZonePerformance(
     const zoneMeters = data.meters.filter(
       (meter) => meter.zoneId === zone.id,
     )
+    const activeCustomers = zoneCustomers.filter(
+      (user) => user.status === 'active',
+    )
+    const activeMeters = zoneMeters.filter(
+      (meter) => meter.status === 'active',
+    )
 
     const zoneConsumption = data.consumption
       .filter(
@@ -128,7 +137,9 @@ export function calculateZonePerformance(
       zoneId: zone.id,
       zoneName: zone.name,
       customers: zoneCustomers.length,
+      activeCustomers: activeCustomers.length,
       meters: zoneMeters.length,
+      activeMeters: activeMeters.length,
       consumption: zoneConsumption,
     }
   })

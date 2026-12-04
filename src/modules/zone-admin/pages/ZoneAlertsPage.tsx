@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../../auth/context/useAuth";
 import type { Alert, AlertStatus } from "../../../shared/types";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
+import { createAuditLog } from "../../enterprise-admin/services/enterpriseOperationsService";
 import {
   getZoneAlerts,
   updateZoneAlertStatus,
@@ -16,7 +18,9 @@ export default function ZoneAlertsPage() {
   const [filter, setFilter] = useState<AlertFilter>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const { user: actor } = useAuth();
 
   useEffect(() => {
     let active = true;
@@ -61,6 +65,27 @@ export default function ZoneAlertsPage() {
       setAlerts((current) =>
         current.map((item) => (item.id === updated.id ? updated : item)),
       );
+      if (!actor) {
+        setNotice("Alert updated, but no signed-in actor was available to record the audit entry.");
+      } else {
+        try {
+          await createAuditLog({
+            userId: actor.id,
+            zoneId: alert.zoneId,
+            action:
+              status === "acknowledged"
+                ? "ACKNOWLEDGE_ALERT"
+                : "RESOLVE_ALERT",
+            entityType: "Alert",
+            entityId: updated.id,
+            details: `Changed alert "${updated.title}" status from ${alert.status} to ${updated.status}.`,
+          });
+          setNotice(`Alert ${updated.id} updated and recorded in the audit log.`);
+        } catch (auditError) {
+          console.error("Failed to record zone alert update:", auditError);
+          setNotice("Alert updated, but its audit entry could not be saved.");
+        }
+      }
     } catch {
       setError("Unable to update this alert. Please try again.");
     } finally {
@@ -78,6 +103,7 @@ export default function ZoneAlertsPage() {
       />
 
       {error && <div className="zone-error-message">{error}</div>}
+      {notice && <div className="zone-success-message" role="status">{notice}</div>}
 
       <div className="zone-stats-grid">
         <StatCard label="Total Alerts" value={alerts.length} />

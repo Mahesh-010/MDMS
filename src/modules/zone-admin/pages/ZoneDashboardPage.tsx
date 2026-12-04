@@ -99,6 +99,9 @@ export default function ZoneDashboardPage() {
   const maintenanceMeters = data.meters.filter(
     (meter) => meter.status === "underMaintenance",
   ).length;
+  const activeCustomers = data.customers.filter(
+    (customer) => customer.status === "active",
+  ).length;
 
   const openAlerts = data.alerts.filter((alert) => alert.status === "open");
 
@@ -145,7 +148,7 @@ export default function ZoneDashboardPage() {
         <StatCard
           label="Customers"
           value={data.customers.length}
-          hint="Registered customers"
+          hint={`${activeCustomers} active · ${data.customers.length - activeCustomers} inactive`}
         />
 
         <StatCard

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../../../auth/context/useAuth";
 
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
+import { createAuditLog } from "../../enterprise-admin/services/enterpriseOperationsService";
 
 import type { MeterStatus } from "../../../shared/types";
 
@@ -49,6 +51,7 @@ export default function ZoneMeterManagementPage() {
 
   const [updating, setUpdating] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const { user: actor } = useAuth();
 
   const loadMeters = useCallback(() => getZoneMeters(), []);
 
@@ -122,8 +125,27 @@ export default function ZoneMeterManagementPage() {
         ),
       );
 
+      let auditSaved = false;
+      if (actor) {
+        try {
+          await createAuditLog({
+            userId: actor.id,
+            zoneId: updatedMeter.zoneId,
+            action: "CHANGE_METER_STATUS",
+            entityType: "Meter",
+            entityId: updatedMeter.id,
+            details: `Changed ${updatedMeter.serialNumber} status from ${record.meter.status} to ${updatedMeter.status}.`,
+          });
+          auditSaved = true;
+        } catch (auditError) {
+          console.error("Failed to record zone meter status change:", auditError);
+        }
+      }
+
       setNotice(
-        `${updatedMeter.serialNumber} status changed to ${statusLabels[nextStatus]}.`,
+        auditSaved
+          ? `${updatedMeter.serialNumber} status changed and recorded in the audit log.`
+          : `${updatedMeter.serialNumber} status changed, but its audit entry could not be saved.`,
       );
     } catch (err) {
       setError(

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useAuth } from "../../../auth/context/useAuth";
 import type { User, RecordStatus } from "../../../shared/types";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
 import { queueMailPreview } from "../../../auth/services/mailPreview";
+import { createAuditLog } from "../../enterprise-admin/services/enterpriseOperationsService";
 import {
   createZoneCustomer,
   getZoneCustomers,
@@ -21,11 +23,13 @@ export default function ZoneUserManagementPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
   const [customerForm, setCustomerForm] = useState({ name: "", email: "", street: "", city: "", state: "", postalCode: "" });
+  const { user: actor } = useAuth();
 
   useEffect(() => {
     let active = true;
@@ -87,6 +91,24 @@ export default function ZoneUserManagementPage() {
           item.id === updatedUser.id ? updatedUser : item,
         ),
       );
+      if (!actor) {
+        setNotice("Customer status updated, but no signed-in actor was available to record the audit entry.");
+      } else {
+        try {
+          await createAuditLog({
+            userId: actor.id,
+            zoneId: actor.zoneId,
+            action: "CHANGE_USER_STATUS",
+            entityType: "User",
+            entityId: updatedUser.id,
+            details: `Changed ${updatedUser.name}'s account status from ${user.status} to ${nextStatus}.`,
+          });
+          setNotice(`${updatedUser.name}'s status changed and recorded in the audit log.`);
+        } catch (auditError) {
+          console.error("Failed to record customer status change:", auditError);
+          setNotice("Customer status updated, but its audit entry could not be saved.");
+        }
+      }
     } catch {
       setError("Could not update customer status. Please try again.");
     } finally {
@@ -116,6 +138,27 @@ export default function ZoneUserManagementPage() {
         },
       });
       setUsers((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name)));
+      let auditSaved = false;
+      if (actor) {
+        try {
+          await createAuditLog({
+            userId: actor.id,
+            zoneId: zone.id,
+            action: "CREATE_USER",
+            entityType: "User",
+            entityId: created.id,
+            details: `Created customer account for ${created.name}.`,
+          });
+          auditSaved = true;
+        } catch (auditError) {
+          console.error("Failed to record customer creation:", auditError);
+        }
+      }
+      setNotice(
+        auditSaved
+          ? `${created.name}'s account was created and recorded in the audit log.`
+          : `${created.name}'s account was created, but its audit entry could not be saved.`,
+      );
       await queueMailPreview({
         to: created.email,
         subject: "Your MDMS account is ready",
@@ -141,6 +184,7 @@ export default function ZoneUserManagementPage() {
       />
 
       {error && <div className="zone-error-message">{error}</div>}
+      {notice && <div className="zone-success-message" role="status">{notice}</div>}
 
       <div className="zone-stats-grid">
         <StatCard label="Total Customers" value={users.length} />

@@ -39,19 +39,16 @@ function getSettingValue<T extends string | boolean>(
   return (setting?.value as T | undefined) ?? fallback;
 }
 
-export async function getCustomerSettings(): Promise<CustomerSettingsData> {
-  const userResponse = await API.get<JsonServerPage<User>>("/users", {
-    params: {
-      role: "customer",
-      _page: 1,
-      _per_page: 1,
-    },
-  });
+export async function getCustomerSettings(
+  userId: string,
+): Promise<CustomerSettingsData> {
+  const userResponse = await API.get<User>(
+    `/users/${encodeURIComponent(userId)}`,
+  );
+  const profile = userResponse.data;
 
-  const profile = userResponse.data.data[0];
-
-  if (!profile) {
-    throw new Error("Customer profile could not be found.");
+  if (profile.role !== "customer") {
+    throw new Error("Customer settings are only available to customer accounts.");
   }
 
   const settingsResponse = await API.get<JsonServerPage<Setting>>("/settings", {

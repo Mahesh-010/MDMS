@@ -1,5 +1,6 @@
 import API from '../../services/http'
-import type { Alert, Notification, User } from '../../shared/types'
+import type { Alert, User } from '../../shared/types'
+import { getNotifications } from '../../services/notificationService'
 
 interface JsonServerPage<T> {
   first: number
@@ -14,29 +15,20 @@ interface JsonServerPage<T> {
 export interface CustomerAlertsData {
   customer: User
   alerts: Alert[]
-  notifications: Notification[]
+  notifications: Awaited<ReturnType<typeof getNotifications>>
 }
 
-export async function getCustomerAlerts(): Promise<CustomerAlertsData> {
-  const userResponse = await API.get<JsonServerPage<User>>('/users', {
-    params: {
-      role: 'customer',
-      _page: 1,
-      _per_page: 1,
-    },
-  })
+export async function getCustomerAlerts(userId: string): Promise<CustomerAlertsData> {
+  const userResponse = await API.get<User>(`/users/${encodeURIComponent(userId)}`)
+  const customer = userResponse.data
 
-  const customer = userResponse.data.data[0]
-
-  if (!customer) {
-    throw new Error('No customer found in the database.')
-  }
+  if (customer.role !== 'customer') throw new Error('Alerts are only available to customer accounts.')
 
   if (!customer.zoneId) {
     throw new Error('Your account is not assigned to a zone.')
   }
 
-  const [alertResponse, notificationResponse] = await Promise.all([
+  const [alertResponse, notifications] = await Promise.all([
     API.get<JsonServerPage<Alert>>('/alerts', {
       params: {
         zoneId: customer.zoneId,
@@ -46,14 +38,7 @@ export async function getCustomerAlerts(): Promise<CustomerAlertsData> {
       },
     }),
 
-    API.get<JsonServerPage<Notification>>('/notifications', {
-      params: {
-        userId: customer.id,
-        _sort: '-createdAt',
-        _page: 1,
-        _per_page: 100,
-      },
-    }),
+    getNotifications(customer.id),
   ])
 
   const customerAlerts = alertResponse.data.data.filter(
@@ -64,6 +49,6 @@ export async function getCustomerAlerts(): Promise<CustomerAlertsData> {
   return {
     customer,
     alerts: customerAlerts,
-    notifications: notificationResponse.data.data,
+    notifications,
   }
 }

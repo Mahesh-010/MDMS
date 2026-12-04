@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
+import { TablePagination } from "../../../shared/components/TablePagination";
+import { useUrlTableState } from "../../../shared/hooks/useUrlTableState";
 import type { Alert, AlertStatus } from "../../../shared/types";
 import { useAuth } from "../../../auth/context/useAuth";
 import { createAuditLog } from "../services/enterpriseOperationsService";
 import {
   getEnterpriseAlerts,
+  getEnterpriseAlertsPage,
   updateAlertStatus,
 } from "../services/enterpriseOperationsService";
+import type { ApiTableResult } from "../services/apiTableService";
 import "./EnterpriseOperations.css";
 
 type StatusFilter = "all" | AlertStatus;
@@ -25,9 +29,14 @@ export default function AlertsPage() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [severityFilter, setSeverityFilter] = useState<SeverityFilter>("all");
-  const [search, setSearch] = useState("");
+  const table = useUrlTableState("createdAt");
+  const { page, pageSize, search: tableSearch, sort, order, update: updateTable } = table;
+  const [tableResult, setTableResult] = useState<ApiTableResult<Alert> | null>(null);
+  const [loadedQuery, setLoadedQuery] = useState("");
+  const statusFilter = table.get("status", "all") as StatusFilter;
+  const severityFilter = table.get("severity", "all") as SeverityFilter;
+  const tableQueryKey = `${page}|${pageSize}|${tableSearch}|${sort}|${order}|${statusFilter}|${severityFilter}`;
+  const tableLoading = loadedQuery !== tableQueryKey;
 
   const loadAlerts = useCallback(() => getEnterpriseAlerts(), []);
 
@@ -54,29 +63,20 @@ export default function AlertsPage() {
     };
   }, [loadAlerts]);
 
-  const filteredAlerts = useMemo(() => {
-    const query = search.trim().toLowerCase();
+  const filteredAlerts = tableResult?.records ?? [];
 
-    return alerts
-      .filter((alert) => {
-        const matchesSearch =
-          !query ||
-          alert.title.toLowerCase().includes(query) ||
-          alert.message.toLowerCase().includes(query) ||
-          alert.id.toLowerCase().includes(query) ||
-          alert.zoneId.toLowerCase().includes(query);
-
-        return (
-          matchesSearch &&
-          (statusFilter === "all" || alert.status === statusFilter) &&
-          (severityFilter === "all" || alert.severity === severityFilter)
-        );
+  useEffect(() => {
+    let active = true;
+    void getEnterpriseAlertsPage({ page, pageSize, search: tableSearch, sort, order, filters: { status: statusFilter, severity: severityFilter } })
+      .then((result) => {
+        if (!active) return;
+        setTableResult(result);
+        if (page > result.totalPages) updateTable({ page: result.totalPages }, false);
       })
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
-  }, [alerts, search, statusFilter, severityFilter]);
+      .catch((err: unknown) => { if (active) setError(err instanceof Error ? err.message : "Unable to load alerts."); })
+      .finally(() => { if (active) setLoadedQuery(tableQueryKey); });
+    return () => { active = false; };
+  }, [tableQueryKey, page, pageSize, tableSearch, sort, order, statusFilter, severityFilter, updateTable, alerts]);
 
   async function changeStatus(alert: Alert, status: AlertStatus) {
     setSavingId(alert.id);
@@ -184,16 +184,14 @@ export default function AlertsPage() {
           <input
             type="search"
             placeholder="Search title, message, ID or zone..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            value={table.search}
+            onChange={(event) => table.update({ q: event.target.value })}
             aria-label="Search alerts"
           />
 
           <select
             value={severityFilter}
-            onChange={(event) =>
-              setSeverityFilter(event.target.value as SeverityFilter)
-            }
+            onChange={(event) => table.update({ severity: event.target.value })}
             aria-label="Filter by severity"
           >
             <option value="all">All severities</option>
@@ -204,9 +202,7 @@ export default function AlertsPage() {
 
           <select
             value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(event.target.value as StatusFilter)
-            }
+            onChange={(event) => table.update({ status: event.target.value })}
             aria-label="Filter by status"
           >
             <option value="all">All statuses</option>
@@ -214,9 +210,15 @@ export default function AlertsPage() {
             <option value="acknowledged">Acknowledged</option>
             <option value="resolved">Resolved</option>
           </select>
+          <select aria-label="Sort alerts by" value={table.sort} onChange={(event) => table.update({ sort: event.target.value })}>
+            <option value="createdAt">Created</option><option value="severity">Severity</option><option value="status">Status</option>
+          </select>
+          <select aria-label="Sort direction" value={table.order} onChange={(event) => table.update({ order: event.target.value })}>
+            <option value="desc">Descending</option><option value="asc">Ascending</option>
+          </select>
         </div>
 
-        {loading ? (
+        {loading || tableLoading ? (
           <div className="enterprise-state">Loading alerts...</div>
         ) : filteredAlerts.length === 0 ? (
           <div className="enterprise-state">
@@ -310,9 +312,7 @@ export default function AlertsPage() {
           </div>
         )}
 
-        <p className="enterprise-muted">
-          Showing {filteredAlerts.length} of {alerts.length} alerts.
-        </p>
+        {tableResult && <TablePagination page={tableResult.page} pageSize={tableResult.pageSize} totalItems={tableResult.totalItems} totalPages={tableResult.totalPages} onPageChange={(page) => table.update({ page }, false)} onPageSizeChange={(pageSize) => table.update({ page: 1, pageSize }, false)} />}
       </section>
     </div>
   );

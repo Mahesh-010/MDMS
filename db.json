@@ -4,25 +4,33 @@
       "id": "zone-mangalore",
       "name": "Mangalore",
       "code": "MNG",
-      "status": "active"
+      "status": "active",
+      "latitude": 12.9141,
+      "longitude": 74.856
     },
     {
       "id": "zone-udupi",
       "name": "Udupi",
       "code": "UDP",
-      "status": "active"
+      "status": "active",
+      "latitude": 13.3409,
+      "longitude": 74.7421
     },
     {
       "id": "zone-surathkal",
       "name": "Surathkal",
       "code": "SRK",
-      "status": "active"
+      "status": "active",
+      "latitude": 13.0067,
+      "longitude": 74.7943
     },
     {
       "id": "zone-mulki",
       "name": "Mulki",
       "code": "MLK",
-      "status": "active"
+      "status": "active",
+      "latitude": 13.091,
+      "longitude": 74.7935
     }
   ],
   "users": [
@@ -1439,7 +1447,7 @@
       "serialNumber": "MDMS-SRK-000063",
       "ownerId": "customer-036",
       "zoneId": "zone-surathkal",
-      "status": "active",
+      "status": "inactive",
       "installedAt": "2023-06-06",
       "latestReadingKwh": 5824.66
     },
@@ -243949,6 +243957,16 @@
       "entityId": "meter-0089",
       "details": "Tener dignissimos volubilis.",
       "createdAt": "2026-07-26T03:11:35.445Z"
+    },
+    {
+      "id": "T1Vvd_Okpo4",
+      "userId": "zoneAdmin-028",
+      "zoneId": "zone-surathkal",
+      "action": "CHANGE_METER_STATUS",
+      "entityType": "Meter",
+      "entityId": "meter-0063",
+      "details": "Changed MDMS-SRK-000063 status from active to inactive.",
+      "createdAt": "2026-12-03T11:15:50.859Z"
     }
   ],
   "settings": [
@@ -244014,6 +244032,22 @@
       "value": "Asia/Kolkata",
       "scope": "enterprise",
       "userId": null,
+      "zoneId": null
+    },
+    {
+      "id": "cxMgNujo15g",
+      "key": "notifications.email",
+      "value": true,
+      "scope": "user",
+      "userId": "customer-003",
+      "zoneId": null
+    },
+    {
+      "id": "S6oblEtotag",
+      "key": "notifications.email",
+      "value": true,
+      "scope": "user",
+      "userId": "customer-003",
       "zoneId": null
     }
   ],

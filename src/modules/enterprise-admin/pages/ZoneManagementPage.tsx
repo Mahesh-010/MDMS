@@ -1,23 +1,33 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
 import { useAuth } from "../../../auth/context/useAuth";
 import { createAuditLog } from "../services/enterpriseOperationsService";
-import { createEnterpriseUser } from "../services/userManagementService";
+import {
+  createEnterpriseUser,
+  deleteEnterpriseUser,
+} from "../services/userManagementService";
 import { queueMailPreview } from "../../../auth/services/mailPreview";
 import { Link } from "react-router-dom";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
+import { TablePagination } from "../../../shared/components/TablePagination";
+import { useUrlTableState } from "../../../shared/hooks/useUrlTableState";
 import type { Zone } from "../../../shared/types";
 import {
+  changeZoneStatus,
   createZone,
+  deleteZone,
+  getZoneStatusImpact,
   getZones,
+  getZonesPage,
   updateZone,
 } from "../services/zoneManagementService";
+import type { ApiTableResult } from "../services/apiTableService";
 import type {
   CreateZoneInput,
   UpdateZoneInput,
@@ -29,7 +39,6 @@ type StatusFilter = "all" | "active" | "inactive";
 interface ZoneFormValues {
   name: string;
   code: string;
-  status: "active" | "inactive";
   adminName: string;
   adminEmail: string;
 }
@@ -37,7 +46,6 @@ interface ZoneFormValues {
 const initialForm: ZoneFormValues = {
   name: "",
   code: "",
-  status: "active",
   adminName: "",
   adminEmail: "",
 };
@@ -59,11 +67,18 @@ export default function ZoneManagementPage() {
   const [zones, setZones] = useState<Zone[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [updatingZoneId, setUpdatingZoneId] = useState<string | null>(null);
+  const updatingZoneIdRef = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const table = useUrlTableState("name");
+  const { page, pageSize, search: tableSearch, sort, order, update: updateTable } = table;
+  const [tableResult, setTableResult] = useState<ApiTableResult<Zone> | null>(null);
+  const [loadedQuery, setLoadedQuery] = useState("");
+  const statusFilter = table.get("status", "all") as StatusFilter;
+  const queryKey = `${page}|${pageSize}|${tableSearch}|${sort}|${order}|${statusFilter}`;
+  const tableLoading = loadedQuery !== queryKey;
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingZone, setEditingZone] = useState<Zone | null>(null);
@@ -93,22 +108,20 @@ export default function ZoneManagementPage() {
     };
   }, [loadZones]);
 
-  const filteredZones = useMemo(() => {
-    const query = search.trim().toLowerCase();
+  const filteredZones = tableResult?.records ?? [];
 
-    return zones.filter((zone) => {
-      const matchesSearch =
-        !query ||
-        zone.name.toLowerCase().includes(query) ||
-        zone.code.toLowerCase().includes(query) ||
-        zone.id.toLowerCase().includes(query);
-
-      const matchesStatus =
-        statusFilter === "all" || zone.status === statusFilter;
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [zones, search, statusFilter]);
+  useEffect(() => {
+    let active = true;
+    void getZonesPage({ page, pageSize, search: tableSearch, sort, order, filters: { status: statusFilter } })
+      .then((result) => {
+        if (!active) return;
+        setTableResult(result);
+        if (page > result.totalPages) updateTable({ page: result.totalPages }, false);
+      })
+      .catch((err: unknown) => { if (active) setError(getErrorMessage(err)); })
+      .finally(() => { if (active) setLoadedQuery(queryKey); });
+    return () => { active = false; };
+  }, [queryKey, page, pageSize, tableSearch, sort, order, statusFilter, updateTable, zones]);
 
   const activeCount = zones.filter((zone) => zone.status === "active").length;
   const inactiveCount = zones.filter(
@@ -128,7 +141,6 @@ export default function ZoneManagementPage() {
     setForm({
       name: zone.name,
       code: zone.code,
-      status: zone.status,
       adminName: "",
       adminEmail: "",
     });
@@ -184,7 +196,7 @@ export default function ZoneManagementPage() {
     try {
       await createAuditLog({
         userId: user.id,
-        zoneId: null,
+        zoneId: zone.id,
         action,
         entityType: "Zone",
         entityId: zone.id,
@@ -213,13 +225,16 @@ export default function ZoneManagementPage() {
 
     const normalizedName = form.name.trim();
     const normalizedCode = form.code.trim().toUpperCase();
+    let pendingZone: Zone | null = null;
+    let pendingZoneAdminId: string | null = null;
+    let creationCommitted = false;
 
     try {
       if (editingZone) {
         const input: UpdateZoneInput = {
           name: normalizedName,
           code: normalizedCode,
-          status: form.status,
+          status: editingZone.status,
         };
 
         const updated = await updateZone(editingZone.id, input);
@@ -253,14 +268,16 @@ export default function ZoneManagementPage() {
           id,
           name: normalizedName,
           code: normalizedCode,
-          status: form.status,
+          status: "active",
         };
 
         const created = await createZone(input);
+        pendingZone = created;
 
         const temporaryPassword = `${crypto.randomUUID().slice(0, 8)}A9!`;
+        const zoneAdminId = `user-${crypto.randomUUID()}`;
         const zoneAdmin = await createEnterpriseUser({
-          id: `user-${crypto.randomUUID()}`,
+          id: zoneAdminId,
           name: form.adminName.trim(),
           email: form.adminEmail.trim().toLowerCase(),
           password: temporaryPassword,
@@ -275,6 +292,7 @@ export default function ZoneManagementPage() {
             country: "India",
           },
         });
+        pendingZoneAdminId = zoneAdmin.id;
         await queueMailPreview({
           to: zoneAdmin.email,
           subject: `Your MDMS ${created.name} Zone Admin account`,
@@ -290,6 +308,7 @@ export default function ZoneManagementPage() {
         setZones((current) =>
           [...current, created].sort((a, b) => a.name.localeCompare(b.name)),
         );
+        creationCommitted = true;
         setMessage(
           auditSaved
           ? `${created.name} and its Zone Admin account have been created successfully.`
@@ -301,46 +320,174 @@ export default function ZoneManagementPage() {
       setEditingZone(null);
       setForm(initialForm);
     } catch (err) {
-      setFormError(getErrorMessage(err));
+      if (pendingZone && !creationCommitted) {
+        const cleanupFailures: string[] = [];
+        let adminRemoved = true;
+
+        if (pendingZoneAdminId) {
+          try {
+            await deleteEnterpriseUser(pendingZoneAdminId);
+          } catch (cleanupError) {
+            adminRemoved = false;
+            cleanupFailures.push(
+              `Zone Admin cleanup failed: ${getErrorMessage(cleanupError)}`,
+            );
+          }
+        }
+
+        let zoneRemoved = false;
+        if (adminRemoved) {
+          try {
+            await deleteZone(pendingZone.id);
+            zoneRemoved = true;
+          } catch (cleanupError) {
+            cleanupFailures.push(
+              `Zone cleanup failed: ${getErrorMessage(cleanupError)}`,
+            );
+          }
+        } else {
+          cleanupFailures.push(
+            "The zone was retained because its Zone Admin could not be removed.",
+          );
+        }
+
+        if (!zoneRemoved) {
+          const incompletelyCreatedZone = pendingZone;
+          setZones((current) => {
+            if (
+              current.some((zone) => zone.id === incompletelyCreatedZone.id)
+            ) {
+              return current;
+            }
+            return [...current, incompletelyCreatedZone].sort((a, b) =>
+              a.name.localeCompare(b.name),
+            );
+          });
+        }
+
+        setFormError(
+          `${getErrorMessage(err)}${
+            cleanupFailures.length
+              ? ` ${cleanupFailures.join(" ")}`
+              : " The incomplete zone creation was rolled back."
+          }`,
+        );
+      } else {
+        setFormError(getErrorMessage(err));
+      }
     } finally {
       setSaving(false);
     }
   }
 
   async function handleStatusToggle(zone: Zone) {
+    if (updatingZoneIdRef.current) return;
     const nextStatus = zone.status === "active" ? "inactive" : "active";
-    const confirmed = window.confirm(
-      `Are you sure you want to ${nextStatus === "active" ? "activate" : "deactivate"} ${zone.name}?`,
-    );
-
-    if (!confirmed) return;
-
     setError(null);
     setMessage(null);
 
+    updatingZoneIdRef.current = zone.id;
+    setUpdatingZoneId(zone.id);
     try {
-      const updated = await updateZone(zone.id, {
-        name: zone.name,
-        code: zone.code,
-        status: nextStatus,
-      });
+      const impact = await getZoneStatusImpact(zone.id);
+      const inactiveZoneAdmins = impact.zoneAdmins.filter(
+        (item) => item.status === "inactive",
+      ).length;
+      const inactiveCustomers = impact.customers.filter(
+        (item) => item.status === "inactive",
+      ).length;
+      const inactiveMeters = impact.meters.filter(
+        (item) => item.status === "inactive",
+      ).length;
+      const confirmation =
+        nextStatus === "inactive"
+          ? `Deactivate ${zone.name}?\n\n` +
+            `Zone Admins: ${impact.zoneAdmins.length} (${inactiveZoneAdmins} already inactive)\n` +
+            `Customers: ${impact.customers.length} (${inactiveCustomers} already inactive)\n` +
+            `Meters: ${impact.meters.length} (${inactiveMeters} already inactive)\n\n` +
+            "All assigned Zone Admins, customers and meters will be set to inactive. Historical bills, readings, alerts and audit logs will be preserved."
+          : `Reactivate ${zone.name} only?\n\n` +
+            `Zone Admins remaining inactive: ${inactiveZoneAdmins}\n` +
+            `Customers remaining inactive: ${inactiveCustomers}\n` +
+            `Meters remaining inactive: ${inactiveMeters}\n\n` +
+            "Associated user and meter statuses will not be changed.";
 
-      const auditSaved = await recordZoneAudit(
-        "CHANGE_ZONE_STATUS",
-        updated,
-        `Changed ${updated.name} status from ${zone.status} to ${updated.status}.`,
-      );
+      if (!window.confirm(confirmation)) return;
 
+      const result = await changeZoneStatus(zone.id, nextStatus);
+      const updated = result.zone;
       setZones((current) =>
         current.map((item) => (item.id === updated.id ? updated : item)),
       );
+
+      if (result.alreadyInRequestedStatus) {
+        setMessage(`${updated.name} is already ${updated.status}. No changes were made.`);
+        return;
+      }
+
+      const auditEntries: Promise<unknown>[] = [
+        recordZoneAudit(
+          nextStatus === "inactive" ? "DEACTIVATE_ZONE" : "REACTIVATE_ZONE",
+          updated,
+          nextStatus === "inactive"
+            ? `Deactivated zone ${updated.name}; disabled ${impact.zoneAdmins.length} Zone Admins, ${impact.customers.length} customers and ${impact.meters.length} meters.`
+            : `Reactivated zone ${updated.name} only. Associated users and meters were left unchanged.`,
+        ),
+      ];
+
+      if (user && nextStatus === "inactive") {
+        auditEntries.push(
+          ...result.changedUsers.map(({ user: changedUser, previousStatus }) =>
+            createAuditLog({
+              userId: user.id,
+              zoneId: updated.id,
+              action: "DEACTIVATE_ZONE_USER",
+              entityType: "User",
+              entityId: changedUser.id,
+              details: `Zone deactivation changed ${changedUser.role} ${changedUser.name} status from ${previousStatus} to inactive.`,
+            }),
+          ),
+          ...result.changedMeters.map(({ meter, previousStatus }) =>
+            createAuditLog({
+              userId: user.id,
+              zoneId: updated.id,
+              action: "DEACTIVATE_ZONE_METER",
+              entityType: "Meter",
+              entityId: meter.id,
+              details: `Zone deactivation changed meter ${meter.serialNumber} status from ${previousStatus} to inactive.`,
+            }),
+          ),
+        );
+      }
+
+      const auditResults = await Promise.allSettled(auditEntries);
+      const failedAudits =
+        auditResults.filter(
+          (audit) =>
+            audit.status === "rejected" ||
+            (audit.status === "fulfilled" && audit.value === false),
+        ).length +
+        (!user && nextStatus === "inactive"
+            ? result.changedUsers.length + result.changedMeters.length
+            : 0);
+      if (failedAudits > 0) {
+        console.error(`${failedAudits} zone status audit record(s) failed.`);
+      }
+
+      const statusMessage =
+        nextStatus === "inactive"
+          ? `${updated.name} is inactive. ${impact.zoneAdmins.length} Zone Admins, ${impact.customers.length} customers and ${impact.meters.length} meters are now inactive.`
+          : `${updated.name} is active. Its ${inactiveZoneAdmins} inactive Zone Admins, ${inactiveCustomers} inactive customers and ${inactiveMeters} inactive meters remain unchanged.`;
       setMessage(
-        auditSaved
-          ? `${updated.name} is now ${updated.status}.`
-          : `${updated.name} status changed, but its audit entry could not be saved.`,
+        failedAudits === 0
+          ? statusMessage
+          : `${statusMessage} ${failedAudits} audit record(s) could not be saved.`,
       );
     } catch (err) {
       setError(getErrorMessage(err));
+    } finally {
+      updatingZoneIdRef.current = null;
+      setUpdatingZoneId(null);
     }
   }
 
@@ -415,8 +562,8 @@ export default function ZoneManagementPage() {
               <input
                 type="search"
                 placeholder="Search name, code or ID..."
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                value={table.search}
+                onChange={(event) => table.update({ q: event.target.value })}
               />
             </label>
 
@@ -424,19 +571,29 @@ export default function ZoneManagementPage() {
               <span className="zone-visually-hidden">Filter by status</span>
               <select
                 value={statusFilter}
-                onChange={(event) =>
-                  setStatusFilter(event.target.value as StatusFilter)
-                }
+                onChange={(event) => table.update({ status: event.target.value })}
               >
                 <option value="all">All statuses</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </select>
             </label>
+            <label className="zone-filter">
+              <span className="zone-visually-hidden">Sort zones</span>
+              <select value={table.sort} onChange={(event) => table.update({ sort: event.target.value })}>
+                <option value="name">Name</option><option value="code">Code</option><option value="status">Status</option>
+              </select>
+            </label>
+            <label className="zone-filter">
+              <span className="zone-visually-hidden">Sort direction</span>
+              <select value={table.order} onChange={(event) => table.update({ order: event.target.value })}>
+                <option value="asc">Ascending</option><option value="desc">Descending</option>
+              </select>
+            </label>
           </div>
         </div>
 
-        {loading ? (
+        {loading || tableLoading ? (
           <div className="zone-table-state">Loading zones...</div>
         ) : error && zones.length === 0 ? (
           <div className="zone-table-state">
@@ -504,8 +661,13 @@ export default function ZoneManagementPage() {
                               : "zone-activate"
                           }
                           onClick={() => void handleStatusToggle(zone)}
+                          disabled={updatingZoneId !== null}
                         >
-                          {zone.status === "active" ? "Deactivate" : "Activate"}
+                          {updatingZoneId === zone.id
+                            ? "Updating..."
+                            : zone.status === "active"
+                              ? "Deactivate"
+                              : "Activate"}
                         </button>
                         <Link
                           to={`/enterprise/zones/${encodeURIComponent(zone.id)}`}
@@ -521,9 +683,8 @@ export default function ZoneManagementPage() {
           </div>
         )}
 
-        <div className="zone-management-footer">
-          Showing {filteredZones.length} of {zones.length} zones
-        </div>
+        {tableResult && <TablePagination page={tableResult.page} pageSize={tableResult.pageSize} totalItems={tableResult.totalItems} totalPages={tableResult.totalPages} onPageChange={(page) => table.update({ page }, false)} onPageSizeChange={(pageSize) => table.update({ page: 1, pageSize }, false)} />}
+        <div className="zone-management-footer">Showing {filteredZones.length} on this page</div>
       </section>
 
       {formOpen && (
@@ -623,22 +784,6 @@ export default function ZoneManagementPage() {
                     </label>
                   </>
                 )}
-
-                <label className="zone-form-field">
-                  <span>Status</span>
-                  <select
-                    value={form.status}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        status: event.target.value as ZoneFormValues["status"],
-                      }))
-                    }
-                  >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
-                </label>
 
                 {editingZone && (
                   <p className="zone-form-note">

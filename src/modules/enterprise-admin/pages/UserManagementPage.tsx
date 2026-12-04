@@ -7,16 +7,20 @@ import {
 } from "react";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
+import { TablePagination } from "../../../shared/components/TablePagination";
+import { useUrlTableState } from "../../../shared/hooks/useUrlTableState";
 import type { User, UserRole, Zone, RecordStatus } from "../../../shared/types";
 import { useAuth } from "../../../auth/context/useAuth";
 import { createAuditLog } from "../services/enterpriseOperationsService";
 import {
   createEnterpriseUser,
   getEnterpriseUsers,
+  getEnterpriseUsersPage,
   getUserZones,
   updateEnterpriseUser,
   updateEnterpriseUserStatus,
 } from "../services/userManagementService";
+import type { ApiTableResult } from "../services/apiTableService";
 import type {
   CreateEnterpriseUserInput,
   UpdateEnterpriseUserInput,
@@ -90,9 +94,13 @@ export default function UserManagementPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const table = useUrlTableState("name");
+  const { page, pageSize, search: tableSearch, sort, order, update: updateTable } = table;
+  const [tableResult, setTableResult] = useState<ApiTableResult<User> | null>(null);
+  const [loadedQuery, setLoadedQuery] = useState("");
+  const roleFilter = table.get("role", "all") as RoleFilter;
+  const statusFilter = table.get("status", "all") as StatusFilter;
+  const zoneFilter = table.get("zone", "all");
   const { user: currentUser } = useAuth();
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
@@ -138,24 +146,22 @@ export default function UserManagementPage() {
     [zones],
   );
 
-  const filteredUsers = useMemo(() => {
-    const query = search.trim().toLowerCase();
+  const filteredUsers = tableResult?.records ?? [];
+  const queryKey = `${page}|${pageSize}|${tableSearch}|${sort}|${order}|${roleFilter}|${statusFilter}|${zoneFilter}`;
+  const tableLoading = loadedQuery !== queryKey;
 
-    return users.filter((user) => {
-      const matchesSearch =
-        !query ||
-        user.name.toLowerCase().includes(query) ||
-        user.email.toLowerCase().includes(query) ||
-        user.id.toLowerCase().includes(query);
-
-      const matchesRole = roleFilter === "all" || user.role === roleFilter;
-
-      const matchesStatus =
-        statusFilter === "all" || user.status === statusFilter;
-
-      return matchesSearch && matchesRole && matchesStatus;
-    });
-  }, [users, search, roleFilter, statusFilter]);
+  useEffect(() => {
+    let active = true;
+    void getEnterpriseUsersPage({ page, pageSize, search: tableSearch, sort, order, filters: { role: roleFilter, status: statusFilter, zoneId: zoneFilter } })
+      .then((result) => {
+        if (!active) return;
+        setTableResult(result);
+        if (page > result.totalPages) updateTable({ page: result.totalPages }, false);
+      })
+      .catch((err: unknown) => { if (active) setError(getErrorMessage(err)); })
+      .finally(() => { if (active) setLoadedQuery(queryKey); });
+    return () => { active = false; };
+  }, [queryKey, page, pageSize, tableSearch, sort, order, roleFilter, statusFilter, zoneFilter, updateTable, users]);
 
   const enterpriseCount = users.filter(
     (user) => user.role === "enterprise",
@@ -170,6 +176,11 @@ export default function UserManagementPage() {
   const activeCount = users.filter((user) => user.status === "active").length;
 
   const handleStatusChange = async (targetUser: User) => {
+    if (!currentUser || currentUser.role !== "enterprise") {
+      setActionMessage("Only an Enterprise Admin can change account status.");
+      return;
+    }
+
     const nextStatus: RecordStatus =
       targetUser.status === "active" ? "inactive" : "active";
 
@@ -210,6 +221,8 @@ export default function UserManagementPage() {
       const updatedUser = await updateEnterpriseUserStatus(
         targetUser.id,
         nextStatus,
+        currentUser.id,
+        currentUser.role,
       );
 
       setUsers((previousUsers) =>
@@ -294,10 +307,6 @@ export default function UserManagementPage() {
           a.name.localeCompare(b.name),
         ),
       );
-      setSearch("");
-      setRoleFilter("all");
-      setStatusFilter("all");
-
       let auditSaved = false;
 
       if (currentUser) {
@@ -331,7 +340,14 @@ export default function UserManagementPage() {
   };
 
   const handleEditClick = (user: User) => {
-    if (user.role === "enterprise") return;
+    if (
+      !currentUser ||
+      currentUser.role !== "enterprise" ||
+      user.role === "enterprise" ||
+      user.id === currentUser.id
+    ) {
+      return;
+    }
 
     setEditingUser(user);
     setEditUserForm(createEditForm(user));
@@ -353,6 +369,10 @@ export default function UserManagementPage() {
       setEditError("Please complete all required fields.");
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setEditError("Enter a valid email address.");
+      return;
+    }
 
     const duplicateEmail = users.some(
       (user) =>
@@ -361,6 +381,17 @@ export default function UserManagementPage() {
 
     if (duplicateEmail) {
       setEditError("Another user already uses this email address.");
+      return;
+    }
+
+    const assignedZone = zones.find((zone) => zone.id === editUserForm.zoneId);
+    if (!assignedZone || assignedZone.status !== "active") {
+      setEditError("Select an active zone for this account.");
+      return;
+    }
+
+    if (!currentUser || currentUser.role !== "enterprise") {
+      setEditError("Only an Enterprise Admin can edit user accounts.");
       return;
     }
 
@@ -381,7 +412,12 @@ export default function UserManagementPage() {
     };
 
     try {
-      const updatedUser = await updateEnterpriseUser(editingUser.id, input);
+      const { user: updatedUser, meterZoneChanges } = await updateEnterpriseUser(
+        editingUser.id,
+        input,
+        currentUser.id,
+        currentUser.role,
+      );
 
       setUsers((previousUsers) =>
         previousUsers
@@ -389,28 +425,73 @@ export default function UserManagementPage() {
           .sort((a, b) => a.name.localeCompare(b.name)),
       );
 
-      let auditSaved = false;
+      const changes: string[] = [];
+      if (editingUser.name !== updatedUser.name) {
+        changes.push(`name: "${editingUser.name}" -> "${updatedUser.name}"`);
+      }
+      if (editingUser.email !== updatedUser.email) {
+        changes.push(`email: "${editingUser.email}" -> "${updatedUser.email}"`);
+      }
+      if (editingUser.role !== updatedUser.role) {
+        changes.push(
+          `role: ${roleLabels[editingUser.role]} -> ${roleLabels[updatedUser.role]}`,
+        );
+      }
+      if (editingUser.zoneId !== updatedUser.zoneId) {
+        changes.push(
+          `zone: ${zoneMap.get(editingUser.zoneId ?? "") ?? "None"} -> ${zoneMap.get(updatedUser.zoneId ?? "") ?? "None"}`,
+        );
+      }
+      for (const [label, field] of [
+        ["street", "street"],
+        ["city", "city"],
+        ["state", "state"],
+        ["postal code", "postalCode"],
+      ] as const) {
+        const previousValue = editingUser.address[field];
+        const nextValue = updatedUser.address[field];
+        if (previousValue !== nextValue) {
+          changes.push(`${label}: "${previousValue}" -> "${nextValue}"`);
+        }
+      }
 
-      if (currentUser) {
+      let auditFailures = 0;
+      try {
+        await createAuditLog({
+          userId: currentUser.id,
+          zoneId: updatedUser.zoneId,
+          action: "UPDATE_USER",
+          entityType: "User",
+          entityId: updatedUser.id,
+          details: changes.length
+            ? `Updated ${updatedUser.name}: ${changes.join("; ")}.`
+            : `Saved ${updatedUser.name} without changing profile values.`,
+        });
+      } catch (auditError) {
+        auditFailures += 1;
+        console.error("Failed to record user update:", auditError);
+      }
+
+      for (const meterChange of meterZoneChanges) {
         try {
           await createAuditLog({
             userId: currentUser.id,
-            zoneId: updatedUser.zoneId,
-            action: "UPDATE_USER",
-            entityType: "User",
-            entityId: updatedUser.id,
-            details: `Updated details and role for ${updatedUser.name}.`,
+            zoneId: meterChange.zoneId,
+            action: "REASSIGN_METER_ZONE",
+            entityType: "Meter",
+            entityId: meterChange.meterId,
+            details: `Changed ${meterChange.serialNumber} zone from ${zoneMap.get(meterChange.previousZoneId) ?? meterChange.previousZoneId} (${meterChange.previousZoneId}) to ${zoneMap.get(meterChange.zoneId) ?? meterChange.zoneId} (${meterChange.zoneId}) while updating customer ${updatedUser.name}.`,
           });
-          auditSaved = true;
         } catch (auditError) {
-          console.error("Failed to record user update:", auditError);
+          auditFailures += 1;
+          console.error("Failed to record meter zone reassignment:", auditError);
         }
       }
 
       setActionMessage(
-        auditSaved
+        auditFailures === 0
           ? `${updatedUser.name} updated successfully. Audit log recorded.`
-          : `${updatedUser.name} updated, but the audit log could not be saved.`,
+          : `${updatedUser.name} updated, but ${auditFailures} audit entr${auditFailures === 1 ? "y could" : "ies could"} not be saved.`,
       );
 
       setEditingUser(null);
@@ -516,8 +597,8 @@ export default function UserManagementPage() {
               <input
                 type="search"
                 placeholder="Search name, email or ID..."
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                value={table.search}
+                onChange={(event) => table.update({ q: event.target.value })}
               />
             </label>
 
@@ -525,9 +606,7 @@ export default function UserManagementPage() {
               <span className="user-visually-hidden">Filter by role</span>
               <select
                 value={roleFilter}
-                onChange={(event) =>
-                  setRoleFilter(event.target.value as RoleFilter)
-                }
+                onChange={(event) => table.update({ role: event.target.value })}
               >
                 <option value="all">All roles</option>
                 <option value="enterprise">Enterprise Admin</option>
@@ -540,13 +619,30 @@ export default function UserManagementPage() {
               <span className="user-visually-hidden">Filter by status</span>
               <select
                 value={statusFilter}
-                onChange={(event) =>
-                  setStatusFilter(event.target.value as StatusFilter)
-                }
+                onChange={(event) => table.update({ status: event.target.value })}
               >
                 <option value="all">All statuses</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
+              </select>
+            </label>
+            <label className="user-filter">
+              <span className="user-visually-hidden">Filter by zone</span>
+              <select value={zoneFilter} onChange={(event) => table.update({ zone: event.target.value })}>
+                <option value="all">All zones</option>
+                {zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
+              </select>
+            </label>
+            <label className="user-filter">
+              <span className="user-visually-hidden">Sort users</span>
+              <select value={table.sort} onChange={(event) => table.update({ sort: event.target.value })}>
+                <option value="name">Name</option><option value="email">Email</option><option value="role">Role</option><option value="status">Status</option>
+              </select>
+            </label>
+            <label className="user-filter">
+              <span className="user-visually-hidden">Sort direction</span>
+              <select value={table.order} onChange={(event) => table.update({ order: event.target.value })}>
+                <option value="asc">Ascending</option><option value="desc">Descending</option>
               </select>
             </label>
           </div>
@@ -578,7 +674,7 @@ export default function UserManagementPage() {
           </div>
         )}
 
-        {loading ? (
+        {loading || tableLoading ? (
           <div className="user-table-state">Loading users...</div>
         ) : error ? (
           <div className="user-table-state user-table-state--error">
@@ -660,7 +756,9 @@ export default function UserManagementPage() {
                     </td>
 
                     <td>
-                      {user.role !== "enterprise" && (
+                      {user.role !== "enterprise" &&
+                        user.id !== currentUser?.id &&
+                        currentUser?.role === "enterprise" && (
                         <button
                           type="button"
                           className="ui-button ui-button--secondary"
@@ -705,11 +803,7 @@ export default function UserManagementPage() {
           </div>
         )}
 
-        {!loading && !error && users.length > 0 && (
-          <div className="user-table-footer">
-            Showing {filteredUsers.length} of {users.length} users
-          </div>
-        )}
+        {tableResult && <TablePagination page={tableResult.page} pageSize={tableResult.pageSize} totalItems={tableResult.totalItems} totalPages={tableResult.totalPages} onPageChange={(page) => table.update({ page }, false)} onPageSizeChange={(pageSize) => table.update({ page: 1, pageSize }, false)} />}
       </section>
 
       {formOpen && (
@@ -1012,6 +1106,14 @@ export default function UserManagementPage() {
                       ))}
                   </select>
                 </label>
+
+                {editingUser.role === "customer" &&
+                  editUserForm.role === "customer" &&
+                  editUserForm.zoneId !== editingUser.zoneId && (
+                    <p className="user-form-note">
+                      This customer's current meters will move to the selected zone. Historical bills and readings will remain unchanged.
+                    </p>
+                  )}
 
                 {([
                   ["Street address", "street"],

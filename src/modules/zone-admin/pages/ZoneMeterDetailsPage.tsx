@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useAuth } from "../../../auth/context/useAuth";
 
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { Loader } from "../../../shared/components/Loader";
+import { createAuditLog } from "../../enterprise-admin/services/enterpriseOperationsService";
 
 import type { MeterStatus } from "../../../shared/types";
 
@@ -45,6 +47,7 @@ export default function ZoneMeterDetailsPage() {
 
   const [updating, setUpdating] = useState(false);
   const [notice, setNotice] = useState("");
+  const { user: actor } = useAuth();
 
   useEffect(() => {
     let active = true;
@@ -101,7 +104,28 @@ export default function ZoneMeterDetailsPage() {
         current ? { ...current, meter: updatedMeter } : current,
       );
 
-      setNotice(`Meter status updated to ${statusLabels[nextStatus]}.`);
+      let auditSaved = false;
+      if (actor) {
+        try {
+          await createAuditLog({
+            userId: actor.id,
+            zoneId: updatedMeter.zoneId,
+            action: "CHANGE_METER_STATUS",
+            entityType: "Meter",
+            entityId: updatedMeter.id,
+            details: `Changed ${updatedMeter.serialNumber} status from ${data.meter.status} to ${updatedMeter.status}.`,
+          });
+          auditSaved = true;
+        } catch (auditError) {
+          console.error("Failed to record zone meter status change:", auditError);
+        }
+      }
+
+      setNotice(
+        auditSaved
+          ? `Meter status updated to ${statusLabels[nextStatus]} and recorded in the audit log.`
+          : "Meter status updated, but its audit entry could not be saved.",
+      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to update meter status.",

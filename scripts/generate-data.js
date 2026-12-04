@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url'
 faker.seed(20261124)
 
 const zoneDefinitions = [
-  { id: 'zone-mangalore', name: 'Mangalore', code: 'MNG' },
-  { id: 'zone-udupi', name: 'Udupi', code: 'UDP' },
-  { id: 'zone-surathkal', name: 'Surathkal', code: 'SRK' },
-  { id: 'zone-mulki', name: 'Mulki', code: 'MLK' },
+  { id: 'zone-mangalore', name: 'Mangalore', code: 'MNG', latitude: 12.9141, longitude: 74.856 },
+  { id: 'zone-udupi', name: 'Udupi', code: 'UDP', latitude: 13.3409, longitude: 74.7421 },
+  { id: 'zone-surathkal', name: 'Surathkal', code: 'SRK', latitude: 13.0067, longitude: 74.7943 },
+  { id: 'zone-mulki', name: 'Mulki', code: 'MLK', latitude: 13.091, longitude: 74.7935 },
 ]
 const billStatuses = ['paid', 'pending', 'overdue']
 const zones = zoneDefinitions.map((zone) => ({ ...zone, status: 'active' }))
@@ -55,6 +55,8 @@ const makeUser = (role, zoneId, city) => {
     role,
     zoneId,
     status: 'active',
+    createdAt: faker.date.past({ years: 5 }).toISOString(),
+    deactivatedAt: null,
     address: makeAddress(city),
   }
 

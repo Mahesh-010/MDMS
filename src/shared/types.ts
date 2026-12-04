@@ -7,6 +7,8 @@ export interface Zone {
   name: string
   code: string
   status: RecordStatus
+  latitude: number
+  longitude: number
 }
 
 export interface IndianAddress {
@@ -24,6 +26,8 @@ export interface User {
   role: UserRole
   zoneId: string | null
   status: RecordStatus
+  createdAt?: string
+  deactivatedAt?: string | null
   address: IndianAddress
 }
 
