@@ -20,6 +20,7 @@ export interface EnterpriseDashboardSummary {
   totalZones: number;
   activeZones: number;
   totalCustomers: number;
+  activeCustomers: number;
   totalMeters: number;
   activeMeters: number;
   inactiveMeters: number;
@@ -35,6 +36,8 @@ export interface ZonePerformance {
   zoneId: string;
   zoneName: string;
   customers: number;
+  activeCustomers: number;
   meters: number;
+  activeMeters: number;
   consumption: number;
 }

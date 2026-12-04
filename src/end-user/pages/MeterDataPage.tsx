@@ -15,6 +15,7 @@ import { Loader } from '../../shared/components/Loader'
 import { PageHeader } from '../../shared/components/PageHeader'
 import { StatCard } from '../../shared/components/StatCard'
 import type { TimeRange } from '../../shared/components/TimeRangeToggle'
+import { sumConsumptionSeries } from '../../shared/services/consumptionAnalytics'
 import type {
   ConsumptionPeriod,
   CustomerConsumptionPoint,
@@ -203,6 +204,7 @@ export default function MeterDataPage() {
   const maintenanceMeters = data.meters.filter(
     (meter) => meter.status === 'underMaintenance',
   ).length
+  const consumptionTotal = sumConsumptionSeries(consumption)
 
   return (
     <div className="meter-page">
@@ -322,7 +324,11 @@ export default function MeterDataPage() {
 
       <ChartCard
         title="Consumption History"
-        subtitle="Your total customer account electricity consumption"
+        subtitle={
+          period === 'day'
+            ? `Hourly allocation from daily reading · Total: ${formatNumber(consumptionTotal)} kWh`
+            : `Your customer-account consumption · Total: ${formatNumber(consumptionTotal)} kWh`
+        }
         timeRange={period}
         onTimeRangeChange={(nextPeriod) => {
           if (nextPeriod !== period) {

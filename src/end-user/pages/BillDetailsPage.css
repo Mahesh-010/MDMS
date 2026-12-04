@@ -15,6 +15,18 @@
   margin: -10px 0 20px;
 }
 
+.bill-action-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.bill-action-error {
+  color: var(--color-danger, #b42318);
+  font-size: 13px;
+}
+
 .bill-back-link {
   color: var(--color-primary);
   font-size: 13px;
@@ -400,5 +412,55 @@
   .bill-section-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .bill-details-page,
+  .bill-details-page * {
+    visibility: visible;
+  }
+
+  .bill-details-page {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    color: #111;
+    background: #fff;
+  }
+
+  [data-print-hidden] {
+    display: none !important;
+  }
+
+  .bill-overview,
+  .bill-information-card,
+  .bill-detail-stats {
+    break-inside: avoid;
+    border-color: #bbb;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  .bill-daily-table-wrapper,
+  .bill-hourly-card {
+    break-inside: avoid;
+  }
+
+  .bill-details-page * {
+    color: #111 !important;
+  }
+
+  .bill-usage-track,
+  .bill-hour-track {
+    border: 1px solid #bbb;
   }
 }

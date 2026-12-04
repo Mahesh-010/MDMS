@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-
-import { PageHeader } from "../../../shared/components/PageHeader";
+import { ConfirmDialog } from "../../../shared/components/ConfirmDialog";
 import { Loader } from "../../../shared/components/Loader";
-
+import { PageHeader } from "../../../shared/components/PageHeader";
+import { Toast, type ToastVariant } from "../../../shared/components/Toast";
 import type { MeterStatus } from "../../../shared/types";
-
+import { MeterFormModal } from "../components/MeterFormModal";
 import {
   getZoneMeterDetails,
   setZoneMeterStatus,
+  updateZoneMeter,
   type ZoneMeterDetails,
+  type ZoneMeterInput,
 } from "../services/zoneMeterService";
-
 import "./ZoneAdminPages.css";
 
 const statusLabels: Record<MeterStatus, string> = {
@@ -19,6 +20,12 @@ const statusLabels: Record<MeterStatus, string> = {
   inactive: "Inactive",
   underMaintenance: "Under maintenance",
 };
+
+interface ToastMessage {
+  title: string;
+  message: string;
+  variant: ToastVariant;
+}
 
 function formatDate(value: string): string {
   return new Date(value).toLocaleDateString("en-IN", {
@@ -38,13 +45,14 @@ function formatCurrency(value: number, currency: string): string {
 
 export default function ZoneMeterDetailsPage() {
   const { meterId = "" } = useParams();
-
   const [data, setData] = useState<ZoneMeterDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const [updating, setUpdating] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [nextStatus, setNextStatus] = useState<MeterStatus | null>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -52,13 +60,9 @@ export default function ZoneMeterDetailsPage() {
     async function loadDetails() {
       setLoading(true);
       setError(null);
-
       try {
         const result = await getZoneMeterDetails(meterId);
-
-        if (active) {
-          setData(result);
-        }
+        if (active) setData(result);
       } catch (err) {
         if (active) {
           setError(
@@ -68,46 +72,60 @@ export default function ZoneMeterDetailsPage() {
           );
         }
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     }
 
     void loadDetails();
-
     return () => {
       active = false;
     };
   }, [meterId]);
 
-  async function handleStatusChange(nextStatus: MeterStatus) {
+  async function saveMeter(values: ZoneMeterInput) {
     if (!data) return;
-
-    const confirmed = window.confirm(
-      `Change meter status to ${statusLabels[nextStatus]}?`,
+    const updated = await updateZoneMeter(data.meter.id, values);
+    const owner =
+      data.customers.find((customer) => customer.id === updated.ownerId) ?? null;
+    setData((current) =>
+      current ? { ...current, meter: updated, owner } : current,
     );
+    setToast({
+      title: "Meter updated",
+      message: `${updated.serialNumber} was updated.`,
+      variant: "success",
+    });
+  }
 
-    if (!confirmed) return;
-
-    setUpdating(true);
-    setError(null);
-    setNotice("");
-
+  async function confirmStatusChange() {
+    if (!data || !nextStatus) return;
+    setIsConfirming(true);
     try {
-      const updatedMeter = await setZoneMeterStatus(data.meter.id, nextStatus);
-
+      const updated = await setZoneMeterStatus(data.meter.id, nextStatus);
       setData((current) =>
-        current ? { ...current, meter: updatedMeter } : current,
+        current ? { ...current, meter: updated } : current,
       );
-
-      setNotice(`Meter status updated to ${statusLabels[nextStatus]}.`);
+      setToast({
+        title:
+          updated.status === "active"
+            ? "Meter activated"
+            : updated.status === "inactive"
+              ? "Meter deactivated"
+              : "Meter status updated",
+        message: `${updated.serialNumber} status is now ${statusLabels[updated.status]}.`,
+        variant: "success",
+      });
+      setIsConfirmOpen(false);
+      setNextStatus(null);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to update meter status.",
-      );
+      setToast({
+        title: "Status update failed",
+        message:
+          err instanceof Error ? err.message : "Unable to update meter status.",
+        variant: "error",
+      });
     } finally {
-      setUpdating(false);
+      setIsConfirming(false);
     }
   }
 
@@ -122,15 +140,10 @@ export default function ZoneMeterDetailsPage() {
   if (error || !data) {
     return (
       <div className="zone-admin-page">
-        <PageHeader
-          title="Meter Details"
-          subtitle="Meter information and activity."
-        />
-
+        <PageHeader title="Meter Details" subtitle="Meter information and activity." />
         <div className="zone-message zone-message--error" role="alert">
           {error ?? "Meter not found."}
         </div>
-
         <div className="zone-back-link">
           <Link to="/zone/meters">← Back to meter management</Link>
         </div>
@@ -138,40 +151,50 @@ export default function ZoneMeterDetailsPage() {
     );
   }
 
+  const statusTarget: MeterStatus =
+    data.meter.status === "active" ? "inactive" : "active";
+
   return (
     <div className="zone-admin-page">
       <PageHeader
         title="Meter Details"
         subtitle={`${data.meter.serialNumber} · ${data.zone.name}`}
+        actions={[
+          {
+            label: "Edit meter",
+            onClick: () => setIsFormOpen(true),
+          },
+          {
+            label:
+              data.meter.status === "active" ? "Deactivate meter" : "Activate meter",
+            onClick: () => {
+              setNextStatus(statusTarget);
+              setIsConfirmOpen(true);
+            },
+          },
+        ]}
       />
+
+      {toast && (
+        <Toast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onDismiss={() => setToast(null)}
+        />
+      )}
 
       <div className="zone-back-link">
         <Link to="/zone/meters">← Back to meter management</Link>
       </div>
 
-      {notice && (
-        <div className="zone-message zone-message--success" role="status">
-          {notice}
-        </div>
-      )}
-
-      {error && (
-        <div className="zone-message zone-message--error" role="alert">
-          {error}
-        </div>
-      )}
-
-      {/* Meter information */}
       <section className="zone-panel">
         <div className="zone-detail-heading">
           <div>
             <span className="zone-eyebrow">METER RECORD</span>
-
             <h2>{data.meter.serialNumber}</h2>
-
             <p>Meter ID: {data.meter.id}</p>
           </div>
-
           <span
             className={`zone-status-pill zone-status-pill--${data.meter.status}`}
           >
@@ -184,31 +207,30 @@ export default function ZoneMeterDetailsPage() {
             <span>Customer</span>
             <strong>{data.owner?.name ?? "Unknown customer"}</strong>
           </div>
-
           <div>
             <span>Customer email</span>
             <strong>{data.owner?.email ?? "—"}</strong>
           </div>
-
           <div>
             <span>Zone</span>
-            <strong>
-              {data.zone.name} ({data.zone.code})
-            </strong>
+            <strong>{data.zone.name} ({data.zone.code})</strong>
           </div>
-
           <div>
             <span>Installed on</span>
             <strong>{formatDate(data.meter.installedAt)}</strong>
           </div>
-
+          <div>
+            <span>Tariff category</span>
+            <strong>{data.meter.tariffCategory ?? "—"}</strong>
+          </div>
+          <div>
+            <span>Address</span>
+            <strong>{data.meter.address ?? "—"}</strong>
+          </div>
           <div>
             <span>Latest reading</span>
-            <strong>
-              {data.meter.latestReadingKwh.toLocaleString("en-IN")} kWh
-            </strong>
+            <strong>{data.meter.latestReadingKwh.toLocaleString("en-IN")} kWh</strong>
           </div>
-
           <div>
             <span>Customer status</span>
             <strong>{data.owner?.status ?? "—"}</strong>
@@ -217,14 +239,13 @@ export default function ZoneMeterDetailsPage() {
 
         <div className="zone-detail-status-control">
           <label htmlFor="meter-status">Update meter status</label>
-
           <select
             id="meter-status"
             value={data.meter.status}
-            disabled={updating}
-            onChange={(event) =>
-              void handleStatusChange(event.target.value as MeterStatus)
-            }
+            onChange={(event) => {
+              setNextStatus(event.target.value as MeterStatus);
+              setIsConfirmOpen(true);
+            }}
           >
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
@@ -233,7 +254,6 @@ export default function ZoneMeterDetailsPage() {
         </div>
       </section>
 
-      {/* Billing history */}
       <section className="zone-panel">
         <div className="zone-panel-heading">
           <div>
@@ -241,7 +261,6 @@ export default function ZoneMeterDetailsPage() {
             <p>Bills associated with this meter.</p>
           </div>
         </div>
-
         {data.bills.length === 0 ? (
           <p className="zone-empty">No bills found for this meter.</p>
         ) : (
@@ -257,28 +276,16 @@ export default function ZoneMeterDetailsPage() {
                   <th>Status</th>
                 </tr>
               </thead>
-
               <tbody>
                 {data.bills.slice(0, 12).map((bill) => (
                   <tr key={bill.id}>
-                    <td>
-                      {formatDate(bill.periodStart)}
-                      {" – "}
-                      {formatDate(bill.periodEnd)}
-                    </td>
-
+                    <td>{formatDate(bill.periodStart)} – {formatDate(bill.periodEnd)}</td>
                     <td>{formatDate(bill.issuedAt)}</td>
-
                     <td>{formatDate(bill.dueAt)}</td>
-
                     <td>{bill.unitsConsumedKwh.toLocaleString("en-IN")} kWh</td>
-
                     <td>{formatCurrency(bill.amount, bill.currency)}</td>
-
                     <td>
-                      <span
-                        className={`zone-status-pill zone-status-pill--${bill.status}`}
-                      >
+                      <span className={`zone-status-pill zone-status-pill--${bill.status}`}>
                         {bill.status}
                       </span>
                     </td>
@@ -290,7 +297,6 @@ export default function ZoneMeterDetailsPage() {
         )}
       </section>
 
-      {/* Meter alerts */}
       <section className="zone-panel">
         <div className="zone-panel-heading">
           <div>
@@ -298,35 +304,48 @@ export default function ZoneMeterDetailsPage() {
             <p>Alerts associated with this meter.</p>
           </div>
         </div>
-
         {data.alerts.length === 0 ? (
           <p className="zone-empty">No alerts found for this meter.</p>
         ) : (
           <div className="zone-alert-list">
             {data.alerts.map((alert) => (
               <article className="zone-alert-row" key={alert.id}>
-                <span
-                  className={`zone-severity zone-severity--${alert.severity}`}
-                >
+                <span className={`zone-severity zone-severity--${alert.severity}`}>
                   {alert.severity}
                 </span>
-
                 <div>
                   <strong>{alert.title}</strong>
-
                   <p>{alert.message}</p>
-
-                  <small>
-                    {formatDate(alert.createdAt)}
-                    {" · "}
-                    {alert.status}
-                  </small>
+                  <small>{formatDate(alert.createdAt)} · {alert.status}</small>
                 </div>
               </article>
             ))}
           </div>
         )}
       </section>
+
+      <MeterFormModal
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        customers={data.customers}
+        meter={data.meter}
+        onSave={saveMeter}
+      />
+
+      <ConfirmDialog
+        open={isConfirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !isConfirming) {
+            setIsConfirmOpen(false);
+            setNextStatus(null);
+          }
+        }}
+        title="Confirm meter status change"
+        description={`Change ${data.meter.serialNumber} to ${nextStatus ? statusLabels[nextStatus] : data.meter.status}?`}
+        confirmLabel="Confirm"
+        isConfirming={isConfirming}
+        onConfirm={() => void confirmStatusChange()}
+      />
     </div>
   );
 }

@@ -242,6 +242,116 @@
   clip-path: inset(50%);
 }
 
+.user-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.user-modal {
+  width: min(100%, 560px);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.user-modal-header,
+.user-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.user-modal-header h2 {
+  margin: 0 0 5px;
+  color: var(--color-text-heading);
+  font-size: 18px;
+}
+
+.user-modal-header p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.user-modal-header > button {
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-size: 22px;
+}
+
+.user-modal-header > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.user-modal-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 22px;
+}
+
+.user-modal-body label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--color-text-heading);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.user-modal-body input,
+.user-modal-body select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.user-form-error {
+  grid-column: 1 / -1;
+  padding: 10px;
+  color: var(--color-danger);
+  background: var(--color-background);
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.user-form-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 10px;
+  color: var(--color-text-muted);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.user-modal-footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 0;
+}
+
 @media (max-width: 1050px) {
   .user-management-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -275,5 +385,11 @@
   .user-search,
   .user-filter {
     width: 100%;
+  }
+}
+
+@media (max-width: 550px) {
+  .user-modal-body {
+    grid-template-columns: 1fr;
   }
 }

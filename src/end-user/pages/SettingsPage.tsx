@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader } from "../../shared/components/Loader";
+import { Toast } from "../../shared/components/Toast";
 import type { FormEvent } from "react";
 import { PageHeader } from "../../shared/components/PageHeader";
 import type { IndianAddress, User } from "../../shared/types";
@@ -8,6 +9,7 @@ import {
   saveCustomerPreferences,
   updateCustomerProfile,
 } from "../services/settingsService";
+import { publishProfileName } from "../../shared/services/userProfileService";
 import type {
   CustomerPreferences,
   CustomerSettingsData,
@@ -56,10 +58,11 @@ function Toggle({
 export default function SettingsPage() {
   const [data, setData] = useState<CustomerSettingsData | null>(null);
   const [profile, setProfile] = useState<
-    Pick<User, "name" | "email" | "address">
+    Pick<User, "name" | "email" | "phone" | "address">
   >({
     name: "",
     email: "",
+    phone: "",
     address: initialAddress,
   });
 
@@ -74,7 +77,11 @@ export default function SettingsPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPreferences, setSavingPreferences] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    variant: "success" | "error";
+    title: string;
+    message: string;
+  } | null>(null);
 
   const loadSettings = useCallback(() => getCustomerSettings(), []);
 
@@ -88,6 +95,7 @@ export default function SettingsPage() {
           setProfile({
             name: result.profile.name,
             email: result.profile.email,
+            phone: result.profile.phone ?? "",
             address: { ...result.profile.address },
           });
           setPreferences(result.preferences);
@@ -137,21 +145,29 @@ export default function SettingsPage() {
     if (!data) return;
 
     setSavingProfile(true);
-    setError(null);
-    setSuccess(null);
 
     try {
-      const updated = await updateCustomerProfile(data.profile.id, profile);
+      const updated = await updateCustomerProfile(data.profile.id, {
+        ...profile,
+        phone: profile.phone ?? "",
+      });
 
       setData((current) =>
         current ? { ...current, profile: updated } : current,
       );
-
-      setSuccess("Your profile has been updated successfully.");
+      publishProfileName(updated.name);
+      setToast({
+        variant: "success",
+        title: "Profile updated",
+        message: "Your profile has been updated successfully.",
+      });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to update your profile.",
-      );
+      setToast({
+        variant: "error",
+        title: "Profile update failed",
+        message:
+          err instanceof Error ? err.message : "Unable to update your profile.",
+      });
     } finally {
       setSavingProfile(false);
     }
@@ -161,16 +177,23 @@ export default function SettingsPage() {
     if (!data) return;
 
     setSavingPreferences(true);
-    setError(null);
-    setSuccess(null);
 
     try {
       await saveCustomerPreferences(data.profile.id, preferences);
-      setSuccess("Your preferences have been saved successfully.");
+      setToast({
+        variant: "success",
+        title: "Preferences saved",
+        message: "Your notification preferences have been saved.",
+      });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to save your preferences.",
-      );
+      setToast({
+        variant: "error",
+        title: "Unable to save preferences",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Unable to save your preferences.",
+      });
     } finally {
       setSavingPreferences(false);
     }
@@ -206,6 +229,7 @@ export default function SettingsPage() {
                   setProfile({
                     name: result.profile.name,
                     email: result.profile.email,
+                    phone: result.profile.phone ?? "",
                     address: { ...result.profile.address },
                   });
                   setPreferences(result.preferences);
@@ -229,6 +253,14 @@ export default function SettingsPage() {
 
   return (
     <div className="settings-page">
+      {toast && (
+        <Toast
+          variant={toast.variant}
+          title={toast.title}
+          message={toast.message}
+          onDismiss={() => setToast(null)}
+        />
+      )}
       <PageHeader
         title="Settings"
         subtitle="Manage your customer profile and account preferences."
@@ -237,15 +269,6 @@ export default function SettingsPage() {
       {error && (
         <div className="settings-message settings-message--error" role="alert">
           {error}
-        </div>
-      )}
-
-      {success && (
-        <div
-          className="settings-message settings-message--success"
-          role="status"
-        >
-          {success}
         </div>
       )}
 
@@ -286,6 +309,23 @@ export default function SettingsPage() {
                   setProfile((current) => ({
                     ...current,
                     email: event.target.value,
+                  }))
+                }
+              />
+            </label>
+
+            <label className="settings-field">
+              <span>Phone Number</span>
+              <input
+                required
+                type="tel"
+                maxLength={20}
+                title="Enter a valid phone number."
+                value={profile.phone}
+                onChange={(event) =>
+                  setProfile((current) => ({
+                    ...current,
+                    phone: event.target.value,
                   }))
                 }
               />
@@ -455,10 +495,6 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <p className="settings-note">
-        Password changes and account deletion are not enabled in this Phase 1
-        customer settings module.
-      </p>
     </div>
   );
 }

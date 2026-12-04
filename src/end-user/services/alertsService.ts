@@ -1,5 +1,10 @@
 import API from '../../services/http'
 import type { Alert, Notification, User } from '../../shared/types'
+import { getDemoUser } from '../../shared/services/userProfileService'
+import {
+  getNotificationsForUser,
+  type NotificationFilter,
+} from '../../shared/services/notificationService'
 
 interface JsonServerPage<T> {
   first: number
@@ -17,26 +22,19 @@ export interface CustomerAlertsData {
   notifications: Notification[]
 }
 
-export async function getCustomerAlerts(): Promise<CustomerAlertsData> {
-  const userResponse = await API.get<JsonServerPage<User>>('/users', {
-    params: {
-      role: 'customer',
-      _page: 1,
-      _per_page: 1,
-    },
-  })
-
-  const customer = userResponse.data.data[0]
-
-  if (!customer) {
-    throw new Error('No customer found in the database.')
+export async function getCustomerAlerts(
+  userId: string,
+): Promise<CustomerAlertsData> {
+  const customer = await getDemoUser('customer')
+  if (customer.id !== userId) {
+    throw new Error('Alerts are only available to the signed-in customer.')
   }
 
   if (!customer.zoneId) {
     throw new Error('Your account is not assigned to a zone.')
   }
 
-  const [alertResponse, notificationResponse] = await Promise.all([
+  const [alertResponse, notificationResult] = await Promise.all([
     API.get<JsonServerPage<Alert>>('/alerts', {
       params: {
         zoneId: customer.zoneId,
@@ -46,14 +44,7 @@ export async function getCustomerAlerts(): Promise<CustomerAlertsData> {
       },
     }),
 
-    API.get<JsonServerPage<Notification>>('/notifications', {
-      params: {
-        userId: customer.id,
-        _sort: '-createdAt',
-        _page: 1,
-        _per_page: 100,
-      },
-    }),
+    getNotificationsForUser(customer.id, 'all'),
   ])
 
   const customerAlerts = alertResponse.data.data.filter(
@@ -64,6 +55,14 @@ export async function getCustomerAlerts(): Promise<CustomerAlertsData> {
   return {
     customer,
     alerts: customerAlerts,
-    notifications: notificationResponse.data.data,
+    notifications: notificationResult.notifications,
   }
+}
+
+export async function getCustomerNotifications(
+  userId: string,
+  filter: NotificationFilter,
+): Promise<Notification[]> {
+  const result = await getNotificationsForUser(userId, filter)
+  return result.notifications
 }

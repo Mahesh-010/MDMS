@@ -1,13 +1,13 @@
 import API from "../../services/http";
 import type { Setting, User } from "../../shared/types";
+import {
+  getDemoUser,
+  updateUserProfile,
+  type UserProfile,
+  type UserProfileInput,
+} from "../../shared/services/userProfileService";
 
 interface JsonServerPage<T> {
-  first: number;
-  prev: number | null;
-  next: number | null;
-  last: number;
-  pages: number;
-  items: number;
   data: T[];
 }
 
@@ -19,7 +19,7 @@ export interface CustomerPreferences {
 }
 
 export interface CustomerSettingsData {
-  profile: User;
+  profile: UserProfile;
   preferences: CustomerPreferences;
 }
 
@@ -40,20 +40,7 @@ function getSettingValue<T extends string | boolean>(
 }
 
 export async function getCustomerSettings(): Promise<CustomerSettingsData> {
-  const userResponse = await API.get<JsonServerPage<User>>("/users", {
-    params: {
-      role: "customer",
-      _page: 1,
-      _per_page: 1,
-    },
-  });
-
-  const profile = userResponse.data.data[0];
-
-  if (!profile) {
-    throw new Error("Customer profile could not be found.");
-  }
-
+  const profile = await getDemoUser("customer");
   const settingsResponse = await API.get<JsonServerPage<Setting>>("/settings", {
     params: {
       scope: "user",
@@ -62,22 +49,25 @@ export async function getCustomerSettings(): Promise<CustomerSettingsData> {
       _per_page: 100,
     },
   });
-
   const settings = settingsResponse.data.data;
 
   return {
     profile,
     preferences: {
-      emailNotifications: getSettingValue(
-        settings,
-        "notifications.email",
-        defaultPreferences.emailNotifications,
-      ),
-      smsNotifications: getSettingValue(
-        settings,
-        "notifications.sms",
-        defaultPreferences.smsNotifications,
-      ),
+      emailNotifications:
+        profile.notificationPreferences?.email ??
+        getSettingValue(
+          settings,
+          "notifications.email",
+          defaultPreferences.emailNotifications,
+        ),
+      smsNotifications:
+        profile.notificationPreferences?.sms ??
+        getSettingValue(
+          settings,
+          "notifications.sms",
+          defaultPreferences.smsNotifications,
+        ),
       pushNotifications: getSettingValue(
         settings,
         "notifications.push",
@@ -92,25 +82,28 @@ export async function getCustomerSettings(): Promise<CustomerSettingsData> {
   };
 }
 
-export async function updateCustomerProfile(
+export function updateCustomerProfile(
   userId: string,
-  profile: Pick<User, "name" | "email" | "address">,
-): Promise<User> {
-  const response = await API.patch<User>(
-    `/users/${encodeURIComponent(userId)}`,
-    profile,
-  );
-
-  return response.data;
+  profile: UserProfileInput,
+): Promise<UserProfile> {
+  return updateUserProfile(userId, profile);
 }
 
 export async function saveCustomerPreferences(
   userId: string,
   preferences: CustomerPreferences,
 ): Promise<void> {
+  const preferenceResponse = await API.patch<User>(
+    `/users/${encodeURIComponent(userId)}`,
+    {
+      notificationPreferences: {
+        email: preferences.emailNotifications,
+        sms: preferences.smsNotifications,
+      },
+    },
+  );
+
   const entries: [string, string | boolean][] = [
-    ["notifications.email", preferences.emailNotifications],
-    ["notifications.sms", preferences.smsNotifications],
     ["notifications.push", preferences.pushNotifications],
     ["preferences.language", preferences.language],
   ];
@@ -125,7 +118,6 @@ export async function saveCustomerPreferences(
   });
 
   const existingSettings = existingResponse.data.data;
-
   await Promise.all(
     entries.map(async ([key, value]) => {
       const existing = existingSettings.find((setting) => setting.key === key);
@@ -135,14 +127,13 @@ export async function saveCustomerPreferences(
           value,
         });
       } else {
-        const id = `setting-user-${userId}-${key.replaceAll(".", "-")}`;
-
+        const id = `setting-user-${preferenceResponse.data.id}-${key.replaceAll(".", "-")}`;
         await API.post("/settings", {
           id,
           key,
           value,
           scope: "user",
-          userId,
+          userId: preferenceResponse.data.id,
           zoneId: null,
         });
       }

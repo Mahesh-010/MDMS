@@ -36,5 +36,4 @@ export interface DashboardData {
 export interface DashboardChartQuery {
   userId: string
   period: ConsumptionPeriod
-  limit: number
 }

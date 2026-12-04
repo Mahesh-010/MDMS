@@ -3,9 +3,13 @@ import type {
   ConsumptionPeriod,
   CustomerConsumptionPoint,
   Meter,
-  User,
   Zone,
 } from '../../shared/types'
+import { calculateConsumptionSeries } from '../../shared/services/consumptionAnalytics'
+import {
+  getDemoUser,
+  type UserProfile,
+} from '../../shared/services/userProfileService'
 
 interface JsonServerPage<T> {
   first: number
@@ -18,25 +22,13 @@ interface JsonServerPage<T> {
 }
 
 export interface MeterDataResponse {
-  customer: User
+  customer: UserProfile
   zone: Zone | null
   meters: Meter[]
 }
 
 export async function getCustomerMeterData(): Promise<MeterDataResponse> {
-  const userResponse = await API.get<JsonServerPage<User>>('/users', {
-    params: {
-      role: 'customer',
-      _page: 1,
-      _per_page: 1,
-    },
-  })
-
-  const customer = userResponse.data.data[0]
-
-  if (!customer) {
-    throw new Error('No customer found in the database.')
-  }
+  const customer = await getDemoUser('customer')
 
   const [meterResponse, zoneResponse] = await Promise.all([
     API.get<JsonServerPage<Meter>>('/meters', {
@@ -63,26 +55,40 @@ export async function getCustomerConsumption(
   userId: string,
   period: ConsumptionPeriod,
 ): Promise<CustomerConsumptionPoint[]> {
-  const limits: Record<ConsumptionPeriod, number> = {
-    day: 24,
-    week: 12,
-    month: 12,
-    year: 5,
-  }
-
-  const response = await API.get<JsonServerPage<CustomerConsumptionPoint>>(
+  const firstPage = await API.get<JsonServerPage<CustomerConsumptionPoint>>(
     '/consumption',
     {
       params: {
         scopeType: 'customer',
         userId,
-        period,
-        _sort: '-periodStart',
+        period: 'day',
+        _sort: 'periodStart',
         _page: 1,
-        _per_page: limits[period],
+        _per_page: 1000,
       },
     },
   )
 
-  return response.data.data.reverse()
+  const remainingPages = await Promise.all(
+    Array.from(
+      { length: Math.max(0, firstPage.data.pages - 1) },
+      (_, index) =>
+        API.get<JsonServerPage<CustomerConsumptionPoint>>('/consumption', {
+          params: {
+            scopeType: 'customer',
+            userId,
+            period: 'day',
+            _sort: 'periodStart',
+            _page: index + 2,
+            _per_page: 1000,
+          },
+        }),
+    ),
+  )
+  const dailyReadings = [
+    ...firstPage.data.data,
+    ...remainingPages.flatMap((page) => page.data.data),
+  ]
+
+  return calculateConsumptionSeries(dailyReadings, userId, period)
 }

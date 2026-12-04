@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import L from "leaflet";
+import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
 import {
   Bar,
   BarChart,
@@ -24,7 +26,84 @@ import type {
   EnterpriseDashboardSummary,
   ZonePerformance,
 } from "../types/enterpriseDashboard";
+import "leaflet/dist/leaflet.css";
 import "./EnterpriseDashboardPage.css";
+
+interface ZoneMarkerDetails {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  users: number;
+  consumption: number;
+  criticalAlerts: number;
+}
+
+function ZoneMapViewport({ zones }: { zones: ZoneMarkerDetails[] }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (zones.length === 1) {
+      map.setView([zones[0].latitude, zones[0].longitude], 8);
+      return;
+    }
+
+    if (zones.length > 1) {
+      const bounds = L.latLngBounds(
+        zones.map((zone) => L.latLng(zone.latitude, zone.longitude)),
+      );
+      map.fitBounds(bounds.pad(0.15), { maxZoom: 9 });
+    }
+  }, [map, zones]);
+
+  return null;
+}
+
+function ZoneMap({ zones }: { zones: ZoneMarkerDetails[] }) {
+  const validZones = zones.filter(
+    (zone) => Number.isFinite(zone.latitude) && Number.isFinite(zone.longitude),
+  );
+
+  return (
+    <div className="enterprise-map-wrap">
+      <MapContainer
+        center={[20.5937, 78.9629]}
+        zoom={5}
+        scrollWheelZoom={false}
+        className="enterprise-map"
+        aria-label="Map of zones"
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <ZoneMapViewport zones={validZones} />
+        {validZones.map((zone) => (
+          <CircleMarker
+            key={zone.id}
+            center={[zone.latitude, zone.longitude]}
+            radius={8}
+            pathOptions={{ color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 0.9 }}
+          >
+            <Popup>
+              <div className="enterprise-map-info">
+                <strong>{zone.name}</strong>
+                <span>Users: {formatNumber(zone.users)}</span>
+                <span>This month&apos;s consumption: {formatNumber(zone.consumption)} kWh</span>
+                <span>Critical alerts: {formatNumber(zone.criticalAlerts)}</span>
+              </div>
+            </Popup>
+          </CircleMarker>
+        ))}
+      </MapContainer>
+      {validZones.length === 0 && (
+        <div className="enterprise-map-message" role="status">
+          Zone coordinates are not available yet.
+        </div>
+      )}
+    </div>
+  );
+}
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-IN").format(value);
@@ -44,6 +123,20 @@ export default function EnterpriseDashboardPage() {
   const [zonePerformance, setZonePerformance] = useState<ZonePerformance[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const today = new Date();
+  const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+  const zoneMarkers = useMemo(() => (data?.zones ?? []).map((zone) => ({
+    id: zone.id,
+    name: zone.name,
+    latitude: zone.latitude,
+    longitude: zone.longitude,
+    users: (data?.users ?? []).filter((user) => user.role === "customer" && user.zoneId === zone.id && user.status === "active").length,
+    consumption: (data?.consumption ?? [])
+      .filter((point) => point.scopeType === "zone" && point.zoneId === zone.id && point.period === "month" && point.periodStart.startsWith(currentMonth))
+      .reduce((total, point) => total + point.unitsKwh, 0),
+    criticalAlerts: (data?.alerts ?? []).filter((alert) => alert.zoneId === zone.id && alert.severity === "critical" && alert.status !== "resolved").length,
+  })), [data, currentMonth]);
 
   useEffect(() => {
     let active = true;
@@ -155,7 +248,7 @@ export default function EnterpriseDashboardPage() {
         <StatCard
           label="Registered customers"
           value={formatNumber(summary.totalCustomers)}
-          hint="Across all zones"
+          hint={`${formatNumber(summary.activeCustomers)} active`}
         />
         <StatCard
           label="Total meters"
@@ -167,6 +260,16 @@ export default function EnterpriseDashboardPage() {
           value={`${formatNumber(summary.totalConsumption)} kWh`}
           hint="Latest enterprise-level reading"
         />
+      </section>
+
+      <section className="enterprise-panel enterprise-zone-map-panel">
+        <div className="enterprise-panel-heading">
+          <div>
+            <h2>Zone locations</h2>
+            <p>Hover over or select a marker to view zone activity</p>
+          </div>
+        </div>
+        <ZoneMap zones={zoneMarkers} />
       </section>
 
       <section className="enterprise-dashboard-grid">
@@ -344,7 +447,7 @@ export default function EnterpriseDashboardPage() {
         <div className="enterprise-panel-heading">
           <div>
             <h2>Zone summary</h2>
-            <p>Customer and meter distribution across zones</p>
+            <p>Active customers and meters shown with registered totals</p>
           </div>
           <a className="enterprise-text-link" href="/enterprise/zones">
             Manage zones →
@@ -356,8 +459,8 @@ export default function EnterpriseDashboardPage() {
             <thead>
               <tr>
                 <th>Zone</th>
-                <th>Customers</th>
-                <th>Meters</th>
+                <th>Customers (active / total)</th>
+                <th>Meters (active / total)</th>
                 <th>Monthly consumption</th>
               </tr>
             </thead>
@@ -365,8 +468,8 @@ export default function EnterpriseDashboardPage() {
               {zonePerformance.map((zone) => (
                 <tr key={zone.zoneId}>
                   <td>{zone.zoneName}</td>
-                  <td>{formatNumber(zone.customers)}</td>
-                  <td>{formatNumber(zone.meters)}</td>
+                  <td>{formatNumber(zone.activeCustomers)} / {formatNumber(zone.customers)}</td>
+                  <td>{formatNumber(zone.activeMeters)} / {formatNumber(zone.meters)}</td>
                   <td>{formatNumber(zone.consumption)} kWh</td>
                 </tr>
               ))}

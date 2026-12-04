@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../../../auth/context/useAuth";
 import type { Setting } from "../../../shared/types";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { Loader } from "../../../shared/components/Loader";
+import { createAuditLog } from "../../enterprise-admin/services/enterpriseOperationsService";
 import {
   getZoneSettings,
   updateZoneSetting,
@@ -18,6 +20,7 @@ export default function ZoneSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const { user: actor } = useAuth();
 
   useEffect(() => {
     let active = true;
@@ -47,10 +50,10 @@ export default function ZoneSettingsPage() {
   }, []);
 
   async function handleSave() {
-    const numericValue = Number(threshold);
+    const numericValue = Number(threshold.trim());
 
-    if (!Number.isFinite(numericValue) || numericValue <= 0) {
-      setError("Enter a valid threshold greater than zero.");
+    if (!threshold.trim() || !Number.isFinite(numericValue) || numericValue <= 0) {
+      setError("Enter a valid daily threshold greater than zero.");
       setSuccess("");
       return;
     }
@@ -87,9 +90,30 @@ export default function ZoneSettingsPage() {
       );
 
       setThreshold(String(updated.value));
-      setSuccess("Zone settings updated successfully.");
-    } catch {
-      setError("Could not save settings. Please try again.");
+      if (actor) {
+        try {
+          await createAuditLog({
+            userId: actor.id,
+            zoneId: updated.zoneId,
+            action: "UPDATE_ZONE_SETTING",
+            entityType: "Setting",
+            entityId: updated.id,
+            details: `${updated.key} changed from "${setting.value}" to "${updated.value}".`,
+          });
+          setSuccess("Zone settings updated and recorded in the audit log.");
+        } catch (auditError) {
+          console.error("Failed to record zone setting update:", auditError);
+          setSuccess("Zone settings updated, but its audit entry could not be saved.");
+        }
+      } else {
+        setSuccess("Zone settings updated.");
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not save settings. Please try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -148,16 +172,23 @@ export default function ZoneSettingsPage() {
               id="daily-threshold"
               className="zone-search-input"
               type="number"
-              min="1"
-              step="1"
+              min="0.01"
+              step="0.01"
+              required
+              aria-invalid={Boolean(error)}
               value={threshold}
-              onChange={(event) => setThreshold(event.target.value)}
+              onChange={(event) => {
+                setThreshold(event.target.value);
+                setError("");
+                setSuccess("");
+              }}
             />
+            {error && <span className="zone-field-error" role="alert">{error}</span>}
 
             <button
               type="button"
               className="zone-save-button"
-              disabled={saving}
+              disabled={saving || !thresholdExists}
               onClick={() => void handleSave()}
             >
               {saving ? "Saving..." : "Save Settings"}
