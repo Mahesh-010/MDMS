@@ -9,6 +9,7 @@ import type {
   User,
   Zone,
 } from "../../../shared/types";
+import { getDemoUser } from "../../../shared/services/userProfileService";
 import type { CsvImportOutcome, CsvPreviewRow } from "../components/csv";
 
 interface JsonServerPage<T> {
@@ -123,30 +124,18 @@ async function getAll<T>(
   ];
 }
 
-/**
- * Gets the first generated Zone Admin and their assigned zone.
- *
- * This is temporary demo behaviour until authentication is connected.
- */
 export async function getDemoZoneContext(): Promise<ZoneContext> {
-  const response = await API.get<JsonServerPage<User>>("/users", {
-    params: {
-      role: "zoneAdmin",
-      _sort: "id",
-      _page: 1,
-      _per_page: 1,
-    },
-  });
-
-  const admin = response.data.data[0];
-
-  if (!admin || !admin.zoneId) {
-    throw new Error("No demo zone administrator is available.");
+  const admin = await getDemoUser("zoneAdmin");
+  if (!admin.zoneId) {
+    throw new Error("The signed-in Zone Admin is not assigned to a zone.");
   }
 
   const zoneResponse = await API.get<Zone>(
     `/zones/${encodeURIComponent(admin.zoneId)}`,
   );
+  if (zoneResponse.data.status !== "active") {
+    throw new Error("The assigned zone is not active.");
+  }
 
   return {
     admin,

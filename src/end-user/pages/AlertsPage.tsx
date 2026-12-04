@@ -19,6 +19,7 @@ import {
   type NotificationFilter,
 } from "../../shared/services/notificationService";
 import type { CustomerAlertsData } from "../services/alertsService";
+import { useAuth } from "../../auth/context/useAuth";
 import "./AlertsPage.css";
 
 type ActiveTab = "alerts" | "notifications";
@@ -55,6 +56,7 @@ const EMPTY_ALERTS: Alert[] = [];
 const EMPTY_NOTIFICATIONS: Notification[] = [];
 
 export default function AlertsPage() {
+  const { user } = useAuth();
   const [data, setData] = useState<CustomerAlertsData | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>("alerts");
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>("all");
@@ -74,7 +76,10 @@ export default function AlertsPage() {
     message: string;
   } | null>(null);
 
-  const loadAlerts = useCallback(() => getCustomerAlerts(), []);
+  const loadAlerts = useCallback(() => {
+    if (!user) return Promise.reject(new Error("A signed-in customer account is required."));
+    return getCustomerAlerts(user.id);
+  }, [user]);
 
   useEffect(() => {
     let active = true;

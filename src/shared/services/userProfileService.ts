@@ -29,17 +29,37 @@ function withoutPasswordHash(user: User): UserProfile {
 }
 
 export async function getDemoUser(role: UserRole): Promise<UserProfile> {
-  const response = await API.get<JsonServerPage<User>>("/users", {
-    params: {
-      role,
-      _page: 1,
-      _per_page: 1,
-    },
-  });
-  const user = response.data.data[0];
+  let savedSession: string | null;
+  try {
+    savedSession =
+      localStorage.getItem("mdms-session") ??
+      sessionStorage.getItem("mdms-session");
+  } catch {
+    throw new Error("Unable to read the signed-in session.");
+  }
+  if (!savedSession) {
+    throw new Error("A signed-in account is required.");
+  }
 
-  if (!user) {
-    throw new Error(`No ${role} account is available in the demo data.`);
+  let session: { user?: { id?: string; role?: UserRole } };
+  try {
+    session = JSON.parse(savedSession) as {
+      user?: { id?: string; role?: UserRole };
+    };
+  } catch {
+    throw new Error("The signed-in session is invalid. Please sign in again.");
+  }
+
+  if (!session.user?.id || session.user.role !== role) {
+    throw new Error(`A signed-in ${role} account is required.`);
+  }
+
+  const response = await API.get<User>(
+    `/users/${encodeURIComponent(session.user.id)}`,
+  );
+  const user = response.data;
+  if (user.role !== role || user.status !== "active") {
+    throw new Error("The signed-in account is no longer active.");
   }
 
   return withoutPasswordHash(user);
@@ -128,22 +148,21 @@ export async function changeUserPassword(
     throw new Error("New password must be at least 8 characters.");
   }
 
-  const response = await API.get<User>(`/users/${encodeURIComponent(userId)}`);
+  const response = await API.get<User & { password?: string }>(
+    `/users/${encodeURIComponent(userId)}`,
+  );
   const currentHash = response.data.passwordHash;
-
-  if (!currentHash) {
-    throw new Error(
-      "This account has no stored password hash, so the current password cannot be verified.",
-    );
-  }
-
-  if (!(await verifyPassword(currentPassword, currentHash))) {
+  const verified = currentHash
+    ? await verifyPassword(currentPassword, currentHash)
+    : response.data.password === currentPassword;
+  if (!verified) {
     throw new Error("Current password is incorrect.");
   }
 
   const passwordHash = await hashPassword(newPassword);
   await API.patch<User>(`/users/${encodeURIComponent(userId)}`, {
     passwordHash,
+    password: "",
   });
 }
 

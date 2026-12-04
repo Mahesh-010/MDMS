@@ -1,75 +1,90 @@
-import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { Input } from '../../shared/components/Input'
-import './AuthFlow.css'
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Input } from "../../shared/components/Input";
+import { AuthAPI } from "../../services/http";
+import type { User } from "../../shared/types";
+import { queueMailPreview } from "../services/mailPreview";
+import "./AuthFlow.css";
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState('')
-  const [emailError, setEmailError] = useState('')
-  const [isSubmitted, setIsSubmitted] = useState(false)
-  const [resendMessage, setResendMessage] = useState('')
+  const navigate = useNavigate();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const trimmedEmail = email.trim()
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const trimmedEmail = email.trim().toLowerCase();
 
     if (!trimmedEmail) {
-      setEmailError('Email is required.')
-      return
+      setEmailError("Email is required.");
+      return;
     }
 
     if (!emailPattern.test(trimmedEmail)) {
-      setEmailError('Enter a valid email address.')
-      return
+      setEmailError("Enter a valid email address.");
+      return;
     }
 
-    setEmailError('')
-    setIsSubmitted(true)
-    setResendMessage('')
-  }
+    setEmailError("");
+    setFormError("");
 
-  if (isSubmitted) {
-    return (
-      <main className="auth-flow-page">
-        <section className="auth-flow-card" aria-labelledby="forgot-success-title">
-          <div className="auth-flow-icon" aria-hidden="true">✉</div>
-          <p className="auth-flow-eyebrow">Password recovery</p>
-          <h1 id="forgot-success-title">Check your email</h1>
-          <p className="auth-flow-description">
-            If an account exists for <strong>{email.trim()}</strong>, reset instructions
-            will be sent there.
-          </p>
-          {resendMessage && (
-            <p className="auth-flow-notice" role="status" aria-live="polite">
-              {resendMessage}
-            </p>
-          )}
-          <button
-            type="button"
-            className="auth-flow-secondary"
-            onClick={() => setResendMessage('The reset email has been resent (demo only).')}
-          >
-            Resend email
-          </button>
-          <Link className="auth-flow-back-link" to="/login">
-            Back to Login
-          </Link>
-        </section>
-      </main>
-    )
+    try {
+      setIsLoading(true);
+
+      const response = await AuthAPI.get<User[]>("/users", {
+        params: { email: trimmedEmail },
+      });
+
+      const account = response.data.find(
+        (user) => user.email.toLowerCase() === trimmedEmail,
+      );
+
+      if (account) {
+        const token = crypto.randomUUID();
+        const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+        await AuthAPI.patch(`/users/${encodeURIComponent(account.id)}`, {
+          resetToken: token,
+          resetTokenExpiresAt: expiresAt,
+        });
+
+        const actionUrl = `${window.location.origin}/reset-password/${token}`;
+        await queueMailPreview({
+          to: account.email,
+          subject: "Reset your MDMS password",
+          body: "Use the link below to choose a new password. This link expires in one hour and can be used once.",
+          actionUrl,
+        });
+      }
+
+      navigate("/check-your-email", { replace: true });
+    } catch {
+      setFormError(
+        "Unable to process your request. Please check whether the API server is running.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
     <main className="auth-flow-page">
       <section className="auth-flow-card" aria-labelledby="forgot-title">
-        <div className="auth-flow-icon" aria-hidden="true">M</div>
+        <div className="auth-flow-icon" aria-hidden="true">
+          M
+        </div>
         <p className="auth-flow-eyebrow">Password recovery</p>
         <h1 id="forgot-title">Forgot password?</h1>
         <p className="auth-flow-description">
-          Enter your email address and we’ll show the next steps to reset your password.
+          Enter your registered email address to continue with password
+          recovery.
         </p>
+
         <form className="auth-flow-form" noValidate onSubmit={handleSubmit}>
           <Input
             id="recovery-email"
@@ -81,18 +96,31 @@ export default function ForgotPasswordPage() {
             error={emailError}
             required
             onChange={(event) => {
-              setEmail(event.target.value)
-              setEmailError('')
+              setEmail(event.target.value);
+              setEmailError("");
+              setFormError("");
             }}
           />
-          <button type="submit" className="auth-flow-primary">
-            Send reset instructions
+
+          {formError && (
+            <p className="auth-flow-notice" role="alert">
+              {formError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="auth-flow-primary"
+            disabled={isLoading}
+          >
+            {isLoading ? "Sending request..." : "Continue"}
           </button>
         </form>
+
         <Link className="auth-flow-back-link" to="/login">
           Back to Login
         </Link>
       </section>
     </main>
-  )
+  );
 }

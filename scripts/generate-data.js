@@ -1,14 +1,15 @@
 import { fakerEN_IN as faker } from '@faker-js/faker'
+import { pbkdf2Sync, randomBytes } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
 faker.seed(20261124)
 
 const zoneDefinitions = [
-  { id: 'zone-mangalore', name: 'Mangalore', code: 'MNG' },
-  { id: 'zone-udupi', name: 'Udupi', code: 'UDP' },
-  { id: 'zone-surathkal', name: 'Surathkal', code: 'SRK' },
-  { id: 'zone-mulki', name: 'Mulki', code: 'MLK' },
+  { id: 'zone-mangalore', name: 'Mangalore', code: 'MNG', latitude: 12.9141, longitude: 74.856 },
+  { id: 'zone-udupi', name: 'Udupi', code: 'UDP', latitude: 13.3409, longitude: 74.7421 },
+  { id: 'zone-surathkal', name: 'Surathkal', code: 'SRK', latitude: 13.0067, longitude: 74.7943 },
+  { id: 'zone-mulki', name: 'Mulki', code: 'MLK', latitude: 13.091, longitude: 74.7935 },
 ]
 const billStatuses = ['paid', 'pending', 'overdue']
 const zones = zoneDefinitions.map((zone) => ({ ...zone, status: 'active' }))
@@ -30,6 +31,12 @@ let billSequence = 1
 let billDaySequence = 1
 
 const round = (value) => Number(value.toFixed(2))
+const hashPassword = (password) => {
+  const iterations = 310_000
+  const salt = randomBytes(16)
+  const hash = pbkdf2Sync(password, salt, iterations, 32, 'sha256')
+  return `pbkdf2-sha256$${iterations}$${salt.toString('hex')}$${hash.toString('hex')}`
+}
 const dateString = (date) => date.toISOString().slice(0, 10)
 const addDays = (date, days) => {
   const result = new Date(date)
@@ -43,18 +50,24 @@ const makeAddress = (city) => ({
   postalCode: String(faker.number.int({ min: 570001, max: 581999 })),
   country: 'India',
 })
+
 const makeUser = (role, zoneId, city) => {
   const name = faker.person.fullName()
   const emailName = name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '')
+
   const user = {
     id: `${role}-${String(users.length + 1).padStart(3, '0')}`,
     name,
     email: `${emailName}.${emailSequence++}@mdms.example`,
+    passwordHash: hashPassword('Mdms@123'),
     role,
     zoneId,
     status: 'active',
+    createdAt: faker.date.past({ years: 5 }).toISOString(),
+    deactivatedAt: null,
     address: makeAddress(city),
   }
+
   users.push(user)
   return user
 }
@@ -370,6 +383,7 @@ const db = {
   mails,
   auditLogs,
   settings,
+  mailPreview: [],
 }
 
 await writeFile(fileURLToPath(new URL('../db.json', import.meta.url)), `${JSON.stringify(db, null, 2)}\n`)

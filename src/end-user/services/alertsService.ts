@@ -22,8 +22,13 @@ export interface CustomerAlertsData {
   notifications: Notification[]
 }
 
-export async function getCustomerAlerts(): Promise<CustomerAlertsData> {
+export async function getCustomerAlerts(
+  userId: string,
+): Promise<CustomerAlertsData> {
   const customer = await getDemoUser('customer')
+  if (customer.id !== userId) {
+    throw new Error('Alerts are only available to the signed-in customer.')
+  }
 
   if (!customer.zoneId) {
     throw new Error('Your account is not assigned to a zone.')

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import ProtectedRoute from "../auth/components/ProtectedRoute";
 import {
   createBrowserRouter,
   Navigate,
@@ -36,6 +37,34 @@ function pageElement(title: string) {
 }
 
 const publicRoutes: RouteObject[] = [
+  {
+    path: "check-your-email",
+    lazy: async () => {
+      const { default: CheckYourEmailPage } =
+        await import("../auth/pages/CheckYourEmailPage");
+      return {
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <CheckYourEmailPage />
+          </Suspense>
+        ),
+      };
+    },
+  },
+  {
+    path: "mail-preview",
+    lazy: async () => {
+      const { default: MailPreviewPage } =
+        await import("../auth/pages/MailPreviewPage");
+      return {
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <MailPreviewPage />
+          </Suspense>
+        ),
+      };
+    },
+  },
   {
     path: "login",
     lazy: async () => {
@@ -106,7 +135,11 @@ const publicRoutes: RouteObject[] = [
 const appRoutes: RouteObject[] = [
   {
     path: "user",
-    element: <AppLayout role="end-user" />,
+    element: (
+      <ProtectedRoute allowedRoles={["customer"]}>
+        <AppLayout role="end-user" />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,
@@ -201,7 +234,11 @@ const appRoutes: RouteObject[] = [
   },
   {
     path: "zone",
-    element: <AppLayout role="zone" />,
+    element: (
+      <ProtectedRoute allowedRoles={["zoneAdmin"]}>
+        <AppLayout role="zone" />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,
@@ -210,9 +247,8 @@ const appRoutes: RouteObject[] = [
       {
         path: "dashboard",
         lazy: async () => {
-          const { default: ZoneDashboardPage } = await import(
-            "../modules/zone-admin/pages/ZoneDashboardPage"
-          );
+          const { default: ZoneDashboardPage } =
+            await import("../modules/zone-admin/pages/ZoneDashboardPage");
           return {
             element: (
               <Suspense fallback={<PageLoader />}>
@@ -225,9 +261,8 @@ const appRoutes: RouteObject[] = [
       {
         path: "meters",
         lazy: async () => {
-          const { default: ZoneMeterManagementPage } = await import(
-            "../modules/zone-admin/pages/ZoneMeterManagementPage"
-          );
+          const { default: ZoneMeterManagementPage } =
+            await import("../modules/zone-admin/pages/ZoneMeterManagementPage");
           return {
             element: (
               <Suspense fallback={<PageLoader />}>
@@ -240,9 +275,8 @@ const appRoutes: RouteObject[] = [
       {
         path: "meters/:meterId",
         lazy: async () => {
-          const { default: ZoneMeterDetailsPage } = await import(
-            "../modules/zone-admin/pages/ZoneMeterDetailsPage"
-          );
+          const { default: ZoneMeterDetailsPage } =
+            await import("../modules/zone-admin/pages/ZoneMeterDetailsPage");
           return {
             element: (
               <Suspense fallback={<PageLoader />}>
@@ -269,7 +303,11 @@ const appRoutes: RouteObject[] = [
   },
   {
     path: "enterprise",
-    element: <AppLayout role="enterprise" />,
+    element: (
+      <ProtectedRoute allowedRoles={["enterprise"]}>
+        <AppLayout role="enterprise" />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,
@@ -293,9 +331,8 @@ const appRoutes: RouteObject[] = [
       {
         path: "zones",
         lazy: async () => {
-          const { default: ZoneManagementPage } = await import(
-            "../modules/enterprise-admin/pages/ZoneManagementPage"
-          );
+          const { default: ZoneManagementPage } =
+            await import("../modules/enterprise-admin/pages/ZoneManagementPage");
 
           return {
             element: (
@@ -310,9 +347,8 @@ const appRoutes: RouteObject[] = [
       {
         path: "meters",
         lazy: async () => {
-          const { default: MeterManagementPage } = await import(
-            "../modules/enterprise-admin/pages/MeterManagementPage"
-          );
+          const { default: MeterManagementPage } =
+            await import("../modules/enterprise-admin/pages/MeterManagementPage");
 
           return {
             element: (
@@ -326,9 +362,8 @@ const appRoutes: RouteObject[] = [
       {
         path: "users",
         lazy: async () => {
-          const { default: UserManagementPage } = await import(
-            "../modules/enterprise-admin/pages/UserManagementPage"
-          );
+          const { default: UserManagementPage } =
+            await import("../modules/enterprise-admin/pages/UserManagementPage");
 
           return {
             element: (
@@ -342,9 +377,8 @@ const appRoutes: RouteObject[] = [
       {
         path: "reports",
         lazy: async () => {
-          const { default: ReportsAnalyticsPage } = await import(
-            "../modules/enterprise-admin/pages/ReportsAnalyticsPage"
-          );
+          const { default: ReportsAnalyticsPage } =
+            await import("../modules/enterprise-admin/pages/ReportsAnalyticsPage");
 
           return {
             element: (
@@ -358,9 +392,8 @@ const appRoutes: RouteObject[] = [
       {
         path: "alerts",
         lazy: async () => {
-          const { default: AlertsPage } = await import(
-            "../modules/enterprise-admin/pages/AlertsPage"
-          );
+          const { default: AlertsPage } =
+            await import("../modules/enterprise-admin/pages/AlertsPage");
 
           return {
             element: (
@@ -374,9 +407,8 @@ const appRoutes: RouteObject[] = [
       {
         path: "audit-logs",
         lazy: async () => {
-          const { default: AuditLogsPage } = await import(
-            "../modules/enterprise-admin/pages/AuditLogsPage"
-          );
+          const { default: AuditLogsPage } =
+            await import("../modules/enterprise-admin/pages/AuditLogsPage");
 
           return {
             element: (
@@ -390,9 +422,8 @@ const appRoutes: RouteObject[] = [
       {
         path: "settings",
         lazy: async () => {
-          const { default: EnterpriseSettingsPage } = await import(
-            "../modules/enterprise-admin/pages/EnterpriseSettingsPage"
-          );
+          const { default: EnterpriseSettingsPage } =
+            await import("../modules/enterprise-admin/pages/EnterpriseSettingsPage");
 
           return {
             element: (
@@ -407,23 +438,29 @@ const appRoutes: RouteObject[] = [
   },
   {
     path: "profile",
-    element: <AppLayout role="end-user" />,
+    element: (
+      <ProtectedRoute allowedRoles={["enterprise", "zoneAdmin", "customer"]}>
+        <AppLayout role="end-user" />
+      </ProtectedRoute>
+    ),
     children: [
-      {
-        index: true,
-        lazy: async () => {
-          const { default: ProfilePage } =
-            await import("../shared/pages/ProfilePage");
-          return {
-            element: (
-              <Suspense fallback={<PageLoader />}>
-                <ProfilePage />
-              </Suspense>
-            ),
-          };
-        },
+    {
+      index: true,
+      lazy: async () => {
+        const { default: ProfilePage } = await import(
+          "../shared/pages/ProfilePage"
+        )
+
+        return {
+          element: (
+            <Suspense fallback={<PageLoader />}>
+              <ProfilePage />
+            </Suspense>
+          ),
+        }
       },
-    ],
+    },
+  ],
   },
 ];
 
@@ -436,7 +473,7 @@ export const router = createBrowserRouter([
       ...publicRoutes,
       {
         index: true,
-        element: <Navigate replace to="/user/dashboard" />,
+        element: <Navigate replace to="/login" />,
       },
       ...appRoutes,
       { path: "*", element: <NotFoundPage /> },

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../../../auth/context/useAuth";
 import type {
   Alert,
   AlertSeverity,
@@ -7,6 +8,7 @@ import type {
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
+import { createAuditLog } from "../../enterprise-admin/services/enterpriseOperationsService";
 import {
   getZoneAlerts,
   updateZoneAlertStatus,
@@ -31,8 +33,10 @@ export default function ZoneAlertsPage() {
   const [totalItems, setTotalItems] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const { user: actor } = useAuth();
 
   useEffect(() => {
     let active = true;
@@ -64,9 +68,29 @@ export default function ZoneAlertsPage() {
     setUpdatingId(alert.id);
     setLoading(true);
     setError("");
+    setNotice("");
 
     try {
-      await updateZoneAlertStatus(alert.id, nextStatus);
+      const updated = await updateZoneAlertStatus(alert.id, nextStatus);
+      if (actor) {
+        try {
+          await createAuditLog({
+            userId: actor.id,
+            zoneId: alert.zoneId,
+            action:
+              nextStatus === "acknowledged"
+                ? "ACKNOWLEDGE_ALERT"
+                : "RESOLVE_ALERT",
+            entityType: "Alert",
+            entityId: updated.id,
+            details: `Changed alert "${updated.title}" status from ${alert.status} to ${updated.status}.`,
+          });
+          setNotice("Alert updated and recorded in the audit log.");
+        } catch (auditError) {
+          console.error("Failed to record zone alert update:", auditError);
+          setNotice("Alert updated, but its audit entry could not be saved.");
+        }
+      }
       setReloadToken((current) => current + 1);
     } catch (err) {
       setError(
@@ -89,6 +113,7 @@ export default function ZoneAlertsPage() {
       />
 
       {error && <div className="zone-error-message" role="alert">{error}</div>}
+      {notice && <div className="zone-success-message" role="status">{notice}</div>}
 
       <div className="zone-stats-grid">
         <StatCard label="Total Alerts" value={stats.total} />

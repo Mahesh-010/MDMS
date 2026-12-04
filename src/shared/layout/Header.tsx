@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../auth/context/useAuth'
 import { roleLabels, type AppRole, type ThemeMode } from './menuConfig'
 import { getDemoUser } from '../services/userProfileService'
-import type { UserRole } from '../types'
-import { getDemoUserUnreadNotificationCount } from '../services/notificationService'
+import type { Notification, UserRole } from '../types'
+import {
+  getDemoUserUnreadNotificationCount,
+  getNotificationsForUser,
+  markNotificationRead,
+} from '../services/notificationService'
 
 interface HeaderProps {
   theme: ThemeMode
@@ -20,19 +25,27 @@ export function Header({
   isSidebarOpen,
   role,
 }: HeaderProps) {
+  const { logout } = useAuth()
   const [language, setLanguage] = useState('en')
   const [profileName, setProfileName] = useState('')
   const [unreadCount, setUnreadCount] = useState<number | null>(null)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [notificationsLoading, setNotificationsLoading] = useState(false)
+  const [notificationsError, setNotificationsError] = useState('')
+  const [notificationUserId, setNotificationUserId] = useState<string | null>(null)
+  const [markingNotificationId, setMarkingNotificationId] = useState<string | null>(null)
+  const notificationMenuRef = useRef<HTMLDivElement>(null)
+  const userRole: UserRole =
+    role === 'end-user'
+      ? 'customer'
+      : role === 'zone'
+        ? 'zoneAdmin'
+        : 'enterprise'
 
   useEffect(() => {
     let active = true
     let profileChanged = false
-    const userRole: UserRole =
-      role === 'end-user'
-        ? 'customer'
-        : role === 'zone'
-          ? 'zoneAdmin'
-          : 'enterprise'
 
     void getDemoUser(userRole)
       .then((user) => {
@@ -78,7 +91,85 @@ export function Header({
         refreshUnreadCount,
       )
     }
-  }, [role])
+  }, [role, userRole])
+
+  useEffect(() => {
+    if (!notificationsOpen) return
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !notificationMenuRef.current?.contains(event.target)
+      ) {
+        setNotificationsOpen(false)
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNotificationsOpen(false)
+    }
+
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [notificationsOpen])
+
+  const loadNotifications = async () => {
+    setNotificationsLoading(true)
+    setNotificationsError('')
+    try {
+      const user = await getDemoUser(userRole)
+      const result = await getNotificationsForUser(user.id)
+      setNotificationUserId(user.id)
+      setNotifications(result.notifications)
+    } catch (error: unknown) {
+      setNotificationsError(
+        error instanceof Error ? error.message : 'Unable to load notifications.',
+      )
+    } finally {
+      setNotificationsLoading(false)
+    }
+  }
+
+  const toggleNotifications = () => {
+    if (notificationsOpen) {
+      setNotificationsOpen(false)
+      return
+    }
+
+    setNotificationsOpen(true)
+    void loadNotifications()
+  }
+
+  const handleMarkNotificationRead = async (notification: Notification) => {
+    if (!notificationUserId || markingNotificationId) return
+    setMarkingNotificationId(notification.id)
+    setNotificationsError('')
+    try {
+      const updated = await markNotificationRead(notification.id, notificationUserId)
+      setNotifications((current) =>
+        current.map((item) => item.id === updated.id ? updated : item),
+      )
+    } catch (error: unknown) {
+      setNotificationsError(
+        error instanceof Error ? error.message : 'Unable to update notification.',
+      )
+    } finally {
+      setMarkingNotificationId(null)
+    }
+  }
+
+  const formatNotificationDate = (value: string) => {
+    const date = new Date(value)
+    return Number.isNaN(date.getTime())
+      ? 'Date unavailable'
+      : new Intl.DateTimeFormat(undefined, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(date)
+  }
 
   return (
     <header className="app-header">
@@ -99,33 +190,114 @@ export function Header({
       </div>
 
       <div className="header-actions">
-        <button
-          type="button"
-          className="header-icon-button notification-button"
-          aria-label={
-            unreadCount === null
-              ? 'Notifications, unread count unavailable'
-              : `Notifications, ${unreadCount} unread`
-          }
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            aria-hidden="true"
+        <div className="header-notification-menu" ref={notificationMenuRef}>
+          <button
+            type="button"
+            className="header-icon-button notification-button"
+            aria-label={
+              unreadCount === null
+                ? 'Notifications, unread count unavailable'
+                : `Notifications, ${unreadCount} unread`
+            }
+            aria-expanded={notificationsOpen}
+            aria-controls="header-notifications-panel"
+            onClick={toggleNotifications}
           >
-            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-            <path d="M10 21h4" />
-          </svg>
-          {unreadCount !== null && unreadCount > 0 && (
-            <span className="unread-count" aria-hidden="true">
-              {unreadCount}
-            </span>
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+              <path d="M10 21h4" />
+            </svg>
+            {unreadCount !== null && unreadCount > 0 && (
+              <span className="unread-count" aria-hidden="true">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+          {notificationsOpen && (
+            <section
+              id="header-notifications-panel"
+              className="header-notifications-panel"
+              aria-label="Notifications"
+              aria-busy={notificationsLoading}
+            >
+              <div className="header-notifications-heading">
+                <div>
+                  <strong>Notifications</strong>
+                  <span>
+                    {unreadCount === null
+                      ? 'Recent updates'
+                      : `${unreadCount} unread`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNotificationsOpen(false)}
+                  aria-label="Close notifications"
+                >
+                  Close
+                </button>
+              </div>
+              {notificationsLoading ? (
+                <p className="header-notifications-empty" role="status">
+                  Loading notifications...
+                </p>
+              ) : notificationsError ? (
+                <div>
+                  <p className="header-notifications-error" role="alert">
+                    {notificationsError}
+                  </p>
+                  <button
+                    className="header-notifications-retry"
+                    type="button"
+                    onClick={() => void loadNotifications()}
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : notifications.length === 0 ? (
+                <p className="header-notifications-empty">
+                  No notifications yet.
+                </p>
+              ) : (
+                <ul className="header-notifications-list">
+                  {notifications.map((notification) => (
+                    <li
+                      className={notification.readAt ? undefined : 'is-unread'}
+                      key={notification.id}
+                    >
+                      <div>
+                        <strong>{notification.title}</strong>
+                        <p>{notification.message}</p>
+                        <time dateTime={notification.createdAt}>
+                          {formatNotificationDate(notification.createdAt)}
+                        </time>
+                      </div>
+                      {!notification.readAt && (
+                        <button
+                          type="button"
+                          disabled={markingNotificationId !== null}
+                          onClick={() => void handleMarkNotificationRead(notification)}
+                        >
+                          {markingNotificationId === notification.id
+                            ? 'Saving...'
+                            : 'Mark read'}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
-        </button>
+        </div>
 
         <button
           type="button"
@@ -165,7 +337,7 @@ export function Header({
             <Link to={`/${role === 'end-user' ? 'user' : role}/settings`}>
               Settings
             </Link>
-            <Link to="/login">Logout</Link>
+            <Link to="/login" onClick={logout}>Logout</Link>
           </div>
         </details>
       </div>

@@ -1,70 +1,133 @@
-import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { Input } from '../../shared/components/Input'
-import { PasswordField } from '../../shared/components/PasswordField'
-import './LoginPage.css'
+import { useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Input } from "../../shared/components/Input";
+import { PasswordField } from "../../shared/components/PasswordField";
+import { useAuth } from "../context/useAuth";
+import "./LoginPage.css";
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const minimumPasswordLength = 8
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const minimumPasswordLength = 8;
 
 interface LoginErrors {
-  email?: string
-  password?: string
+  email?: string;
+  password?: string;
 }
 
 function getEmailError(email: string): string | undefined {
-  if (!email.trim()) return 'Email is required.'
-  if (!emailPattern.test(email.trim())) return 'Enter a valid email address.'
-  return undefined
+  if (!email.trim()) return "Email is required.";
+  if (!emailPattern.test(email.trim())) return "Enter a valid email address.";
+  return undefined;
 }
 
 function getPasswordError(password: string): string | undefined {
-  if (!password) return 'Password is required.'
+  if (!password) return "Password is required.";
   if (password.length < minimumPasswordLength) {
-    return `Password must be at least ${minimumPasswordLength} characters.`
+    return `Password must be at least ${minimumPasswordLength} characters.`;
   }
-  return undefined
+  return undefined;
 }
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [rememberMe, setRememberMe] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
-  const [emailTouched, setEmailTouched] = useState(false)
-  const [passwordTouched, setPasswordTouched] = useState(false)
-  const [submitMessage, setSubmitMessage] = useState('')
-  const [formError, setFormError] = useState('')
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const { login } = useAuth();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const errors: LoginErrors = {
     email: emailTouched || submitted ? getEmailError(email) : undefined,
-    password: passwordTouched || submitted ? getPasswordError(password) : undefined,
-  }
+    password:
+      passwordTouched || submitted ? getPasswordError(password) : undefined,
+  };
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setSubmitted(true)
-    setSubmitMessage('')
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitted(true);
+    setFormError("");
 
-    const emailError = getEmailError(email)
-    const passwordError = getPasswordError(password)
+    const emailError = getEmailError(email);
+    const passwordError = getPasswordError(password);
 
     if (emailError || passwordError) {
-      setFormError('Please correct the highlighted fields and try again.')
-      return
+      setFormError("Please correct the highlighted fields and try again.");
+      return;
     }
 
-    setFormError('')
-    setSubmitMessage('Sign-in is not connected yet. Choose a temporary demo role below.')
+    try {
+      setIsLoading(true);
+
+      await login({
+        email,
+        password,
+        rememberMe,
+      });
+
+      // Get the authenticated user to decide their dashboard.
+      const savedSession =
+        localStorage.getItem("mdms-session") ??
+        sessionStorage.getItem("mdms-session");
+
+      if (!savedSession) {
+        throw new Error("Login succeeded, but the session could not be found.");
+      }
+
+      const { user } = JSON.parse(savedSession);
+
+      const requestedPath = (
+        location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null
+      )?.from;
+      const redirectTo = requestedPath?.pathname?.startsWith("/")
+        ? `${requestedPath.pathname}${requestedPath.search ?? ""}${requestedPath.hash ?? ""}`
+        : null;
+
+      if (redirectTo) {
+        navigate(redirectTo, { replace: true });
+        return;
+      }
+
+      if (user.role === "enterprise") {
+        navigate("/enterprise/dashboard", { replace: true });
+      } else if (user.role === "zoneAdmin") {
+        navigate("/zone/dashboard", { replace: true });
+      } else {
+        navigate("/user/dashboard", { replace: true });
+      }
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Unable to sign in. Please try again.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
     <main className="login-page">
       <section className="login-card" aria-labelledby="login-title">
-        <div className="login-brand-mark" aria-hidden="true">M</div>
+        <div className="login-brand-mark" aria-hidden="true">
+          M
+        </div>
         <p className="login-eyebrow">Meter Data Management System</p>
         <h1 id="login-title">Welcome back</h1>
-        <p className="login-intro">Sign in to continue to your MDMS workspace.</p>
+        <p className="login-intro">
+          Sign in to continue to your MDMS workspace.
+        </p>
+
+        {searchParams.get("passwordReset") === "1" && (
+          <div className="login-inline-message" role="status">
+            Your password was updated. Sign in with your new password.
+          </div>
+        )}
 
         <form className="login-form" noValidate onSubmit={handleSubmit}>
           <Input
@@ -78,9 +141,8 @@ export default function LoginPage() {
             error={errors.email}
             required
             onChange={(event) => {
-              setEmail(event.target.value)
-              setSubmitMessage('')
-              setFormError('')
+              setEmail(event.target.value);
+              setFormError("");
             }}
             onBlur={() => setEmailTouched(true)}
           />
@@ -95,12 +157,12 @@ export default function LoginPage() {
             error={errors.password}
             required
             onChange={(event) => {
-              setPassword(event.target.value)
-              setSubmitMessage('')
-              setFormError('')
+              setPassword(event.target.value);
+              setFormError("");
             }}
             onBlur={() => setPasswordTouched(true)}
           />
+
           <Link to="/forgot-password" className="login-forgot-link">
             Forgot password?
           </Link>
@@ -120,26 +182,11 @@ export default function LoginPage() {
             </div>
           )}
 
-          {submitMessage && (
-            <div className="login-inline-message" role="status" aria-live="polite">
-              {submitMessage}
-            </div>
-          )}
-
-          <button type="submit" className="login-submit">
-            Sign in
+          <button type="submit" className="login-submit" disabled={isLoading}>
+            {isLoading ? "Signing in..." : "Sign in"}
           </button>
         </form>
-
-        <div className="login-demo">
-          <p className="login-demo-title">Temporary demo access</p>
-          <div className="login-demo-links">
-            <Link to="/user/dashboard">End-user</Link>
-            <Link to="/zone/dashboard">Zone</Link>
-            <Link to="/enterprise/dashboard">Enterprise</Link>
-          </div>
-        </div>
       </section>
     </main>
-  )
+  );
 }

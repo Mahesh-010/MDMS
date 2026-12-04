@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useAuth } from "../../auth/context/useAuth";
 import { PageHeader } from "../components/PageHeader";
 import { Input } from "../components/Input";
 import { Loader } from "../components/Loader";
@@ -20,6 +21,7 @@ interface ToastMessage {
 }
 
 export default function ProfilePage() {
+  const { user: actor, updateUser } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -46,7 +48,9 @@ export default function ProfilePage() {
   useEffect(() => {
     let active = true;
 
-    void getDemoUser("customer")
+    if (!actor) return;
+
+    void getDemoUser(actor.role)
       .then((user) => {
         if (!active) return;
         setProfile(user);
@@ -70,7 +74,7 @@ export default function ProfilePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [actor]);
 
   async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,6 +100,7 @@ export default function ProfilePage() {
       setName(updated.name);
       setEmail(updated.email);
       setPhone(updated.phone ?? "");
+      updateUser({ name: updated.name, email: updated.email });
       publishProfileName(updated.name);
       setToast({
         variant: "success",
@@ -193,7 +198,7 @@ export default function ProfilePage() {
       <section className="profile-card">
         <div className="profile-card-heading">
           <h2>Personal Information</h2>
-          <p>Changes are saved to your customer account.</p>
+          <p>Changes are saved to your signed-in account.</p>
         </div>
         <form className="profile-form" onSubmit={handleProfileSave} noValidate>
           <Input
@@ -229,7 +234,7 @@ export default function ProfilePage() {
             onChange={(event) => setPhone(event.target.value)}
           />
           <div className="profile-form-footer">
-            <span>Customer ID: {profile.id}</span>
+            <span>Account ID: {profile.id}</span>
             <button
               className="ui-button ui-button--primary"
               type="submit"
