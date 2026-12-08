@@ -231,6 +231,35 @@
   font-size: 13px;
 }
 
+.bill-daily-table tfoot th,
+.bill-daily-table tfoot td {
+  padding: 13px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 13px;
+  text-align: right;
+}
+
+.bill-daily-table tfoot tr:first-child th,
+.bill-daily-table tfoot tr:first-child td {
+  border-top: 2px solid var(--color-border);
+}
+
+.bill-daily-table .bill-charge-total th,
+.bill-daily-table .bill-charge-total td {
+  color: var(--color-text-heading);
+  font-weight: 750;
+}
+
+.bill-charge-table td:last-child,
+.bill-charge-table th:last-child {
+  text-align: right;
+}
+
+.bill-charge-table .bill-charge-total th {
+  text-align: left;
+}
+
 .bill-daily-table tr.is-selected {
   background: var(--color-primary-soft);
 }

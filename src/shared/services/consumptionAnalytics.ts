@@ -1,7 +1,15 @@
+import API from "../../services/http";
 import type {
   ConsumptionPeriod,
   CustomerConsumptionPoint,
 } from "../types";
+
+export const MAX_CHART_POINTS = 24;
+
+interface JsonServerPage<T> {
+  pages: number;
+  data: T[];
+}
 
 type AnalyticsPeriod = ConsumptionPeriod;
 
@@ -239,6 +247,124 @@ export function sumConsumptionSeries(
 ): number {
   return Number(
     series.reduce((total, point) => total + point.unitsKwh, 0).toFixed(2),
+  );
+}
+
+export function aggregateChartPoints<
+  T extends { label: string; unitsKwh: number },
+>(points: readonly T[], maxPoints = MAX_CHART_POINTS): T[] {
+  if (maxPoints < 1 || points.length <= maxPoints) {
+    return [...points];
+  }
+
+  const bucketSize = Math.ceil(points.length / maxPoints);
+  const aggregated: T[] = [];
+
+  for (let index = 0; index < points.length; index += bucketSize) {
+    const slice = points.slice(index, index + bucketSize);
+    const first = slice[0];
+    const last = slice[slice.length - 1];
+    const unitsKwh = Number(
+      slice.reduce((sum, point) => sum + point.unitsKwh, 0).toFixed(2),
+    );
+    aggregated.push({
+      ...first,
+      label: slice.length > 1 ? `${first.label}–${last.label}` : first.label,
+      unitsKwh,
+    });
+  }
+
+  return aggregated;
+}
+
+export function getConsumptionWindowBounds(
+  latestPeriodStart: string,
+  period: AnalyticsPeriod,
+): { start: string; end: string } {
+  const endDate = parseUtcDate(latestPeriodStart);
+  const end = dateKey(endDate);
+
+  switch (period) {
+    case "day":
+      return { start: end, end };
+    case "week":
+      return { start: dateKey(new Date(endDate.getTime() - 6 * DAY_MS)), end };
+    case "month":
+      return {
+        start: dateKey(
+          new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), 1)),
+        ),
+        end,
+      };
+    case "year":
+      return {
+        start: `${endDate.getUTCFullYear()}-01-01`,
+        end,
+      };
+  }
+}
+
+export async function fetchWindowedCustomerConsumption(
+  userId: string,
+  period: AnalyticsPeriod,
+  maxPoints = MAX_CHART_POINTS,
+): Promise<CustomerConsumptionPoint[]> {
+  const latestResponse = await API.get<JsonServerPage<CustomerConsumptionPoint>>(
+    "/consumption",
+    {
+      params: {
+        scopeType: "customer",
+        userId,
+        period: "day",
+        _sort: "-periodStart",
+        _page: 1,
+        _per_page: 1,
+      },
+    },
+  );
+  const latest = latestResponse.data.data[0];
+  if (!latest) return [];
+
+  const { start, end } = getConsumptionWindowBounds(latest.periodStart, period);
+  const firstPage = await API.get<JsonServerPage<CustomerConsumptionPoint>>(
+    "/consumption",
+    {
+      params: {
+        scopeType: "customer",
+        userId,
+        period: "day",
+        "periodStart:gte": start,
+        "periodStart:lte": end,
+        _sort: "periodStart",
+        _page: 1,
+        _per_page: 400,
+      },
+    },
+  );
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(0, firstPage.data.pages - 1) }, (_, index) =>
+      API.get<JsonServerPage<CustomerConsumptionPoint>>("/consumption", {
+        params: {
+          scopeType: "customer",
+          userId,
+          period: "day",
+          "periodStart:gte": start,
+          "periodStart:lte": end,
+          _sort: "periodStart",
+          _page: index + 2,
+          _per_page: 400,
+        },
+      }),
+    ),
+  );
+  const dailyReadings = [
+    ...firstPage.data.data,
+    ...remainingPages.flatMap((page) => page.data.data),
+  ];
+
+  return aggregateChartPoints(
+    calculateConsumptionSeries(dailyReadings, userId, period),
+    maxPoints,
   );
 }
 

@@ -33,6 +33,7 @@ The project uses JSON Server as a demonstration API and generated sample data fo
 - Personal dashboard.
 - Meter data and consumption information.
 - Bill listing and bill details.
+- Mock UPI, card and net-banking bill payments with downloadable receipts and payment history.
 - Alerts and notifications.
 - User settings.
 
@@ -109,6 +110,10 @@ Sign in with an account from the generated `users` collection. The account role 
 The demo uses a **JSON Server mail-preview fallback**. New Zone Admin accounts, new customer accounts, and password reset links are written to the `mailPreview` collection. Open `/mail-preview` in the running app to inspect the messages. No email is sent. The generated reset token expires after one hour and is cleared after it is used. Running `npm run seed` resets the preview inbox.
 
 The JSON Server fallback is for local demonstrations only. User passwords are stored as salted PBKDF2-SHA-256 hashes, but JSON Server exposes the user records and the browser performs password verification. Reset tokens and mail previews are also stored in plain JSON. This is not production authentication; replace it with a secure backend and real email provider before deployment.
+
+## Mock bill payments
+
+The End-user payment flow is a local demonstration backed by the JSON Server `payments` collection. Successful mock payments update the bill, save a payment record, add a customer notification, and write an audit log. Use only a fake card number beginning with `9999` or a demo UPI ID ending in `@demo`; never enter real payment details. Use `decline@demo`, a `9999` number ending in `0000`, or the demo declining bank option to exercise the failure-and-retry flow. `npm run seed` resets payment history.
 
 ## Available Scripts
 

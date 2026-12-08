@@ -5,8 +5,10 @@ import type {
   Meter,
   Zone,
 } from '../../shared/types'
-import { calculateConsumptionSeries } from '../../shared/services/consumptionAnalytics'
+import { fetchWindowedCustomerConsumption } from '../../shared/services/consumptionAnalytics'
 import { getDemoUser } from '../../shared/services/userProfileService'
+import { tariff } from '../../shared/config/tariff'
+import { calculateBill } from '../../shared/utils/billing'
 import type {
   DashboardChartPoint,
   DashboardChartQuery,
@@ -74,7 +76,7 @@ export async function getDashboardSummary(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0),
   )
 
-  const [currentBills, outstandingBills, paidBills, latestConsumption] =
+  const [currentBills, outstandingResponse, paidBills, latestConsumption] =
     await Promise.all([
       API.get<JsonServerPage<Bill>>('/bills', {
         params: {
@@ -115,7 +117,7 @@ export async function getDashboardSummary(
       }),
     ])
 
-  const outstandingPage = outstandingBills.data
+  const outstandingPage = outstandingResponse.data
   const additionalOutstandingPages = await Promise.all(
     Array.from(
       { length: Math.max(0, outstandingPage.pages - 1) },
@@ -130,7 +132,7 @@ export async function getDashboardSummary(
         }),
     ),
   )
-  const unpaid = [
+  const outstandingBills = [
     ...outstandingPage.data,
     ...additionalOutstandingPages.flatMap((page) => page.data.data),
   ]
@@ -139,50 +141,22 @@ export async function getDashboardSummary(
   return {
     currentConsumptionKwh: latestDailyPoint?.unitsKwh ?? null,
     currentMonthBill: firstRecord(currentBills.data),
-    outstandingBalance: unpaid.reduce((total, bill) => total + bill.amount, 0),
+    outstandingBalance: outstandingBills.reduce(
+      (total, bill) =>
+        total +
+        calculateBill(bill.unitsConsumedKwh, tariff, {
+          overdue: bill.status === 'overdue',
+        }).total,
+      0,
+    ),
     outstandingBillCount: outstandingPage.items,
     lastPayment: firstRecord(paidBills.data),
   }
 }
 
-export async function getConsumptionSeries({
+export function getConsumptionSeries({
   userId,
   period,
 }: DashboardChartQuery): Promise<DashboardChartPoint[]> {
-  const firstPage = await API.get<JsonServerPage<CustomerConsumptionPoint>>(
-    '/consumption',
-    {
-      params: {
-        scopeType: 'customer',
-        userId,
-        period: 'day',
-        _sort: 'periodStart',
-        _page: 1,
-        _per_page: 1000,
-      },
-    },
-  )
-
-  const remainingPages = await Promise.all(
-    Array.from(
-      { length: Math.max(0, firstPage.data.pages - 1) },
-      (_, index) =>
-        API.get<JsonServerPage<CustomerConsumptionPoint>>('/consumption', {
-          params: {
-            scopeType: 'customer',
-            userId,
-            period: 'day',
-            _sort: 'periodStart',
-            _page: index + 2,
-            _per_page: 1000,
-          },
-        }),
-    ),
-  )
-  const dailyReadings = [
-    ...firstPage.data.data,
-    ...remainingPages.flatMap((page) => page.data.data),
-  ]
-
-  return calculateConsumptionSeries(dailyReadings, userId, period)
+  return fetchWindowedCustomerConsumption(userId, period)
 }

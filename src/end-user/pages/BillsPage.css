@@ -62,6 +62,30 @@
   font-weight: 750;
 }
 
+.bills-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.bills-tabs button {
+  padding: 11px 15px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-muted);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.bills-tabs button.is-active {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
 .bills-table-section {
   min-width: 0;
   padding: 22px;
@@ -215,6 +239,32 @@
 .bills-id {
   color: var(--color-text-heading);
   font-weight: 700;
+}
+
+.bills-id-link {
+  color: var(--color-primary);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.bills-id-link:hover {
+  text-decoration: underline;
+}
+
+.bills-action-pay {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 7px;
+  color: #fff;
+  background: var(--color-primary);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.bills-action-pay:hover {
+  filter: brightness(0.95);
 }
 
 .bills-meter-id,

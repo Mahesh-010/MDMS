@@ -71,6 +71,19 @@ export interface Bill {
   status: BillStatus
 }
 
+export type PaymentMethod = 'upi' | 'card' | 'netBanking'
+
+export interface Payment {
+  id: string
+  billId: string
+  userId: string
+  amount: number
+  method: PaymentMethod
+  status: 'succeeded'
+  transactionId: string
+  createdAt: string
+}
+
 export interface BillDay {
   id: string
   billId: string
@@ -131,11 +144,15 @@ export interface Alert {
   severity: AlertSeverity
   status: AlertStatus
   createdAt: string
+  note?: string
+  updatedBy?: string
+  updatedAt?: string
 }
 
 export interface Notification {
   id: string
   userId: string
+  billId?: string
   title: string
   message: string
   createdAt: string
@@ -180,6 +197,7 @@ export interface MdmsDatabase {
   users: User[]
   meters: Meter[]
   bills: Bill[]
+  payments: Payment[]
   billDays: BillDay[]
   consumption: ConsumptionPointRecord[]
   alerts: Alert[]

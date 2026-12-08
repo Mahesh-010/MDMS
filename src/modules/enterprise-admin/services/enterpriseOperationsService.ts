@@ -66,10 +66,15 @@ export function getEnterpriseAlertsPage(query: ApiTableQuery): Promise<ApiTableR
     ...query,
     searchFields: ["title", "message", "id", "zoneId", "meterId"],
     filters: {
+      zoneId: query.filters?.zoneId ?? "",
       status: query.filters?.status ?? "",
       severity: query.filters?.severity ?? "",
     },
   });
+}
+
+export async function getEnterpriseZones(): Promise<Zone[]> {
+  return getAll<Zone>("/zones");
 }
 
 export async function updateAlertStatus(

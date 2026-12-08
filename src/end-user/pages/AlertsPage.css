@@ -270,6 +270,116 @@
   font-size: 11px;
 }
 
+.notifications-panel {
+  min-width: 0;
+}
+
+.notifications-split {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.95fr) minmax(0, 1.25fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.notifications-list {
+  display: grid;
+  gap: 8px;
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.notification-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text);
+  background: var(--color-background);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notification-list-item:hover {
+  background: var(--color-surface-muted);
+}
+
+.notification-list-item.is-selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.notification-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.notification-dot.is-unread {
+  background: var(--color-primary);
+}
+
+.notification-list-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.notification-list-title {
+  color: var(--color-text-heading);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.notification-list-item.is-unread .notification-list-title {
+  font-weight: 750;
+}
+
+.notification-list-copy time {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.notification-detail {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-background);
+}
+
+.notification-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.notification-detail-header h3 {
+  margin: 0 0 8px;
+  color: var(--color-text-heading);
+  font-size: 16px;
+}
+
+.notification-detail-message {
+  margin: 16px 0;
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.notification-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
 .notification-item {
   display: flex;
   gap: 14px;
@@ -417,6 +527,10 @@
   .alert-item-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .notifications-split {
+    grid-template-columns: 1fr;
   }
 }
 

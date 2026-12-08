@@ -5,16 +5,20 @@ import { StatCard } from "../../shared/components/StatCard";
 import { StatusBadge } from "../../shared/components/StatusBadge";
 import { Pagination } from "../../shared/components/Pagination";
 import { Loader } from "../../shared/components/Loader";
+import { EmptyState } from "../../shared/components/EmptyState";
 import {
   getCustomerBills,
   type BillSortOrder,
 } from "../services/billsService";
 import type { Bill, BillStatus } from "../../shared/types";
+import type { Payment } from "../../shared/types";
+import { getCustomerPaymentHistory } from "../services/paymentService";
 import "./BillsPage.css";
 
 type StatusFilter = "all" | BillStatus;
 
 const PAGE_SIZE = 8;
+const PAYMENT_PAGE_SIZE = 8;
 
 const EMPTY_SUMMARY = {
   total: 0,
@@ -28,7 +32,8 @@ function formatCurrency(amount: number, currency = "INR") {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 
@@ -76,6 +81,13 @@ export default function BillsPage() {
   const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [activeTab, setActiveTab] = useState<"bills" | "payments">("bills");
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [paymentPage, setPaymentPage] = useState(1);
+  const [paymentTotal, setPaymentTotal] = useState(0);
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [paymentReloadToken, setPaymentReloadToken] = useState(0);
 
   const updateQuery = useCallback(
     (updates: Record<string, string | null>, replace = false) => {
@@ -143,6 +155,38 @@ export default function BillsPage() {
       active = false;
     };
   }, [urlSearch, statusFilter, sortOrder, currentPage, reloadToken, updateQuery]);
+
+  useEffect(() => {
+    if (activeTab !== "payments") return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setPaymentLoading(true);
+      setPaymentError(null);
+      return getCustomerPaymentHistory(paymentPage, PAYMENT_PAGE_SIZE)
+        .then((response) => {
+          if (!active) return;
+          setPayments(response.payments);
+          setPaymentTotal(response.totalItems);
+        })
+        .catch((err: unknown) => {
+          if (active) {
+            setPaymentError(
+              err instanceof Error
+                ? err.message
+                : "Unable to load payment history.",
+            );
+          }
+        })
+        .finally(() => {
+          if (active) setPaymentLoading(false);
+        });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [activeTab, paymentPage, paymentReloadToken]);
 
   function handleStatusChange(value: StatusFilter) {
     updateQuery({ status: value === "all" ? null : value, page: "1" });
@@ -231,6 +275,117 @@ export default function BillsPage() {
         </div>
       </section>
 
+      <div className="bills-tabs" role="tablist" aria-label="Billing records">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "bills"}
+          className={activeTab === "bills" ? "is-active" : ""}
+          onClick={() => setActiveTab("bills")}
+        >
+          Bills
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "payments"}
+          className={activeTab === "payments" ? "is-active" : ""}
+          onClick={() => {
+            setPaymentPage(1);
+            setActiveTab("payments");
+          }}
+        >
+          Payment history
+        </button>
+      </div>
+
+      {activeTab === "payments" ? (
+        <section className="bills-table-section" aria-busy={paymentLoading}>
+          <div className="bills-section-heading">
+            <div>
+              <h2>Payment History</h2>
+              <p>Successful payments recorded for your account.</p>
+            </div>
+            <span className="bills-record-count">{paymentTotal} records</span>
+          </div>
+          {paymentLoading ? (
+            <Loader label="Loading payment history..." />
+          ) : paymentError ? (
+            <div className="bills-inline-error" role="alert">
+              <p>{paymentError}</p>
+              <button
+                type="button"
+                onClick={() => setPaymentReloadToken((token) => token + 1)}
+              >
+                Retry
+              </button>
+            </div>
+          ) : payments.length > 0 ? (
+            <>
+              <div className="bills-table-wrapper">
+                <table className="bills-table">
+                  <thead>
+                    <tr>
+                      <th>Transaction ID</th>
+                      <th>Bill</th>
+                      <th>Date</th>
+                      <th>Method</th>
+                      <th>Amount</th>
+                      <th>Receipt</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {payments.map((payment) => (
+                      <tr key={payment.id}>
+                        <td>{payment.transactionId}</td>
+                        <td>
+                          <Link
+                            className="bills-id-link"
+                            to={`/user/bills/${encodeURIComponent(payment.billId)}`}
+                          >
+                            {payment.billId}
+                          </Link>
+                        </td>
+                        <td>{formatDate(payment.createdAt)}</td>
+                        <td>
+                          {payment.method === "netBanking"
+                            ? "Net banking"
+                            : payment.method.toUpperCase()}
+                        </td>
+                        <td className="bills-amount">
+                          {formatCurrency(payment.amount)}
+                        </td>
+                        <td>
+                          <Link
+                            className="bills-id-link"
+                            to={`/user/payment-result/${encodeURIComponent(payment.id)}`}
+                          >
+                            View receipt
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="bills-pagination">
+                <Pagination
+                  page={paymentPage}
+                  pageSize={PAYMENT_PAGE_SIZE}
+                  total={paymentTotal}
+                  onPageChange={setPaymentPage}
+                  disabled={paymentLoading}
+                />
+              </div>
+            </>
+          ) : (
+            <EmptyState
+              title="No payments yet"
+              description="Successful bill payments will appear here."
+            />
+          )}
+        </section>
+      ) : (
       <section className="bills-table-section" aria-busy={loading}>
         <div className="bills-section-heading">
           <div>
@@ -304,6 +459,7 @@ export default function BillsPage() {
                     <th>Consumption</th>
                     <th>Amount</th>
                     <th>Status</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -337,6 +493,23 @@ export default function BillsPage() {
                       <td>
                         <StatusBadge status={getStatusLabel(bill.status)} />
                       </td>
+                      <td>
+                        {bill.status === "paid" ? (
+                          <Link
+                            className="bills-id-link"
+                            to={`/user/bills/${encodeURIComponent(bill.id)}`}
+                          >
+                            View details
+                          </Link>
+                        ) : (
+                          <Link
+                            className="bills-action-pay"
+                            to={`/user/bills/${encodeURIComponent(bill.id)}/pay`}
+                          >
+                            Pay now
+                          </Link>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -369,12 +542,13 @@ export default function BillsPage() {
           </div>
         )}
       </section>
+      )}
 
       <div className="bills-footer-note">
         <span aria-hidden="true">ⓘ</span>
         <p>
-          This is a read-only billing view. Payments are not processed in Phase
-          1.
+          This demo uses a local mock payment processor. Never enter real card
+          details.
         </p>
       </div>
     </div>

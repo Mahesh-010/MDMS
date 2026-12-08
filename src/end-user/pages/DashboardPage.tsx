@@ -1,13 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import { Link } from 'react-router-dom'
 import { ChartCard } from '../../shared/components/ChartCard'
 import { EmptyState } from '../../shared/components/EmptyState'
@@ -15,9 +6,11 @@ import { Loader } from '../../shared/components/Loader'
 import { PageHeader } from '../../shared/components/PageHeader'
 import { StatCard } from '../../shared/components/StatCard'
 import type { TimeRange } from '../../shared/components/TimeRangeToggle'
+import { usePolling } from '../../shared/hooks/usePolling'
 import {
   sumConsumptionSeries,
 } from '../../shared/services/consumptionAnalytics'
+import { ConsumptionAreaChart } from '../components/ConsumptionAreaChart'
 import {
   getConsumptionSeries,
   getDashboardProfile,
@@ -62,7 +55,23 @@ function formatTime(value: string): string {
   return new Intl.DateTimeFormat('en-IN', {
     hour: 'numeric',
     minute: '2-digit',
+    second: '2-digit',
   }).format(new Date(value))
+}
+
+function areSeriesEqual(
+  left: readonly DashboardChartPoint[],
+  right: readonly DashboardChartPoint[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (point, index) =>
+        point.id === right[index].id &&
+        point.label === right[index].label &&
+        point.unitsKwh === right[index].unitsKwh,
+    )
+  )
 }
 
 export default function DashboardPage() {
@@ -135,6 +144,34 @@ export default function DashboardPage() {
       chartRequest.current += 1
     }
   }, [loadChart, refreshKey])
+
+  const pollDashboard = useCallback(async () => {
+    const profile = await getDashboardProfile()
+    const [zone, meter, summary, points] = await Promise.all([
+      getDashboardZone(profile.zoneId),
+      getPrimaryMeter(profile.id),
+      getDashboardSummary(profile.id),
+      getConsumptionSeries({
+        userId: profile.id,
+        period: chartPeriodRef.current,
+      }),
+    ])
+
+    setDashboard({
+      profile,
+      zone,
+      meter,
+      summary,
+      lastSyncedAt: new Date().toISOString(),
+    })
+    setChartPoints((current) =>
+      areSeriesEqual(current, points) ? current : points,
+    )
+  }, [])
+
+  usePolling(pollDashboard, 10_000, {
+    enabled: Boolean(dashboard) && !dashboardLoading,
+  })
 
   function handleRangeChange(period: TimeRange) {
     chartPeriodRef.current = period
@@ -266,49 +303,7 @@ export default function DashboardPage() {
             description="There are no readings available for this time range."
           />
         ) : (
-          <div className="dashboard-chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartPoints} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="consumptionFill" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke="var(--color-border)" strokeDasharray="4 4" vertical={false} />
-                <XAxis
-                  axisLine={false}
-                  dataKey="label"
-                  tickLine={false}
-                  tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
-                  width={48}
-                />
-                <Tooltip
-                  contentStyle={{
-                    color: 'var(--color-text)',
-                    background: 'var(--color-surface)',
-                    borderColor: 'var(--color-border)',
-                    borderRadius: 8,
-                  }}
-                  formatter={(value) => [`${Number(value).toLocaleString('en-IN')} kWh`, 'Consumption']}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="unitsKwh"
-                  name="Consumption"
-                  stroke="var(--color-primary)"
-                  strokeWidth={2.5}
-                  fill="url(#consumptionFill)"
-                  activeDot={{ r: 5 }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          <ConsumptionAreaChart className="dashboard-chart" data={chartPoints} />
         )}
       </ChartCard>
 

@@ -1,26 +1,19 @@
 
-import { useCallback, useEffect, useState } from 'react'
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChartCard } from '../../shared/components/ChartCard'
 import { EmptyState } from '../../shared/components/EmptyState'
 import { Loader } from '../../shared/components/Loader'
 import { PageHeader } from '../../shared/components/PageHeader'
 import { StatCard } from '../../shared/components/StatCard'
 import type { TimeRange } from '../../shared/components/TimeRangeToggle'
+import { usePolling } from '../../shared/hooks/usePolling'
 import { sumConsumptionSeries } from '../../shared/services/consumptionAnalytics'
 import type {
   ConsumptionPeriod,
   CustomerConsumptionPoint,
   Meter,
 } from '../../shared/types'
+import { ConsumptionAreaChart } from '../components/ConsumptionAreaChart'
 import {
   getCustomerConsumption,
   getCustomerMeterData,
@@ -50,6 +43,29 @@ function formatNumber(value: number) {
   })
 }
 
+function formatTime(value: string): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+  }).format(new Date(value))
+}
+
+function areSeriesEqual(
+  left: readonly CustomerConsumptionPoint[],
+  right: readonly CustomerConsumptionPoint[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (point, index) =>
+        point.id === right[index].id &&
+        point.label === right[index].label &&
+        point.unitsKwh === right[index].unitsKwh,
+    )
+  )
+}
+
 function meterStatusLabel(status: Meter['status']) {
   if (status === 'active') return 'Active'
   if (status === 'inactive') return 'Inactive'
@@ -72,6 +88,8 @@ export default function MeterDataPage() {
   const [chartLoading, setChartLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [chartError, setChartError] = useState<string | null>(null)
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null)
+  const periodRef = useRef<TimeRange>('month')
 
   const selectedMeter =
     data?.meters.find((meter) => meter.id === selectedMeterId) ??
@@ -93,6 +111,7 @@ export default function MeterDataPage() {
       .then((result) => {
         if (active) {
           setData(result)
+          setLastSyncedAt(new Date().toISOString())
           setSelectedMeterId((current) =>
             result.meters.some((meter) => meter.id === current)
               ? current
@@ -125,7 +144,12 @@ export default function MeterDataPage() {
 
     void loadChart(data.customer.id, period)
       .then((result) => {
-        if (active) setConsumption(result)
+        if (active) {
+          setConsumption((current) =>
+            areSeriesEqual(current, result) ? current : result,
+          )
+          setLastSyncedAt(new Date().toISOString())
+        }
       })
       .catch((err: unknown) => {
         if (active) {
@@ -145,6 +169,31 @@ export default function MeterDataPage() {
       active = false
     }
   }, [data, period, loadChart])
+
+  const customerId = data?.customer.id ?? ''
+
+  const pollMeterData = useCallback(async () => {
+    if (!customerId) return
+    const [meterResult, chartResult] = await Promise.all([
+      loadMeters(),
+      loadChart(customerId, periodRef.current),
+    ])
+
+    setData(meterResult)
+    setSelectedMeterId((current) =>
+      meterResult.meters.some((meter) => meter.id === current)
+        ? current
+        : meterResult.meters[0]?.id ?? '',
+    )
+    setConsumption((current) =>
+      areSeriesEqual(current, chartResult) ? current : chartResult,
+    )
+    setLastSyncedAt(new Date().toISOString())
+  }, [customerId, loadChart, loadMeters])
+
+  usePolling(pollMeterData, 10_000, {
+    enabled: Boolean(data) && !loading,
+  })
 
   if (loading) {
     return (
@@ -248,6 +297,7 @@ export default function MeterDataPage() {
 
           <span className="meter-count">
             {data.meters.length} meter(s)
+            {lastSyncedAt ? ` · Last synced ${formatTime(lastSyncedAt)}` : ''}
           </span>
         </div>
 
@@ -332,6 +382,7 @@ export default function MeterDataPage() {
         timeRange={period}
         onTimeRangeChange={(nextPeriod) => {
           if (nextPeriod !== period) {
+            periodRef.current = nextPeriod
             setChartLoading(true)
             setChartError(null)
             setPeriod(nextPeriod)
@@ -352,77 +403,7 @@ export default function MeterDataPage() {
             description="No readings are available for the selected period."
           />
         ) : (
-          <div className="meter-chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={consumption}
-                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient
-                    id="meterConsumptionFill"
-                    x1="0"
-                    x2="0"
-                    y1="0"
-                    y2="1"
-                  >
-                    <stop
-                      offset="0%"
-                      stopColor="var(--color-primary)"
-                      stopOpacity={0.28}
-                    />
-                    <stop
-                      offset="95%"
-                      stopColor="var(--color-primary)"
-                      stopOpacity={0.02}
-                    />
-                  </linearGradient>
-                </defs>
-
-                <CartesianGrid
-                  stroke="var(--color-border)"
-                  strokeDasharray="4 4"
-                  vertical={false}
-                />
-
-                <XAxis
-                  dataKey="label"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
-                />
-
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  width={48}
-                  tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
-                />
-
-                <Tooltip
-                  contentStyle={{
-                    color: 'var(--color-text)',
-                    background: 'var(--color-surface)',
-                    borderColor: 'var(--color-border)',
-                    borderRadius: 8,
-                  }}
-                  formatter={(value) => [
-                    `${formatNumber(Number(value))} kWh`,
-                    'Consumption',
-                  ]}
-                />
-
-                <Area
-                  type="monotone"
-                  dataKey="unitsKwh"
-                  name="Consumption"
-                  stroke="var(--color-primary)"
-                  strokeWidth={2.5}
-                  fill="url(#meterConsumptionFill)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          <ConsumptionAreaChart className="meter-chart" data={consumption} />
         )}
       </ChartCard>
 

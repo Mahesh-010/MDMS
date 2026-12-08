@@ -8,6 +8,12 @@ import { getBillDetails } from "../services/billsService";
 import type { BillDetailsData } from "../services/billsService";
 import { downloadBillPdf } from "../services/billPdfService";
 import type { BillStatus } from "../../shared/types";
+import { tariff } from "../../shared/config/tariff";
+import {
+  calculateBill,
+  calculateDailyEnergyCosts,
+  getRoundedEnergySlabCharges,
+} from "../../shared/utils/billing";
 import "./BillDetailsPage.css";
 
 function formatCurrency(amount: number, currency = "INR") {
@@ -106,6 +112,40 @@ export default function BillDetailsPage() {
 
   const { bill, customer, meter, zone, billDays } = details;
 
+  const billCalculation = calculateBill(bill.unitsConsumedKwh, tariff, {
+    overdue: bill.status === "overdue",
+  });
+  const energySlabs = getRoundedEnergySlabCharges(billCalculation);
+  const displayedEnergyCharge = energySlabs.reduce(
+    (total, slab) => total + slab.charge,
+    0,
+  );
+  const displayedFixedCharge =
+    Math.round((billCalculation.fixedCharge + Number.EPSILON) * 100) / 100;
+  const displayedLateFee =
+    Math.round((billCalculation.lateFee + Number.EPSILON) * 100) / 100;
+  const displayedTax = Number(
+    (
+      billCalculation.total -
+      displayedEnergyCharge -
+      displayedFixedCharge -
+      displayedLateFee
+    ).toFixed(2),
+  );
+  const dailyEnergyCosts = calculateDailyEnergyCosts(
+    billDays.map((day) => ({
+      id: day.id,
+      date: day.date,
+      unitsConsumedKwh: day.unitsConsumedKwh,
+    })),
+    bill.unitsConsumedKwh,
+    tariff,
+  );
+  const dailyEnergyCostsById = new Map(
+    dailyEnergyCosts.map((day) => [day.id, day.energyCost]),
+  );
+  const canPayNow = bill.status === "pending" || bill.status === "overdue";
+
   const selectedDay =
     billDays.find((day) => day.id === selectedDayId) ?? billDays[0] ?? null;
 
@@ -135,6 +175,14 @@ export default function BillDetailsPage() {
       </div>
 
       <div className="bill-action-buttons" data-print-hidden>
+        {canPayNow && (
+          <Link
+            className="ui-button ui-button--primary"
+            to={`/user/bills/${encodeURIComponent(bill.id)}/pay`}
+          >
+            Pay now
+          </Link>
+        )}
         <button
           className="ui-button ui-button--secondary"
           type="button"
@@ -189,7 +237,7 @@ export default function BillDetailsPage() {
       <section className="bill-detail-stats">
         <StatCard
           label="Total Bill Amount"
-          value={formatCurrency(bill.amount, bill.currency)}
+          value={formatCurrency(billCalculation.total, bill.currency)}
           hint="Total payable amount"
         />
 
@@ -214,6 +262,67 @@ export default function BillDetailsPage() {
               : "Payment date not recorded"
           }
         />
+      </section>
+
+      <section className="bill-information-card bill-charge-breakdown">
+        <div className="bill-section-heading">
+          <div>
+            <h2>Charge Breakdown</h2>
+            <p>Energy charges use the configured progressive tariff slabs.</p>
+          </div>
+        </div>
+        <div className="bill-daily-table-wrapper">
+          <table className="bill-daily-table bill-charge-table">
+            <thead>
+              <tr>
+                <th>Charge</th>
+                <th>Calculation</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {energySlabs.map((slab) => {
+                const slabLabel =
+                  slab.toUnits === null
+                    ? `Above ${slab.fromUnits} units`
+                    : slab.fromUnits === 0
+                      ? `First ${slab.toUnits} units`
+                      : `${slab.fromUnits + 1}–${slab.toUnits} units`;
+                return (
+                  <tr key={`${slab.fromUnits}-${slab.toUnits ?? "open"}`}>
+                    <td>Energy — {slabLabel}</td>
+                    <td>
+                      {slab.units.toFixed(2)} kWh ×{" "}
+                      {formatCurrency(slab.rate, bill.currency)}/kWh
+                    </td>
+                    <td>{formatCurrency(slab.charge, bill.currency)}</td>
+                  </tr>
+                );
+              })}
+              <tr>
+                <td>Fixed charge</td>
+                <td>Per bill</td>
+                <td>{formatCurrency(displayedFixedCharge, bill.currency)}</td>
+              </tr>
+              <tr>
+                <td>Tax</td>
+                <td>{tariff.taxRate * 100}% of energy and fixed charges</td>
+                <td>{formatCurrency(displayedTax, bill.currency)}</td>
+              </tr>
+              {displayedLateFee > 0 && (
+                <tr>
+                  <td>Late fee</td>
+                  <td>Overdue bill</td>
+                  <td>{formatCurrency(displayedLateFee, bill.currency)}</td>
+                </tr>
+              )}
+              <tr className="bill-charge-total">
+                <th scope="row" colSpan={2}>Total</th>
+                <td>{formatCurrency(billCalculation.total, bill.currency)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       {/* Customer and meter information */}
@@ -326,6 +435,7 @@ export default function BillDetailsPage() {
                 <tr>
                   <th>Date</th>
                   <th>Consumption</th>
+                  <th>Energy cost</th>
                   <th>Usage</th>
                   <th>Hourly Data</th>
                 </tr>
@@ -349,6 +459,13 @@ export default function BillDetailsPage() {
                       <td>{formatDate(day.date)}</td>
 
                       <td>{day.unitsConsumedKwh.toFixed(2)} kWh</td>
+
+                      <td>
+                        {formatCurrency(
+                          dailyEnergyCostsById.get(day.id) ?? 0,
+                          bill.currency,
+                        )}
+                      </td>
 
                       <td>
                         <div className="bill-usage-track">
@@ -375,6 +492,26 @@ export default function BillDetailsPage() {
                   );
                 })}
               </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colSpan={4}>Fixed charge</th>
+                  <td>{formatCurrency(displayedFixedCharge, bill.currency)}</td>
+                </tr>
+                <tr>
+                  <th scope="row" colSpan={4}>Tax</th>
+                  <td>{formatCurrency(displayedTax, bill.currency)}</td>
+                </tr>
+                {displayedLateFee > 0 && (
+                  <tr>
+                    <th scope="row" colSpan={4}>Late fee</th>
+                    <td>{formatCurrency(displayedLateFee, bill.currency)}</td>
+                  </tr>
+                )}
+                <tr className="bill-charge-total">
+                  <th scope="row" colSpan={4}>Total</th>
+                  <td>{formatCurrency(billCalculation.total, bill.currency)}</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         ) : (
@@ -441,8 +578,7 @@ export default function BillDetailsPage() {
       <div className="bill-readonly-note">
         <span>ⓘ</span>
         <p>
-          This bill is displayed for reference only. Payment processing and bill
-          modification are not available in Phase 1.
+          Payments use a local mock processor. Do not enter real card details.
         </p>
       </div>
     </div>

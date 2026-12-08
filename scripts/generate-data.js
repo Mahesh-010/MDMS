@@ -16,6 +16,7 @@ const zones = zoneDefinitions.map((zone) => ({ ...zone, status: 'active' }))
 const users = []
 const meters = []
 const bills = []
+const payments = []
 const billDays = []
 const consumption = []
 const alerts = []
@@ -376,6 +377,7 @@ const db = {
   users,
   meters,
   bills,
+  payments,
   billDays,
   consumption,
   alerts,

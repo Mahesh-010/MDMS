@@ -10,6 +10,8 @@ import type {
   Zone,
 } from "../../../shared/types";
 import { getDemoUser } from "../../../shared/services/userProfileService";
+import { tariff } from "../../../shared/config/tariff";
+import { calculateBill } from "../../../shared/utils/billing";
 import type { CsvImportOutcome, CsvPreviewRow } from "../components/csv";
 
 interface JsonServerPage<T> {
@@ -70,10 +72,17 @@ export interface ZoneMeterBulkActionResult {
 
 export interface ZoneDashboardData {
   context: ZoneContext;
-  customers: User[];
-  meters: Meter[];
-  bills: Bill[];
-  alerts: Alert[];
+  customerCount: number;
+  activeCustomerCount: number;
+  totalMeters: number;
+  activeMeters: number;
+  inactiveMeters: number;
+  maintenanceMeters: number;
+  pendingBillCount: number;
+  pendingBillTotal: number;
+  openAlertCount: number;
+  criticalAlertCount: number;
+  recentAlerts: Alert[];
   monthlyConsumption: number;
 }
 
@@ -148,50 +157,93 @@ export async function getDemoZoneContext(): Promise<ZoneContext> {
  */
 export async function getZoneDashboard(): Promise<ZoneDashboardData> {
   const context = await getDemoZoneContext();
+  const zoneId = context.zone.id;
+  const zoneFilter = { zoneId };
 
-  const [users, meters, bills, alerts, consumption] = await Promise.all([
-    getAll<User>("/users", {
+  const [
+    customerCount,
+    activeCustomerCount,
+    totalMeters,
+    activeMeters,
+    inactiveMeters,
+    maintenanceMeters,
+    pendingBills,
+    openAlertCount,
+    criticalAlertCount,
+    recentAlertsResponse,
+    consumptionResponse,
+  ] = await Promise.all([
+    getCollectionCount<User>("/users", { ...zoneFilter, role: "customer" }),
+    getCollectionCount<User>("/users", {
+      ...zoneFilter,
       role: "customer",
-      zoneId: context.zone.id,
+      status: "active",
     }),
-    getAll<Meter>("/meters", { zoneId: context.zone.id }),
-    getAll<Bill>("/bills", { zoneId: context.zone.id }),
-    getAll<Alert>("/alerts", { zoneId: context.zone.id }),
-    getAll<ConsumptionPointRecord>("/consumption", {
-      scopeType: "zone",
-      zoneId: context.zone.id,
+    getCollectionCount<Meter>("/meters", zoneFilter),
+    getCollectionCount<Meter>("/meters", { ...zoneFilter, status: "active" }),
+    getCollectionCount<Meter>("/meters", { ...zoneFilter, status: "inactive" }),
+    getCollectionCount<Meter>("/meters", {
+      ...zoneFilter,
+      status: "underMaintenance",
+    }),
+    getAll<Bill>("/bills", { ...zoneFilter, status: "pending" }),
+    getCollectionCount<Alert>("/alerts", { ...zoneFilter, status: "open" }),
+    getCollectionCount<Alert>("/alerts", {
+      ...zoneFilter,
+      status: "open",
+      severity: "critical",
+    }),
+    API.get<JsonServerPage<Alert>>("/alerts", {
+      params: {
+        ...zoneFilter,
+        status: "open",
+        _sort: "-createdAt",
+        _page: 1,
+        _per_page: 5,
+      },
+    }),
+    API.get<JsonServerPage<ConsumptionPointRecord>>("/consumption", {
+      params: {
+        ...zoneFilter,
+        scopeType: "zone",
+        period: "month",
+        _sort: "-periodStart",
+        _page: 1,
+        _per_page: 1,
+      },
     }),
   ]);
 
-  const zoneId = context.zone.id;
-
-  const customers = users.filter(
-    (user) => user.role === "customer" && user.zoneId === zoneId,
-  );
-
-  const zoneMeters = meters.filter((meter) => meter.zoneId === zoneId);
-
-  const zoneBills = bills.filter((bill) => bill.zoneId === zoneId);
-
-  const zoneAlerts = alerts.filter((alert) => alert.zoneId === zoneId);
-
-  const latestMonthlyConsumption = consumption
-    .filter(
-      (point) =>
-        point.scopeType === "zone" &&
-        point.zoneId === zoneId &&
-        point.period === "month",
-    )
-    .sort((a, b) => b.periodStart.localeCompare(a.periodStart))[0];
-
   return {
     context,
-    customers,
-    meters: zoneMeters,
-    bills: zoneBills,
-    alerts: zoneAlerts,
-    monthlyConsumption: latestMonthlyConsumption?.unitsKwh ?? 0,
+    customerCount,
+    activeCustomerCount,
+    totalMeters,
+    activeMeters,
+    inactiveMeters,
+    maintenanceMeters,
+    pendingBillCount: pendingBills.length,
+    pendingBillTotal: pendingBills.reduce(
+      (total, bill) => total + calculateBill(bill.unitsConsumedKwh, tariff).total,
+      0,
+    ),
+    openAlertCount,
+    criticalAlertCount,
+    recentAlerts: recentAlertsResponse.data.data.filter(
+      (alert) => alert.zoneId === zoneId && alert.status === "open",
+    ),
+    monthlyConsumption: consumptionResponse.data.data[0]?.unitsKwh ?? 0,
   };
+}
+
+async function getCollectionCount<T>(
+  endpoint: string,
+  filters: Record<string, string>,
+): Promise<number> {
+  const response = await API.get<JsonServerPage<T>>(endpoint, {
+    params: { ...filters, _page: 1, _per_page: 1 },
+  });
+  return response.data.items;
 }
 
 /**
