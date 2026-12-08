@@ -188,6 +188,34 @@ const appRoutes: RouteObject[] = [
         },
       },
       {
+        path: "bills/:billId/pay",
+        lazy: async () => {
+          const { default: PaymentPage } =
+            await import("../end-user/pages/PaymentPage");
+          return {
+            element: (
+              <Suspense fallback={<PageLoader />}>
+                <PaymentPage />
+              </Suspense>
+            ),
+          };
+        },
+      },
+      {
+        path: "payment-result/:paymentId",
+        lazy: async () => {
+          const { default: PaymentResultPage } =
+            await import("../end-user/pages/PaymentResultPage");
+          return {
+            element: (
+              <Suspense fallback={<PageLoader />}>
+                <PaymentResultPage />
+              </Suspense>
+            ),
+          };
+        },
+      },
+      {
         path: "meter-data",
         lazy: async () => {
           const { default: MeterDataPage } =

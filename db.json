@@ -10062,6 +10062,7 @@
       "status": "pending"
     }
   ],
+  "payments": [],
   "billDays": [
     {
       "id": "bill-day-000001",

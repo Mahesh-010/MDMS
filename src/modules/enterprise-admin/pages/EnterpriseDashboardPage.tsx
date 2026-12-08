@@ -109,6 +109,14 @@ function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-IN").format(value);
 }
 
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
 function getErrorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
@@ -135,7 +143,7 @@ export default function EnterpriseDashboardPage() {
     consumption: (data?.consumption ?? [])
       .filter((point) => point.scopeType === "zone" && point.zoneId === zone.id && point.period === "month" && point.periodStart.startsWith(currentMonth))
       .reduce((total, point) => total + point.unitsKwh, 0),
-    criticalAlerts: (data?.alerts ?? []).filter((alert) => alert.zoneId === zone.id && alert.severity === "critical" && alert.status !== "resolved").length,
+    criticalAlerts: data?.criticalAlertsByZone[zone.id] ?? 0,
   })), [data, currentMonth]);
 
   useEffect(() => {
@@ -205,12 +213,10 @@ export default function EnterpriseDashboardPage() {
   const billingData = [
     {
       name: "Pending",
-      value: summary.pendingBills,
+      count: summary.pendingBills,
+      amount: summary.pendingBillAmount,
     },
-    {
-      name: "Overdue",
-      value: summary.overdueBills,
-    },
+    { name: "Overdue", count: summary.overdueBills, amount: summary.overdueBillAmount },
   ];
 
   return (
@@ -251,9 +257,9 @@ export default function EnterpriseDashboardPage() {
           hint={`${formatNumber(summary.activeCustomers)} active`}
         />
         <StatCard
-          label="Total meters"
-          value={formatNumber(summary.totalMeters)}
-          hint={`${formatNumber(summary.activeMeters)} active meters`}
+          label="Active meters"
+          value={formatNumber(summary.activeMeters)}
+          hint={`${formatNumber(summary.totalMeters)} total registered meters`}
         />
         <StatCard
           label="Latest total consumption"
@@ -398,22 +404,22 @@ export default function EnterpriseDashboardPage() {
           <div className="enterprise-panel-heading">
             <div>
               <h2>Billing overview</h2>
-              <p>Outstanding bill status</p>
+              <p>Bill counts and calculated totals</p>
             </div>
           </div>
 
           <div className="enterprise-overview-list">
             {billingData.map((item) => (
               <div className="enterprise-overview-row" key={item.name}>
-                <span>{item.name} bills</span>
-                <strong>{formatNumber(item.value)}</strong>
+                <span>{item.name} ({formatNumber(item.count)} bills)</span>
+                <strong>{formatCurrency(item.amount)}</strong>
               </div>
             ))}
             <div className="enterprise-overview-row enterprise-overview-total">
-              <span>Total outstanding bills</span>
-              <strong>
-                {formatNumber(summary.pendingBills + summary.overdueBills)}
-              </strong>
+              <span>
+                Outstanding total ({formatNumber(summary.pendingBills + summary.overdueBills)} bills)
+              </span>
+              <strong>{formatCurrency(summary.outstandingBillAmount)}</strong>
             </div>
           </div>
         </article>

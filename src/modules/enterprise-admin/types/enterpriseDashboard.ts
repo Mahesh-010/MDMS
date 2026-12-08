@@ -1,5 +1,4 @@
 import type {
-  Alert,
   Bill,
   ConsumptionPointRecord,
   Meter,
@@ -12,8 +11,15 @@ export interface EnterpriseDashboardData {
   users: User[];
   meters: Meter[];
   bills: Bill[];
-  alerts: Alert[];
+  openAlerts: number;
+  criticalAlerts: number;
+  criticalAlertsByZone: Record<string, number>;
+  meterCountsByZone: Record<string, number>;
+  totalMeters: number;
+  inactiveMeters: number;
+  maintenanceMeters: number;
   consumption: ConsumptionPointRecord[];
+  latestEnterpriseConsumption: number;
 }
 
 export interface EnterpriseDashboardSummary {
@@ -28,6 +34,9 @@ export interface EnterpriseDashboardSummary {
   totalConsumption: number;
   pendingBills: number;
   overdueBills: number;
+  pendingBillAmount: number;
+  overdueBillAmount: number;
+  outstandingBillAmount: number;
   openAlerts: number;
   criticalAlerts: number;
 }

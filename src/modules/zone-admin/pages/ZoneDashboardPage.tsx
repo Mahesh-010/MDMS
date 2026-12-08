@@ -18,6 +18,14 @@ function formatNumber(value: number): string {
   }).format(value);
 }
 
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
 function formatDate(value: string): string {
   return new Date(value).toLocaleDateString("en-IN", {
     day: "2-digit",
@@ -88,39 +96,6 @@ export default function ZoneDashboardPage() {
     );
   }
 
-  const activeMeters = data.meters.filter(
-    (meter) => meter.status === "active",
-  ).length;
-
-  const inactiveMeters = data.meters.filter(
-    (meter) => meter.status === "inactive",
-  ).length;
-
-  const maintenanceMeters = data.meters.filter(
-    (meter) => meter.status === "underMaintenance",
-  ).length;
-  const activeCustomers = data.customers.filter(
-    (customer) => customer.status === "active",
-  ).length;
-
-  const openAlerts = data.alerts.filter((alert) => alert.status === "open");
-
-  const criticalAlerts = openAlerts.filter(
-    (alert) => alert.severity === "critical",
-  ).length;
-
-  const pendingBills = data.bills.filter(
-    (bill) => bill.status === "pending",
-  ).length;
-
-  const overdueBills = data.bills.filter(
-    (bill) => bill.status === "overdue",
-  ).length;
-
-  const recentAlerts = [...data.alerts]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 5);
-
   return (
     <div className="zone-admin-page">
       <PageHeader
@@ -147,14 +122,14 @@ export default function ZoneDashboardPage() {
       <section className="zone-stats-grid">
         <StatCard
           label="Customers"
-          value={data.customers.length}
-          hint={`${activeCustomers} active · ${data.customers.length - activeCustomers} inactive`}
+          value={data.customerCount}
+          hint={`${data.activeCustomerCount} active · ${data.customerCount - data.activeCustomerCount} inactive`}
         />
 
         <StatCard
-          label="Total meters"
-          value={data.meters.length}
-          hint={`${activeMeters} active meters`}
+          label="Active meters"
+          value={data.activeMeters}
+          hint={`${data.totalMeters} total meters in this zone`}
         />
 
         <StatCard
@@ -165,20 +140,20 @@ export default function ZoneDashboardPage() {
 
         <StatCard
           label="Open alerts"
-          value={openAlerts.length}
-          hint={`${criticalAlerts} critical alerts`}
+          value={data.openAlertCount}
+          hint={`${data.criticalAlertCount} open critical alerts`}
         />
 
         <StatCard
           label="Meters under maintenance"
-          value={maintenanceMeters}
+          value={data.maintenanceMeters}
           hint="Requires attention"
         />
 
         <StatCard
-          label="Outstanding bills"
-          value={pendingBills + overdueBills}
-          hint={`${pendingBills} pending · ${overdueBills} overdue`}
+          label="Pending bills total"
+          value={formatCurrency(data.pendingBillTotal)}
+          hint={`${data.pendingBillCount} pending bill${data.pendingBillCount === 1 ? "" : "s"}`}
         />
       </section>
 
@@ -195,19 +170,19 @@ export default function ZoneDashboardPage() {
             <div>
               <span className="zone-dot zone-dot--active" />
               Active meters
-              <strong>{activeMeters}</strong>
+              <strong>{data.activeMeters}</strong>
             </div>
 
             <div>
               <span className="zone-dot zone-dot--inactive" />
               Inactive meters
-              <strong>{inactiveMeters}</strong>
+              <strong>{data.inactiveMeters}</strong>
             </div>
 
             <div>
               <span className="zone-dot zone-dot--maintenance" />
               Under maintenance
-              <strong>{maintenanceMeters}</strong>
+              <strong>{data.maintenanceMeters}</strong>
             </div>
           </div>
 
@@ -220,7 +195,7 @@ export default function ZoneDashboardPage() {
           <div className="zone-panel-heading">
             <div>
               <h2>Recent alerts</h2>
-              <p>Latest alerts raised in this zone</p>
+              <p>Latest open alerts raised in this zone</p>
             </div>
 
             <Link className="zone-inline-link" to="/zone/alerts">
@@ -228,11 +203,11 @@ export default function ZoneDashboardPage() {
             </Link>
           </div>
 
-          {recentAlerts.length === 0 ? (
+          {data.recentAlerts.length === 0 ? (
             <p className="zone-empty">No alerts found for this zone.</p>
           ) : (
             <div className="zone-alert-list">
-              {recentAlerts.map((alert) => (
+              {data.recentAlerts.map((alert) => (
                 <div className="zone-alert-row" key={alert.id}>
                   <span
                     className={`zone-severity zone-severity--${alert.severity}`}

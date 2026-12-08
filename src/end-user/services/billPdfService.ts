@@ -1,4 +1,10 @@
 import { jsPDF } from 'jspdf'
+import { tariff } from '../../shared/config/tariff'
+import {
+  calculateBill,
+  calculateDailyEnergyCosts,
+  getRoundedEnergySlabCharges,
+} from '../../shared/utils/billing'
 import type { BillDetailsData } from './billsService'
 
 function formatDate(value: string): string {
@@ -21,6 +27,23 @@ function formatAmount(amount: number, currency: string): string {
 
 export function downloadBillPdf(details: BillDetailsData): void {
   const { bill, customer, meter, zone } = details
+  const calculation = calculateBill(bill.unitsConsumedKwh, tariff, {
+    overdue: bill.status === 'overdue',
+  })
+  const energySlabs = getRoundedEnergySlabCharges(calculation)
+  const energyCharge = energySlabs.reduce((total, slab) => total + slab.charge, 0)
+  const fixedCharge = Math.round((calculation.fixedCharge + Number.EPSILON) * 100) / 100
+  const lateFee = Math.round((calculation.lateFee + Number.EPSILON) * 100) / 100
+  const tax = Number((calculation.total - energyCharge - fixedCharge - lateFee).toFixed(2))
+  const dailyCosts = calculateDailyEnergyCosts(
+    details.billDays.map((day) => ({
+      id: day.id,
+      date: day.date,
+      unitsConsumedKwh: day.unitsConsumedKwh,
+    })),
+    bill.unitsConsumedKwh,
+    tariff,
+  )
   const pdf = new jsPDF()
   const left = 18
   const right = 192
@@ -89,8 +112,35 @@ export function downloadBillPdf(details: BillDetailsData): void {
   addSection('Billing Period and Charges', [
     `Period: ${formatDate(bill.periodStart)} to ${formatDate(bill.periodEnd)}`,
     `Consumption: ${bill.unitsConsumedKwh.toLocaleString('en-IN')} kWh`,
-    `Total amount: ${formatAmount(bill.amount, bill.currency)}`,
   ])
+  addSection(
+    'Charge Breakdown',
+    [
+      ...energySlabs.map((slab) => {
+        const label =
+          slab.toUnits === null
+            ? `Above ${slab.fromUnits} units`
+            : slab.fromUnits === 0
+              ? `First ${slab.toUnits} units`
+              : `${slab.fromUnits + 1}-${slab.toUnits} units`
+        return `Energy (${label}: ${slab.units.toFixed(2)} kWh x ${formatAmount(slab.rate, bill.currency)}/kWh): ${formatAmount(slab.charge, bill.currency)}`
+      }),
+      `Fixed charge: ${formatAmount(fixedCharge, bill.currency)}`,
+      `Tax (${tariff.taxRate * 100}% of energy and fixed charges): ${formatAmount(tax, bill.currency)}`,
+      ...(lateFee > 0 ? [`Late fee: ${formatAmount(lateFee, bill.currency)}`] : []),
+      `Total: ${formatAmount(calculation.total, bill.currency)}`,
+    ],
+  )
+
+  if (dailyCosts.length > 0) {
+    addSection(
+      'Daily Energy Cost Breakdown',
+      dailyCosts.map(
+        (day) =>
+          `${formatDate(day.date)}: ${day.unitsConsumedKwh.toFixed(2)} kWh — ${formatAmount(day.energyCost, bill.currency)}`,
+      ),
+    )
+  }
 
   pdf.save(`bill-${bill.id}.pdf`)
 }
