@@ -37,6 +37,20 @@ export interface MockProcessorResult {
   processedAt: string
 }
 
+export interface DemoBankOption {
+  id: string
+  label: string
+}
+
+export const DEMO_NET_BANKING_BANKS: readonly DemoBankOption[] = [
+  { id: 'sbi', label: 'State Bank of India' },
+  { id: 'hdfc', label: 'HDFC Bank' },
+  { id: 'icici', label: 'ICICI Bank' },
+  { id: 'demo-decline', label: 'Demo bank (declines)' },
+]
+
+const VALID_BANK_IDS = new Set(DEMO_NET_BANKING_BANKS.map((bank) => bank.id))
+
 const activeBillPayments = new Set<string>()
 
 function roundAmount(amount: number): number {
@@ -74,6 +88,10 @@ export function validateDemoCardNumber(value: string): boolean {
   return /^9999\d{12}$/.test(value.replace(/\s/g, ''))
 }
 
+export function validateNetBankingBank(value: string): boolean {
+  return VALID_BANK_IDS.has(value)
+}
+
 export function isMockPaymentDeclined(request: PaymentRequest): boolean {
   return (
     (request.method === 'upi' && request.paymentReference === 'decline@demo') ||
@@ -83,13 +101,29 @@ export function isMockPaymentDeclined(request: PaymentRequest): boolean {
   )
 }
 
+async function hasExistingSucceededPayment(
+  billId: string,
+  userId: string,
+): Promise<boolean> {
+  const existing = await API.get<JsonServerPage<Payment>>('/payments', {
+    params: {
+      billId,
+      userId,
+      status: 'succeeded',
+      _page: 1,
+      _per_page: 1,
+    },
+  })
+  return existing.data.items > 0
+}
+
 export async function getPaymentBillSummary(
   billId: string,
 ): Promise<PaymentBillSummary> {
   const customer = await getDemoUser('customer')
   const bill = await getOwnedBill(billId, customer.id)
 
-  if (bill.status === 'paid') {
+  if (bill.status === 'paid' || (await hasExistingSucceededPayment(bill.id, customer.id))) {
     throw new Error('This bill is already paid.')
   }
 
@@ -103,7 +137,7 @@ export async function processMockPayment(
     (request.method === 'upi' && !validateUpiId(request.paymentReference)) ||
     (request.method === 'card' && !/^\d{4}$/.test(request.paymentReference)) ||
     (request.method === 'netBanking' &&
-      !['sbi', 'hdfc', 'icici', 'demo-decline'].includes(request.paymentReference))
+      !validateNetBankingBank(request.paymentReference))
   ) {
     throw new Error('Payment details are invalid. Review the selected method.')
   }
@@ -119,16 +153,7 @@ export async function processMockPayment(
       throw new Error('This bill has already been paid.')
     }
 
-    const existing = await API.get<JsonServerPage<Payment>>('/payments', {
-      params: {
-        billId: bill.id,
-        userId: customer.id,
-        status: 'succeeded',
-        _page: 1,
-        _per_page: 1,
-      },
-    })
-    if (existing.data.items > 0) {
+    if (await hasExistingSucceededPayment(bill.id, customer.id)) {
       throw new Error('A successful payment already exists for this bill.')
     }
 
@@ -146,6 +171,7 @@ export async function processMockPayment(
     const notification: Notification = {
       id: `notification-${crypto.randomUUID()}`,
       userId: customer.id,
+      billId: bill.id,
       title: 'Bill payment successful',
       message: `Payment of ${bill.currency} ${payment.amount.toFixed(2)} for bill ${bill.id} was successful.`,
       createdAt: processorResult.processedAt,
@@ -201,6 +227,10 @@ export async function processMockPayment(
       })
     }
 
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('mdms:notifications-changed'))
+    }
+
     return payment
   } finally {
     activeBillPayments.delete(request.billId)
@@ -210,7 +240,7 @@ export async function processMockPayment(
 async function runMockProcessor(
   request: PaymentRequest,
 ): Promise<MockProcessorResult> {
-  await new Promise<void>((resolve) => window.setTimeout(resolve, 700))
+  await new Promise<void>((resolve) => setTimeout(resolve, 700))
 
   if (isMockPaymentDeclined(request)) {
     throw new Error(

@@ -5,9 +5,11 @@ import { PageHeader } from '../../shared/components/PageHeader'
 import { tariff } from '../../shared/config/tariff'
 import type { PaymentMethod } from '../../shared/types'
 import {
+  DEMO_NET_BANKING_BANKS,
   getPaymentBillSummary,
   processMockPayment,
   validateDemoCardNumber,
+  validateNetBankingBank,
   validateUpiId,
   type PaymentBillSummary,
 } from '../services/paymentService'
@@ -49,6 +51,7 @@ export default function PaymentPage() {
   const [errors, setErrors] = useState<PaymentFormErrors>({})
   const [paymentError, setPaymentError] = useState<string | null>(null)
   const [processing, setProcessing] = useState(false)
+  const [hasSucceeded, setHasSucceeded] = useState(false)
   const requestInFlight = useRef(false)
 
   const loadSummary = useCallback(async () => {
@@ -76,7 +79,7 @@ export default function PaymentPage() {
     if (method === 'card' && !validateDemoCardNumber(cardNumber)) {
       next.cardNumber = 'Enter a 16-digit demo card number beginning with 9999.'
     }
-    if (method === 'netBanking' && !bank) {
+    if (method === 'netBanking' && !validateNetBankingBank(bank)) {
       next.bank = 'Select a bank to continue.'
     }
     return next
@@ -84,7 +87,7 @@ export default function PaymentPage() {
 
   async function submitPayment(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault()
-    if (requestInFlight.current || !summary) return
+    if (requestInFlight.current || hasSucceeded || !summary) return
 
     const nextErrors = validate()
     setErrors(nextErrors)
@@ -106,12 +109,14 @@ export default function PaymentPage() {
         method,
         paymentReference,
       })
-      if (method === 'card') setCardNumber('')
+      setHasSucceeded(true)
+      setCardNumber('')
       setUpiId('')
       setBank('')
-      navigate(`/user/payment-result/${encodeURIComponent(result.id)}`)
+      navigate(`/user/payment-result/${encodeURIComponent(result.id)}`, {
+        replace: true,
+      })
     } catch (error: unknown) {
-      if (method === 'card') setCardNumber('')
       setPaymentError(
         error instanceof Error ? error.message : 'Payment could not be completed.',
       )
@@ -175,12 +180,15 @@ export default function PaymentPage() {
               <dt>Bill amount</dt>
               <dd>{formatCurrency(bill.amount, bill.currency)}</dd>
             </div>
-            {bill.status === 'overdue' && (
-              <div>
-                <dt>Late fee</dt>
-                <dd>{formatCurrency(tariff.lateFee, bill.currency)}</dd>
-              </div>
-            )}
+            <div>
+              <dt>Late fee</dt>
+              <dd>
+                {formatCurrency(
+                  bill.status === 'overdue' ? tariff.lateFee : 0,
+                  bill.currency,
+                )}
+              </dd>
+            </div>
             <div className="payment-summary-total">
               <dt>Amount to pay</dt>
               <dd>{formatCurrency(amountDue, bill.currency)}</dd>
@@ -208,9 +216,10 @@ export default function PaymentPage() {
                   name="payment-method"
                   value={value}
                   checked={method === value}
-                  disabled={processing}
+                  disabled={processing || hasSucceeded}
                   onChange={() => {
                     setMethod(value)
+                    if (value !== 'card') setCardNumber('')
                     setErrors({})
                     setPaymentError(null)
                   }}
@@ -226,7 +235,7 @@ export default function PaymentPage() {
                 <span>UPI ID</span>
                 <input
                   autoComplete="off"
-                  disabled={processing}
+                  disabled={processing || hasSucceeded}
                   value={upiId}
                   onChange={(event) => setUpiId(event.target.value)}
                   aria-invalid={Boolean(errors.upiId)}
@@ -243,7 +252,7 @@ export default function PaymentPage() {
                 <span>Demo card number</span>
                 <input
                   autoComplete="off"
-                  disabled={processing}
+                  disabled={processing || hasSucceeded}
                   inputMode="numeric"
                   maxLength={19}
                   value={cardNumber.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ')}
@@ -261,17 +270,18 @@ export default function PaymentPage() {
               <label className="payment-field">
                 <span>Bank</span>
                 <select
-                  disabled={processing}
+                  disabled={processing || hasSucceeded}
                   value={bank}
                   onChange={(event) => setBank(event.target.value)}
                   aria-invalid={Boolean(errors.bank)}
                   aria-describedby={errors.bank ? 'payment-bank-error' : undefined}
                 >
                   <option value="">Select a bank</option>
-                  <option value="sbi">State Bank of India</option>
-                  <option value="hdfc">HDFC Bank</option>
-                  <option value="icici">ICICI Bank</option>
-                  <option value="demo-decline">Demo bank (declines)</option>
+                  {DEMO_NET_BANKING_BANKS.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
                 {errors.bank && <small className="payment-field-error" id="payment-bank-error">{errors.bank}</small>}
               </label>
@@ -284,7 +294,7 @@ export default function PaymentPage() {
                 <button
                   className="ui-button ui-button--secondary"
                   type="button"
-                  disabled={processing}
+                  disabled={processing || hasSucceeded}
                   onClick={() => void submitPayment()}
                 >
                   Retry payment
@@ -299,7 +309,7 @@ export default function PaymentPage() {
             <button
               className="ui-button ui-button--primary payment-submit"
               type="submit"
-              disabled={processing}
+              disabled={processing || hasSucceeded}
             >
               {processing ? 'Processing...' : `Pay ${formatCurrency(amountDue, bill.currency)}`}
             </button>

@@ -5,7 +5,7 @@ import type {
   Meter,
   Zone,
 } from '../../shared/types'
-import { calculateConsumptionSeries } from '../../shared/services/consumptionAnalytics'
+import { fetchWindowedCustomerConsumption } from '../../shared/services/consumptionAnalytics'
 import {
   getDemoUser,
   type UserProfile,
@@ -51,44 +51,9 @@ export async function getCustomerMeterData(): Promise<MeterDataResponse> {
   }
 }
 
-export async function getCustomerConsumption(
+export function getCustomerConsumption(
   userId: string,
   period: ConsumptionPeriod,
 ): Promise<CustomerConsumptionPoint[]> {
-  const firstPage = await API.get<JsonServerPage<CustomerConsumptionPoint>>(
-    '/consumption',
-    {
-      params: {
-        scopeType: 'customer',
-        userId,
-        period: 'day',
-        _sort: 'periodStart',
-        _page: 1,
-        _per_page: 1000,
-      },
-    },
-  )
-
-  const remainingPages = await Promise.all(
-    Array.from(
-      { length: Math.max(0, firstPage.data.pages - 1) },
-      (_, index) =>
-        API.get<JsonServerPage<CustomerConsumptionPoint>>('/consumption', {
-          params: {
-            scopeType: 'customer',
-            userId,
-            period: 'day',
-            _sort: 'periodStart',
-            _page: index + 2,
-            _per_page: 1000,
-          },
-        }),
-    ),
-  )
-  const dailyReadings = [
-    ...firstPage.data.data,
-    ...remainingPages.flatMap((page) => page.data.data),
-  ]
-
-  return calculateConsumptionSeries(dailyReadings, userId, period)
+  return fetchWindowedCustomerConsumption(userId, period)
 }

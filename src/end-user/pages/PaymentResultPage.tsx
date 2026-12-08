@@ -136,7 +136,7 @@ export default function PaymentResultPage() {
               }
             }}
           >
-            Download receipt
+            Download receipt (PDF)
           </button>
           <Link className="ui-button ui-button--secondary" to="/user/bills">
             Back to bills

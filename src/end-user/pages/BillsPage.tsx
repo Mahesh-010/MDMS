@@ -331,6 +331,7 @@ export default function BillsPage() {
                       <th>Date</th>
                       <th>Method</th>
                       <th>Amount</th>
+                      <th>Receipt</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -353,6 +354,14 @@ export default function BillsPage() {
                         </td>
                         <td className="bills-amount">
                           {formatCurrency(payment.amount)}
+                        </td>
+                        <td>
+                          <Link
+                            className="bills-id-link"
+                            to={`/user/payment-result/${encodeURIComponent(payment.id)}`}
+                          >
+                            View receipt
+                          </Link>
                         </td>
                       </tr>
                     ))}
@@ -450,6 +459,7 @@ export default function BillsPage() {
                     <th>Consumption</th>
                     <th>Amount</th>
                     <th>Status</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -482,6 +492,23 @@ export default function BillsPage() {
                       </td>
                       <td>
                         <StatusBadge status={getStatusLabel(bill.status)} />
+                      </td>
+                      <td>
+                        {bill.status === "paid" ? (
+                          <Link
+                            className="bills-id-link"
+                            to={`/user/bills/${encodeURIComponent(bill.id)}`}
+                          >
+                            View details
+                          </Link>
+                        ) : (
+                          <Link
+                            className="bills-action-pay"
+                            to={`/user/bills/${encodeURIComponent(bill.id)}/pay`}
+                          >
+                            Pay now
+                          </Link>
+                        )}
                       </td>
                     </tr>
                   ))}

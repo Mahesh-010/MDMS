@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/context/useAuth'
 import { roleLabels, type AppRole, type ThemeMode } from './menuConfig'
+import { usePolling } from '../hooks/usePolling'
 import { getDemoUser } from '../services/userProfileService'
 import type { Notification, UserRole } from '../types'
 import {
   getDemoUserUnreadNotificationCount,
-  getNotificationsForUser,
+  getLatestNotificationsForDemoUser,
+  markAllNotificationsReadForDemoUser,
   markNotificationRead,
 } from '../services/notificationService'
 
@@ -35,6 +37,7 @@ export function Header({
   const [notificationsError, setNotificationsError] = useState('')
   const [notificationUserId, setNotificationUserId] = useState<string | null>(null)
   const [markingNotificationId, setMarkingNotificationId] = useState<string | null>(null)
+  const [markingAll, setMarkingAll] = useState(false)
   const notificationMenuRef = useRef<HTMLDivElement>(null)
   const userRole: UserRole =
     role === 'end-user'
@@ -120,10 +123,12 @@ export function Header({
     setNotificationsLoading(true)
     setNotificationsError('')
     try {
-      const user = await getDemoUser(userRole)
-      const result = await getNotificationsForUser(user.id)
+      const [user, latest] = await Promise.all([
+        getDemoUser(userRole),
+        getLatestNotificationsForDemoUser(userRole, 8),
+      ])
       setNotificationUserId(user.id)
-      setNotifications(result.notifications)
+      setNotifications(latest)
     } catch (error: unknown) {
       setNotificationsError(
         error instanceof Error ? error.message : 'Unable to load notifications.',
@@ -132,6 +137,17 @@ export function Header({
       setNotificationsLoading(false)
     }
   }
+
+  const pollNotifications = useCallback(async () => {
+    const count = await getDemoUserUnreadNotificationCount(userRole)
+    setUnreadCount(count)
+    if (notificationsOpen) {
+      const latest = await getLatestNotificationsForDemoUser(userRole, 8)
+      setNotifications(latest)
+    }
+  }, [notificationsOpen, userRole])
+
+  usePolling(pollNotifications, 10_000)
 
   const toggleNotifications = () => {
     if (notificationsOpen) {
@@ -158,6 +174,26 @@ export function Header({
       )
     } finally {
       setMarkingNotificationId(null)
+    }
+  }
+
+  const handleMarkAllRead = async () => {
+    if (markingAll || !unreadCount) return
+    setMarkingAll(true)
+    setNotificationsError('')
+    try {
+      await markAllNotificationsReadForDemoUser(userRole)
+      const now = new Date().toISOString()
+      setNotifications((current) =>
+        current.map((item) => (item.readAt ? item : { ...item, readAt: now })),
+      )
+      setUnreadCount(0)
+    } catch (error: unknown) {
+      setNotificationsError(
+        error instanceof Error ? error.message : 'Unable to mark all as read.',
+      )
+    } finally {
+      setMarkingAll(false)
     }
   }
 
@@ -237,13 +273,22 @@ export function Header({
                       : `${unreadCount} unread`}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setNotificationsOpen(false)}
-                  aria-label="Close notifications"
-                >
-                  Close
-                </button>
+                <div>
+                  <button
+                    type="button"
+                    disabled={markingAll || !unreadCount}
+                    onClick={() => void handleMarkAllRead()}
+                  >
+                    {markingAll ? 'Saving...' : 'Mark all read'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNotificationsOpen(false)}
+                    aria-label="Close notifications"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
               {notificationsLoading ? (
                 <p className="header-notifications-empty" role="status">

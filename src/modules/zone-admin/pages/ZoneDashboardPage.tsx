@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
+import { usePolling } from "../../../shared/hooks/usePolling";
 
 import {
   getZoneDashboard,
@@ -34,6 +35,14 @@ function formatDate(value: string): string {
   });
 }
 
+function formatTime(value: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(new Date(value));
+}
+
 function getErrorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
@@ -44,6 +53,7 @@ export default function ZoneDashboardPage() {
   const [data, setData] = useState<ZoneDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -54,6 +64,7 @@ export default function ZoneDashboardPage() {
 
         if (active) {
           setData(result);
+          setLastSyncedAt(new Date().toISOString());
         }
       } catch (err) {
         if (active) {
@@ -72,6 +83,16 @@ export default function ZoneDashboardPage() {
       active = false;
     };
   }, []);
+
+  const pollZoneDashboard = useCallback(async () => {
+    const result = await getZoneDashboard();
+    setData(result);
+    setLastSyncedAt(new Date().toISOString());
+  }, []);
+
+  usePolling(pollZoneDashboard, 10_000, {
+    enabled: Boolean(data) && !loading,
+  });
 
   if (loading) {
     return (
@@ -116,7 +137,11 @@ export default function ZoneDashboardPage() {
           </p>
         </div>
 
-        <span className="zone-demo-note">Demo zone view</span>
+        <span className="zone-demo-note">
+          {lastSyncedAt
+            ? `Last synced ${formatTime(lastSyncedAt)}`
+            : "Demo zone view"}
+        </span>
       </section>
 
       <section className="zone-stats-grid">

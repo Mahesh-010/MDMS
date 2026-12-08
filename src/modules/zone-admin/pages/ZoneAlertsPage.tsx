@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../auth/context/useAuth";
 import type {
   Alert,
@@ -9,6 +10,7 @@ import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
 import { createAuditLog } from "../../enterprise-admin/services/enterpriseOperationsService";
+import { Modal } from "../components/Modal";
 import {
   getZoneAlerts,
   updateZoneAlertStatus,
@@ -18,6 +20,11 @@ import "./ZoneAdminPages.css";
 
 type AlertFilter<T> = "all" | T;
 
+interface PendingAction {
+  alert: Alert;
+  nextStatus: Extract<AlertStatus, "acknowledged" | "resolved">;
+}
+
 const EMPTY_STATS: ZoneAlertStats = {
   total: 0,
   open: 0,
@@ -25,7 +32,15 @@ const EMPTY_STATS: ZoneAlertStats = {
   resolved: 0,
 };
 
+function formatDateTime(value: string): string {
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? "Invalid date"
+    : parsed.toLocaleString("en-IN");
+}
+
 export default function ZoneAlertsPage() {
+  const navigate = useNavigate();
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [severity, setSeverity] = useState<AlertFilter<AlertSeverity>>("all");
   const [status, setStatus] = useState<AlertFilter<AlertStatus>>("all");
@@ -34,7 +49,10 @@ export default function ZoneAlertsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [note, setNote] = useState("");
+  const [noteError, setNoteError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const { user: actor } = useAuth();
 
@@ -64,14 +82,46 @@ export default function ZoneAlertsPage() {
     };
   }, [severity, status, reloadToken]);
 
-  async function changeStatus(alert: Alert, nextStatus: AlertStatus) {
-    setUpdatingId(alert.id);
-    setLoading(true);
+  function openActionModal(
+    alert: Alert,
+    nextStatus: Extract<AlertStatus, "acknowledged" | "resolved">,
+  ) {
+    setPendingAction({ alert, nextStatus });
+    setNote("");
+    setNoteError("");
+    setError("");
+    setNotice("");
+  }
+
+  function closeActionModal() {
+    if (saving) return;
+    setPendingAction(null);
+    setNote("");
+    setNoteError("");
+  }
+
+  async function handleConfirmAction(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pendingAction || saving) return;
+
+    const trimmedNote = note.trim();
+    if (trimmedNote.length < 3) {
+      setNoteError("Enter a note (at least 3 characters).");
+      return;
+    }
+
+    const { alert, nextStatus } = pendingAction;
+    setSaving(true);
+    setNoteError("");
     setError("");
     setNotice("");
 
     try {
-      const updated = await updateZoneAlertStatus(alert.id, nextStatus);
+      const updated = await updateZoneAlertStatus(alert.id, {
+        status: nextStatus,
+        note: trimmedNote,
+      });
+
       if (actor) {
         try {
           await createAuditLog({
@@ -83,14 +133,20 @@ export default function ZoneAlertsPage() {
                 : "RESOLVE_ALERT",
             entityType: "Alert",
             entityId: updated.id,
-            details: `Changed alert "${updated.title}" status from ${alert.status} to ${updated.status}.`,
+            details: `Changed alert "${updated.title}" status from ${alert.status} to ${updated.status}. Note: ${trimmedNote}`,
           });
           setNotice("Alert updated and recorded in the audit log.");
         } catch (auditError) {
           console.error("Failed to record zone alert update:", auditError);
           setNotice("Alert updated, but its audit entry could not be saved.");
         }
+      } else {
+        setNotice("Alert updated.");
       }
+
+      setPendingAction(null);
+      setNote("");
+      setLoading(true);
       setReloadToken((current) => current + 1);
     } catch (err) {
       setError(
@@ -99,11 +155,11 @@ export default function ZoneAlertsPage() {
           : "Unable to update this alert. Please try again.",
       );
     } finally {
-      setUpdatingId(null);
+      setSaving(false);
     }
   }
 
-  if (loading) return <Loader size="large" />;
+  if (loading && alerts.length === 0) return <Loader size="large" />;
 
   return (
     <div className="zone-admin-page">
@@ -115,7 +171,7 @@ export default function ZoneAlertsPage() {
       {error && <div className="zone-error-message" role="alert">{error}</div>}
       {notice && <div className="zone-success-message" role="status">{notice}</div>}
 
-      <div className="zone-stats-grid">
+      <div className="zone-stats-grid zone-stats-grid--compact">
         <StatCard label="Total Alerts" value={stats.total} />
         <StatCard label="Open" value={stats.open} />
         <StatCard label="Acknowledged" value={stats.acknowledged} />
@@ -126,7 +182,7 @@ export default function ZoneAlertsPage() {
         <div className="zone-panel-header">
           <div>
             <h2>Zone Alerts</h2>
-            <p>Review alert details and update their progress.</p>
+            <p>Click a row to inspect the meter, or acknowledge/resolve an alert.</p>
           </div>
         </div>
 
@@ -164,65 +220,168 @@ export default function ZoneAlertsPage() {
           <span className="zone-result-count">{totalItems} alerts</span>
         </div>
 
-        <div className="zone-alert-list" aria-busy={loading}>
-          {alerts.map((alert) => (
-            <article className="zone-alert-item" key={alert.id}>
-              <div className="zone-alert-main">
-                <div className="zone-alert-heading">
-                  <h3>{alert.title}</h3>
-                  <span className={`zone-severity-badge ${alert.severity}`}>
-                    {alert.severity}
-                  </span>
-                </div>
-
-                <p>{alert.message}</p>
-
-                <div className="zone-alert-meta">
-                  <span>Alert ID: {alert.id}</span>
-                  <span>Meter: {alert.meterId ?? "Not specified"}</span>
-                  <span>
-                    {new Date(alert.createdAt).toLocaleString("en-IN")}
-                  </span>
-                </div>
-              </div>
-
-              <div className="zone-alert-actions">
-                <span className={`zone-status-badge ${alert.status}`}>
-                  {alert.status}
-                </span>
-                {alert.status === "open" && (
-                  <button
-                    className="ui-button ui-button--secondary"
-                    type="button"
-                    disabled={updatingId === alert.id}
-                    onClick={() =>
-                      void changeStatus(alert, "acknowledged")
-                    }
+        <div className="zone-table-wrap" aria-busy={loading}>
+          <table className="zone-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Meter</th>
+                <th>Rule</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {alerts.map((alert) => {
+                const meterId = alert.meterId;
+                return (
+                  <tr
+                    key={alert.id}
+                    className={meterId ? "zone-table-row--clickable" : undefined}
+                    onClick={() => {
+                      if (meterId) {
+                        navigate(`/zone/meters/${encodeURIComponent(meterId)}`);
+                      }
+                    }}
                   >
-                    {updatingId === alert.id ? "Updating..." : "Acknowledge"}
-                  </button>
-                )}
-                {alert.status !== "resolved" && (
-                  <button
-                    className="ui-button ui-button--primary"
-                    type="button"
-                    disabled={updatingId === alert.id}
-                    onClick={() => void changeStatus(alert, "resolved")}
-                  >
-                    {updatingId === alert.id ? "Updating..." : "Resolve"}
-                  </button>
-                )}
-              </div>
-            </article>
-          ))}
+                    <td>{formatDateTime(alert.createdAt)}</td>
+                    <td>{meterId ?? "Not specified"}</td>
+                    <td>
+                      <strong>{alert.title}</strong>
+                      <small>{alert.message}</small>
+                      {alert.note && (
+                        <small>
+                          Note: {alert.note}
+                          {alert.updatedBy ? ` (${alert.updatedBy})` : ""}
+                        </small>
+                      )}
+                    </td>
+                    <td>
+                      <span className={`zone-severity-badge ${alert.severity}`}>
+                        {alert.severity}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`zone-status-badge ${alert.status}`}>
+                        {alert.status}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="zone-row-actions">
+                        {alert.status === "open" && (
+                          <button
+                            className="ui-button ui-button--secondary"
+                            type="button"
+                            disabled={saving}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              openActionModal(alert, "acknowledged");
+                            }}
+                          >
+                            Acknowledge
+                          </button>
+                        )}
+                        {alert.status !== "resolved" && (
+                          <button
+                            className="ui-button ui-button--primary"
+                            type="button"
+                            disabled={saving}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              openActionModal(alert, "resolved");
+                            }}
+                          >
+                            Resolve
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
 
-          {alerts.length === 0 && (
-            <div className="zone-empty-state">
-              No alerts found for these filters.
-            </div>
-          )}
+              {alerts.length === 0 && (
+                <tr>
+                  <td colSpan={6}>
+                    <div className="zone-empty-state">
+                      No alerts found for these filters.
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </section>
+
+      <Modal
+        open={pendingAction !== null}
+        title={
+          pendingAction?.nextStatus === "acknowledged"
+            ? "Acknowledge alert"
+            : "Resolve alert"
+        }
+        onClose={closeActionModal}
+      >
+        {pendingAction && (
+          <form
+            className="zone-alert-modal-form"
+            onSubmit={(event) => void handleConfirmAction(event)}
+            noValidate
+          >
+            <p className="zone-alert-modal-summary">
+              <strong>{pendingAction.alert.title}</strong>
+              <span>
+                Meter: {pendingAction.alert.meterId ?? "Not specified"} ·{" "}
+                Severity: {pendingAction.alert.severity}
+              </span>
+            </p>
+
+            <label className="zone-alert-note-field">
+              <span>Note</span>
+              <textarea
+                rows={4}
+                disabled={saving}
+                value={note}
+                onChange={(event) => {
+                  setNote(event.target.value);
+                  if (noteError) setNoteError("");
+                }}
+                placeholder="Enter action note for audit log..."
+                aria-invalid={Boolean(noteError)}
+              />
+              {noteError && (
+                <small className="zone-field-error" role="alert">
+                  {noteError}
+                </small>
+              )}
+            </label>
+
+            <div className="zone-meter-form-actions">
+              <button
+                type="button"
+                className="ui-button ui-button--secondary"
+                disabled={saving}
+                onClick={closeActionModal}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="ui-button ui-button--primary"
+                disabled={saving}
+              >
+                {saving
+                  ? "Saving..."
+                  : pendingAction.nextStatus === "acknowledged"
+                    ? "Confirm acknowledge"
+                    : "Confirm resolve"}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -186,22 +186,39 @@ export async function getZoneAlerts(query: ZoneAlertQuery): Promise<{
   };
 }
 
+export interface ZoneAlertUpdateInput {
+  status: AlertStatus;
+  note: string;
+}
+
 export async function updateZoneAlertStatus(
   alertId: string,
-  status: AlertStatus,
+  input: ZoneAlertUpdateInput,
 ): Promise<Alert> {
-  const { zone } = await getDemoZoneContext();
+  const trimmedNote = input.note.trim();
+  if (!trimmedNote) {
+    throw new Error("A note is required to update this alert.");
+  }
 
-  const response = await API.get<Alert>(`/alerts/${alertId}`);
+  const { zone, admin } = await getDemoZoneContext();
+
+  const response = await API.get<Alert>(`/alerts/${encodeURIComponent(alertId)}`);
   const alert = response.data;
 
   if (alert.zoneId !== zone.id) {
     throw new Error("This alert does not belong to your zone.");
   }
 
-  const updated = await API.patch<Alert>(`/alerts/${alertId}`, {
-    status,
-  });
+  const updatedAt = new Date().toISOString();
+  const updated = await API.patch<Alert>(
+    `/alerts/${encodeURIComponent(alertId)}`,
+    {
+      status: input.status,
+      note: trimmedNote,
+      updatedBy: admin.id,
+      updatedAt,
+    },
+  );
 
   return updated.data;
 }

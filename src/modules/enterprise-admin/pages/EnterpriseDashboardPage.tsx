@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import L from "leaflet";
-import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, Popup, TileLayer, Tooltip as LeafletTooltip, useMap } from "react-leaflet";
 import {
   Bar,
   BarChart,
@@ -16,6 +16,11 @@ import {
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
+import { usePolling } from "../../../shared/hooks/usePolling";
+import {
+  aggregateChartPoints,
+  MAX_CHART_POINTS,
+} from "../../../shared/services/consumptionAnalytics";
 import {
   calculateEnterpriseSummary,
   calculateZonePerformance,
@@ -59,7 +64,7 @@ function ZoneMapViewport({ zones }: { zones: ZoneMarkerDetails[] }) {
   return null;
 }
 
-function ZoneMap({ zones }: { zones: ZoneMarkerDetails[] }) {
+const ZoneMap = memo(function ZoneMap({ zones }: { zones: ZoneMarkerDetails[] }) {
   const validZones = zones.filter(
     (zone) => Number.isFinite(zone.latitude) && Number.isFinite(zone.longitude),
   );
@@ -85,12 +90,20 @@ function ZoneMap({ zones }: { zones: ZoneMarkerDetails[] }) {
             radius={8}
             pathOptions={{ color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 0.9 }}
           >
+            <LeafletTooltip direction="top" offset={[0, -6]}>
+              <div className="enterprise-map-info">
+                <strong>{zone.name}</strong>
+                <span>Users: {formatNumber(zone.users)}</span>
+                <span>This month&apos;s consumption: {formatNumber(zone.consumption)} kWh</span>
+                <span>Open critical alerts: {formatNumber(zone.criticalAlerts)}</span>
+              </div>
+            </LeafletTooltip>
             <Popup>
               <div className="enterprise-map-info">
                 <strong>{zone.name}</strong>
                 <span>Users: {formatNumber(zone.users)}</span>
                 <span>This month&apos;s consumption: {formatNumber(zone.consumption)} kWh</span>
-                <span>Critical alerts: {formatNumber(zone.criticalAlerts)}</span>
+                <span>Open critical alerts: {formatNumber(zone.criticalAlerts)}</span>
               </div>
             </Popup>
           </CircleMarker>
@@ -103,7 +116,118 @@ function ZoneMap({ zones }: { zones: ZoneMarkerDetails[] }) {
       )}
     </div>
   );
-}
+});
+
+const ZonePerformanceChart = memo(function ZonePerformanceChart({
+  data,
+}: {
+  data: readonly { label: string; unitsKwh: number }[];
+}) {
+  return (
+    <div className="enterprise-chart">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart
+          data={[...data]}
+          margin={{ top: 10, right: 12, left: 0, bottom: 8 }}
+        >
+          <CartesianGrid
+            stroke="var(--color-border)"
+            strokeDasharray="4 4"
+            vertical={false}
+          />
+          <XAxis
+            dataKey="label"
+            tick={{ fill: "var(--color-text-muted)", fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            tick={{ fill: "var(--color-text-muted)", fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip
+            contentStyle={{
+              background: "var(--color-surface)",
+              borderColor: "var(--color-border)",
+              borderRadius: 8,
+              color: "var(--color-text)",
+            }}
+            formatter={(value) => [
+              `${formatNumber(Number(value))} kWh`,
+              "Consumption",
+            ]}
+          />
+          <Bar
+            dataKey="unitsKwh"
+            name="Consumption"
+            fill="var(--color-primary)"
+            radius={[5, 5, 0, 0]}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+});
+
+const MeterStatusChart = memo(function MeterStatusChart({
+  data,
+  totalMeters,
+}: {
+  data: readonly { name: string; value: number }[];
+  totalMeters: number;
+}) {
+  return (
+    <>
+      <div className="enterprise-pie-chart">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={[...data]}
+              dataKey="value"
+              nameKey="name"
+              cx="50%"
+              cy="50%"
+              innerRadius={58}
+              outerRadius={88}
+              paddingAngle={3}
+            >
+              {data.map((entry) => (
+                <Cell
+                  key={entry.name}
+                  fill={
+                    entry.name === "Active"
+                      ? "#16a34a"
+                      : entry.name === "Inactive"
+                        ? "#d97706"
+                        : "#64748b"
+                  }
+                />
+              ))}
+            </Pie>
+            <Tooltip />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="enterprise-pie-total">
+          <strong>{formatNumber(totalMeters)}</strong>
+          <span>Total meters</span>
+        </div>
+      </div>
+
+      <div className="enterprise-legend">
+        {data.map((item) => (
+          <div key={item.name} className="enterprise-legend-item">
+            <span
+              className={`enterprise-legend-dot enterprise-legend-dot--${item.name.toLowerCase()}`}
+            />
+            <span>{item.name}</span>
+            <strong>{formatNumber(item.value)}</strong>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+});
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-IN").format(value);
@@ -123,6 +247,25 @@ function getErrorMessage(error: unknown): string {
     : "An unexpected error occurred.";
 }
 
+function areZonePerformanceEqual(
+  left: readonly ZonePerformance[],
+  right: readonly ZonePerformance[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (zone, index) =>
+        zone.zoneId === right[index].zoneId &&
+        zone.zoneName === right[index].zoneName &&
+        zone.customers === right[index].customers &&
+        zone.activeCustomers === right[index].activeCustomers &&
+        zone.meters === right[index].meters &&
+        zone.activeMeters === right[index].activeMeters &&
+        zone.consumption === right[index].consumption,
+    )
+  );
+}
+
 export default function EnterpriseDashboardPage() {
   const [data, setData] = useState<EnterpriseDashboardData | null>(null);
   const [summary, setSummary] = useState<EnterpriseDashboardSummary | null>(
@@ -131,6 +274,7 @@ export default function EnterpriseDashboardPage() {
   const [zonePerformance, setZonePerformance] = useState<ZonePerformance[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const today = new Date();
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
@@ -146,6 +290,49 @@ export default function EnterpriseDashboardPage() {
     criticalAlerts: data?.criticalAlertsByZone[zone.id] ?? 0,
   })), [data, currentMonth]);
 
+  const chartZonePerformance = useMemo(
+    () =>
+      aggregateChartPoints(
+        zonePerformance.map((zone) => ({
+          label: zone.zoneName,
+          unitsKwh: zone.consumption,
+        })),
+        MAX_CHART_POINTS,
+      ),
+    [zonePerformance],
+  );
+
+  const meterStatusData = useMemo(
+    () =>
+      summary
+        ? [
+            { name: "Active", value: summary.activeMeters },
+            { name: "Inactive", value: summary.inactiveMeters },
+            { name: "Maintenance", value: summary.maintenanceMeters },
+          ]
+        : [],
+    [summary],
+  );
+
+  const billingData = useMemo(
+    () =>
+      summary
+        ? [
+            {
+              name: "Pending",
+              count: summary.pendingBills,
+              amount: summary.pendingBillAmount,
+            },
+            {
+              name: "Overdue",
+              count: summary.overdueBills,
+              amount: summary.overdueBillAmount,
+            },
+          ]
+        : [],
+    [summary],
+  );
+
   useEffect(() => {
     let active = true;
 
@@ -158,6 +345,7 @@ export default function EnterpriseDashboardPage() {
         setData(result);
         setSummary(calculateEnterpriseSummary(result));
         setZonePerformance(calculateZonePerformance(result));
+        setLastSyncedAt(new Date().toISOString());
       } catch (err) {
         if (active) {
           setError(getErrorMessage(err));
@@ -173,6 +361,25 @@ export default function EnterpriseDashboardPage() {
       active = false;
     };
   }, []);
+
+  const pollEnterpriseDashboard = useCallback(async () => {
+    const result = await getEnterpriseDashboardData();
+    const nextSummary = calculateEnterpriseSummary(result);
+    const nextZonePerformance = calculateZonePerformance(result);
+
+    setData(result);
+    setSummary(nextSummary);
+    setZonePerformance((current) =>
+      areZonePerformanceEqual(current, nextZonePerformance)
+        ? current
+        : nextZonePerformance,
+    );
+    setLastSyncedAt(new Date().toISOString());
+  }, []);
+
+  usePolling(pollEnterpriseDashboard, 10_000, {
+    enabled: Boolean(data) && !loading,
+  });
 
   if (loading) {
     return (
@@ -204,21 +411,6 @@ export default function EnterpriseDashboardPage() {
     );
   }
 
-  const meterStatusData = [
-    { name: "Active", value: summary.activeMeters },
-    { name: "Inactive", value: summary.inactiveMeters },
-    { name: "Maintenance", value: summary.maintenanceMeters },
-  ];
-
-  const billingData = [
-    {
-      name: "Pending",
-      count: summary.pendingBills,
-      amount: summary.pendingBillAmount,
-    },
-    { name: "Overdue", count: summary.overdueBills, amount: summary.overdueBillAmount },
-  ];
-
   return (
     <div className="enterprise-dashboard">
       <PageHeader
@@ -235,12 +427,12 @@ export default function EnterpriseDashboardPage() {
           <p>A consolidated view of your MDMS operations across all zones.</p>
         </div>
         <div className="enterprise-dashboard-date">
-          <span>Last refreshed</span>
+          <span>Last synced</span>
           <strong>
             {new Intl.DateTimeFormat("en-IN", {
               dateStyle: "medium",
-              timeStyle: "short",
-            }).format(new Date())}
+              timeStyle: "medium",
+            }).format(lastSyncedAt ? new Date(lastSyncedAt) : new Date())}
           </strong>
         </div>
       </section>
@@ -287,52 +479,10 @@ export default function EnterpriseDashboardPage() {
             </div>
           </div>
 
-          {zonePerformance.length === 0 ? (
+          {chartZonePerformance.length === 0 ? (
             <div className="enterprise-empty">No zone records available.</div>
           ) : (
-            <div className="enterprise-chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={zonePerformance}
-                  margin={{ top: 10, right: 12, left: 0, bottom: 8 }}
-                >
-                  <CartesianGrid
-                    stroke="var(--color-border)"
-                    strokeDasharray="4 4"
-                    vertical={false}
-                  />
-                  <XAxis
-                    dataKey="zoneName"
-                    tick={{ fill: "var(--color-text-muted)", fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: "var(--color-text-muted)", fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      background: "var(--color-surface)",
-                      borderColor: "var(--color-border)",
-                      borderRadius: 8,
-                      color: "var(--color-text)",
-                    }}
-                    formatter={(value) => [
-                      `${formatNumber(Number(value))} kWh`,
-                      "Consumption",
-                    ]}
-                  />
-                  <Bar
-                    dataKey="consumption"
-                    name="Consumption"
-                    fill="var(--color-primary)"
-                    radius={[5, 5, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <ZonePerformanceChart data={chartZonePerformance} />
           )}
         </article>
 
@@ -347,54 +497,10 @@ export default function EnterpriseDashboardPage() {
           {summary.totalMeters === 0 ? (
             <div className="enterprise-empty">No meter records available.</div>
           ) : (
-            <>
-              <div className="enterprise-pie-chart">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={meterStatusData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={58}
-                      outerRadius={88}
-                      paddingAngle={3}
-                    >
-                      {meterStatusData.map((entry) => (
-                        <Cell
-                          key={entry.name}
-                          fill={
-                            entry.name === "Active"
-                              ? "#16a34a"
-                              : entry.name === "Inactive"
-                                ? "#d97706"
-                                : "#64748b"
-                          }
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="enterprise-pie-total">
-                  <strong>{formatNumber(summary.totalMeters)}</strong>
-                  <span>Total meters</span>
-                </div>
-              </div>
-
-              <div className="enterprise-legend">
-                {meterStatusData.map((item) => (
-                  <div key={item.name} className="enterprise-legend-item">
-                    <span
-                      className={`enterprise-legend-dot enterprise-legend-dot--${item.name.toLowerCase()}`}
-                    />
-                    <span>{item.name}</span>
-                    <strong>{formatNumber(item.value)}</strong>
-                  </div>
-                ))}
-              </div>
-            </>
+            <MeterStatusChart
+              data={meterStatusData}
+              totalMeters={summary.totalMeters}
+            />
           )}
         </article>
       </section>
@@ -443,7 +549,7 @@ export default function EnterpriseDashboardPage() {
               <span className="enterprise-alert-number">
                 {formatNumber(summary.criticalAlerts)}
               </span>
-              <span>Critical alerts</span>
+              <span>Open critical alerts</span>
             </div>
           </div>
         </article>

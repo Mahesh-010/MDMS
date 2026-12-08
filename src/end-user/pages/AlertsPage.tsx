@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { EmptyState } from "../../shared/components/EmptyState";
 import { Loader } from "../../shared/components/Loader";
 import { PageHeader } from "../../shared/components/PageHeader";
@@ -55,6 +56,22 @@ function statusClass(status: AlertStatus) {
 const EMPTY_ALERTS: Alert[] = [];
 const EMPTY_NOTIFICATIONS: Notification[] = [];
 
+function getBillLinkForNotification(notification: Notification): string | null {
+  if (notification.billId) {
+    return `/user/bills/${encodeURIComponent(notification.billId)}`;
+  }
+  const billIdMatch =
+    /\b(bill-[a-z0-9-]+)\b/i.exec(notification.message) ??
+    /\b(bill-[a-z0-9-]+)\b/i.exec(notification.title);
+  if (billIdMatch) {
+    return `/user/bills/${encodeURIComponent(billIdMatch[1])}`;
+  }
+  if (/\b(bill|payment)\b/i.test(`${notification.title} ${notification.message}`)) {
+    return "/user/bills";
+  }
+  return null;
+}
+
 export default function AlertsPage() {
   const { user } = useAuth();
   const [data, setData] = useState<CustomerAlertsData | null>(null);
@@ -63,6 +80,9 @@ export default function AlertsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [notificationFilter, setNotificationFilter] =
     useState<NotificationFilter>("all");
+  const [selectedNotificationId, setSelectedNotificationId] = useState<
+    string | null
+  >(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
@@ -155,6 +175,19 @@ export default function AlertsPage() {
       );
     });
   }, [notifications, search]);
+
+  const selectedNotification = useMemo(() => {
+    if (filteredNotifications.length === 0) return null;
+    return (
+      filteredNotifications.find(
+        (notification) => notification.id === selectedNotificationId,
+      ) ?? filteredNotifications[0]
+    );
+  }, [filteredNotifications, selectedNotificationId]);
+
+  const selectedNotificationBillLink = selectedNotification
+    ? getBillLinkForNotification(selectedNotification)
+    : null;
 
   async function handleNotificationFilterChange(
     filter: NotificationFilter,
@@ -479,71 +512,113 @@ export default function AlertsPage() {
           </div>
         ) : (
           <div
-            className="alerts-list"
+            className="notifications-panel"
             role="tabpanel"
             aria-busy={loadingNotifications}
           >
             {loadingNotifications ? (
               <Loader label="Loading notifications..." />
             ) : filteredNotifications.length > 0 ? (
-              filteredNotifications.map((notification: Notification) => (
-                <article
-                  className={`notification-item ${notification.readAt === null ? "is-unread" : ""}`}
-                  key={notification.id}
-                >
-                  <div className="notification-icon" aria-hidden="true">
-                    {notification.readAt === null ? "●" : "○"}
-                  </div>
+              <div className="notifications-split">
+                <div className="notifications-list" role="listbox" aria-label="Notifications">
+                  {filteredNotifications.map((notification: Notification) => {
+                    const isUnread = notification.readAt === null;
+                    const isSelected = selectedNotification?.id === notification.id;
+                    return (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        key={notification.id}
+                        className={`notification-list-item ${isUnread ? "is-unread" : ""} ${isSelected ? "is-selected" : ""}`}
+                        onClick={() => setSelectedNotificationId(notification.id)}
+                      >
+                        <span
+                          className={`notification-dot ${isUnread ? "is-unread" : ""}`}
+                          aria-hidden="true"
+                        />
+                        <div className="notification-list-copy">
+                          <span className="notification-list-title">
+                            {notification.title}
+                          </span>
+                          <time dateTime={notification.createdAt}>
+                            {formatDate(notification.createdAt)}
+                          </time>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
 
-                  <div className="notification-content">
-                    <div className="notification-heading">
-                      <h3>{notification.title}</h3>
-
-                      {notification.readAt === null && (
-                        <span className="notification-new">New</span>
-                      )}
-                      {notification.readAt === null && (
+                {selectedNotification && (
+                  <article className="notification-detail" aria-live="polite">
+                    <div className="notification-detail-header">
+                      <div>
+                        <h3>{selectedNotification.title}</h3>
+                        <div className="notification-meta">
+                          <span>
+                            Received {formatDate(selectedNotification.createdAt)}
+                          </span>
+                          <span>
+                            {selectedNotification.readAt
+                              ? `Read ${formatDate(selectedNotification.readAt)}`
+                              : "Unread"}
+                          </span>
+                        </div>
+                      </div>
+                      {selectedNotification.readAt === null && (
                         <button
                           type="button"
                           className="notification-mark-read"
-                          disabled={markingNotificationIds.has(notification.id)}
+                          disabled={markingNotificationIds.has(
+                            selectedNotification.id,
+                          )}
                           onClick={() =>
-                            void handleMarkAsRead(notification)
+                            void handleMarkAsRead(selectedNotification)
                           }
                         >
-                          {markingNotificationIds.has(notification.id)
+                          {markingNotificationIds.has(selectedNotification.id)
                             ? "Saving..."
                             : "Mark as Read"}
                         </button>
                       )}
                     </div>
 
-                    <p>{notification.message}</p>
+                    <p className="notification-detail-message">
+                      {selectedNotification.message}
+                    </p>
 
-                    <div className="notification-meta">
-                      <span>Received {formatDate(notification.createdAt)}</span>
-
-                      <span>
-                        {notification.readAt
-                          ? `Read ${formatDate(notification.readAt)}`
-                          : "Not yet read"}
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              ))
+                    {selectedNotificationBillLink && (
+                      <div className="notification-detail-actions">
+                        <Link
+                          className="ui-button ui-button--primary"
+                          to={selectedNotificationBillLink}
+                        >
+                          View bill
+                        </Link>
+                      </div>
+                    )}
+                  </article>
+                )}
+              </div>
             ) : (
               <EmptyState
-                title="No notifications found"
-                description="There are no notifications matching your search."
+                title="No notifications yet"
+                description={
+                  search
+                    ? "There are no notifications matching your search."
+                    : "Account updates will appear here."
+                }
                 action={
-                  <button
-                    type="button"
-                    className="ui-button ui-button--secondary"
-                    onClick={() => setSearch("")}
-                  >
-                    Clear search
-                  </button>
+                  search ? (
+                    <button
+                      type="button"
+                      className="ui-button ui-button--secondary"
+                      onClick={() => setSearch("")}
+                    >
+                      Clear search
+                    </button>
+                  ) : undefined
                 }
               />
             )}

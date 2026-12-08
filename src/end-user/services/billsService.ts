@@ -1,4 +1,5 @@
 import API from '../../services/http'
+import { getDemoUser } from '../../shared/services/userProfileService'
 import type {
   Bill,
   BillDay,
@@ -58,24 +59,6 @@ export interface BillDetailsData {
   billDays: BillDay[]
 }
 
-async function getDemoCustomer(): Promise<User> {
-  const response = await API.get<JsonServerPage<User>>('/users', {
-    params: {
-      role: 'customer',
-      _page: 1,
-      _per_page: 1,
-    },
-  })
-
-  const customer = response.data.data[0]
-
-  if (!customer) {
-    throw new Error('No customer found in the database.')
-  }
-
-  return customer
-}
-
 async function getBillCount(where: BillWhere): Promise<number> {
   const response = await API.get<JsonServerPage<Bill>>('/bills', {
     params: {
@@ -122,7 +105,7 @@ async function getOutstandingAmount(ownerId: string): Promise<number> {
 export async function getCustomerBills(
   query: BillsQuery,
 ): Promise<BillsPageData> {
-  const customer = await getDemoCustomer()
+  const customer = await getDemoUser('customer')
   const where: BillWhere = { ownerId: { eq: customer.id } }
 
   if (query.status !== 'all') {
@@ -169,7 +152,7 @@ export async function getBillDetails(
     throw new Error('Invalid bill ID.')
   }
 
-  const customer = await getDemoCustomer()
+  const customer = await getDemoUser('customer')
   const billResponse = await API.get<JsonServerPage<Bill>>('/bills', {
     params: {
       id: billId,

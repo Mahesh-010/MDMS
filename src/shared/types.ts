@@ -144,11 +144,15 @@ export interface Alert {
   severity: AlertSeverity
   status: AlertStatus
   createdAt: string
+  note?: string
+  updatedBy?: string
+  updatedAt?: string
 }
 
 export interface Notification {
   id: string
   userId: string
+  billId?: string
   title: string
   message: string
   createdAt: string
