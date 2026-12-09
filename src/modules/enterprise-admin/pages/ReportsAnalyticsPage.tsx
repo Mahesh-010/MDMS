@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
+import { TimeRangeToggle } from "../../../shared/components/TimeRangeToggle";
 import type { BillDay, User } from "../../../shared/types";
 import { formatCurrency } from "../../../shared/utils/formatCurrency";
 import {
@@ -261,18 +262,11 @@ export default function ReportsAnalyticsPage() {
                 </p>
               </div>
 
-              <select
-                aria-label="Consumption period"
+              <TimeRangeToggle
                 value={period}
-                onChange={(event) =>
-                  setPeriod(event.target.value as ReportPeriod)
-                }
-              >
-                <option value="day">Day (24 hours)</option>
-                <option value="week">Week (7 days)</option>
-                <option value="month">Month (5 weeks)</option>
-                <option value="year">Year (12 months)</option>
-              </select>
+                onChange={(value) => setPeriod(value)}
+                ariaLabel="Consumption period"
+              />
             </div>
 
             {report.buckets.length === 0 ? (

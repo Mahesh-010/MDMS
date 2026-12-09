@@ -3,37 +3,37 @@ export type AppRole = 'end-user' | 'zone' | 'enterprise'
 export type ThemeMode = 'light' | 'dark'
 
 export interface MenuItem {
-  label: string
+  labelKey: string
   to: string
 }
 
 export const menuConfig: Record<AppRole, MenuItem[]> = {
   'end-user': [
-    { label: 'Dashboard', to: '/user/dashboard' },
-    { label: 'Bills & Payments', to: '/user/bills' },
-    { label: 'Meter Data', to: '/user/meter-data' },
-    { label: 'Alerts', to: '/user/alerts' },
-    { label: 'Settings', to: '/user/settings' },
+    { labelKey: 'nav.dashboard', to: '/user/dashboard' },
+    { labelKey: 'nav.billsAndPayments', to: '/user/bills' },
+    { labelKey: 'nav.meterData', to: '/user/meter-data' },
+    { labelKey: 'nav.alerts', to: '/user/alerts' },
+    { labelKey: 'nav.settings', to: '/user/settings' },
   ],
 
   zone: [
-    { label: 'Dashboard', to: '/zone/dashboard' },
-    { label: 'Meter Management', to: '/zone/meters' },
-    { label: 'User Management', to: '/zone/users' },
-    { label: 'Reports & Analytics', to: '/zone/reports' },
-    { label: 'Alerts', to: '/zone/alerts' },
-    { label: 'Settings', to: '/zone/settings' },
+    { labelKey: 'nav.dashboard', to: '/zone/dashboard' },
+    { labelKey: 'nav.meterManagement', to: '/zone/meters' },
+    { labelKey: 'nav.userManagement', to: '/zone/users' },
+    { labelKey: 'nav.reportsAndAnalytics', to: '/zone/reports' },
+    { labelKey: 'nav.alerts', to: '/zone/alerts' },
+    { labelKey: 'nav.settings', to: '/zone/settings' },
   ],
 
   enterprise: [
-    { label: 'Dashboard', to: '/enterprise/dashboard' },
-    { label: 'Zone Management', to: '/enterprise/zones' },
-    { label: 'Meter Management', to: '/enterprise/meters' },
-    { label: 'User & Role Management', to: '/enterprise/users' },
-    { label: 'Reports & Analytics', to: '/enterprise/reports' },
-    { label: 'Alerts', to: '/enterprise/alerts' },
-    { label: 'Audit Logs', to: '/enterprise/audit-logs' },
-    { label: 'Settings', to: '/enterprise/settings' },
+    { labelKey: 'nav.dashboard', to: '/enterprise/dashboard' },
+    { labelKey: 'nav.zoneManagement', to: '/enterprise/zones' },
+    { labelKey: 'nav.meterManagement', to: '/enterprise/meters' },
+    { labelKey: 'nav.userAndRoleManagement', to: '/enterprise/users' },
+    { labelKey: 'nav.reportsAndAnalytics', to: '/enterprise/reports' },
+    { labelKey: 'nav.alerts', to: '/enterprise/alerts' },
+    { labelKey: 'nav.auditLogs', to: '/enterprise/audit-logs' },
+    { labelKey: 'nav.settings', to: '/enterprise/settings' },
   ],
 }
 

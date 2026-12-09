@@ -12,6 +12,7 @@ import { Loader } from "../../../shared/components/Loader";
 import { formatDateTime } from "../../../shared/utils/formatDate";
 import { createAuditLog } from "../../enterprise-admin/services/enterpriseOperationsService";
 import { Modal } from "../components/Modal";
+import { Select } from "../../../shared/components/Select";
 import {
   getZoneAlerts,
   updateZoneAlertStatus,
@@ -181,8 +182,15 @@ export default function ZoneAlertsPage() {
         </div>
 
         <div className="zone-filter-row">
-          <select
-            className="zone-filter-select"
+          <Select
+            id="zone-alert-severity-filter"
+            label="Severity"
+            options={[
+              { value: "all", label: "All severities" },
+              { value: "info", label: "Info" },
+              { value: "warning", label: "Warning" },
+              { value: "critical", label: "Critical" },
+            ]}
             value={severity}
             onChange={(event) => {
               setLoading(true);
@@ -190,14 +198,16 @@ export default function ZoneAlertsPage() {
               setSeverity(event.target.value as AlertFilter<AlertSeverity>);
             }}
             aria-label="Filter by severity"
-          >
-            <option value="all">All severities</option>
-            <option value="info">Info</option>
-            <option value="warning">Warning</option>
-            <option value="critical">Critical</option>
-          </select>
-          <select
-            className="zone-filter-select"
+          />
+          <Select
+            id="zone-alert-status-filter"
+            label="Status"
+            options={[
+              { value: "all", label: "All statuses" },
+              { value: "open", label: "Open" },
+              { value: "acknowledged", label: "Acknowledged" },
+              { value: "resolved", label: "Resolved" },
+            ]}
             value={status}
             onChange={(event) => {
               setLoading(true);
@@ -205,12 +215,7 @@ export default function ZoneAlertsPage() {
               setStatus(event.target.value as AlertFilter<AlertStatus>);
             }}
             aria-label="Filter by status"
-          >
-            <option value="all">All statuses</option>
-            <option value="open">Open</option>
-            <option value="acknowledged">Acknowledged</option>
-            <option value="resolved">Resolved</option>
-          </select>
+          />
           <span className="zone-result-count">{totalItems} alerts</span>
         </div>
 

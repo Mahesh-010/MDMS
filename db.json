@@ -245422,6 +245422,146 @@
       "entityId": "zoneAdmin-002",
       "details": "User signed in successfully.",
       "createdAt": "2026-12-09T05:36:53.415Z"
+    },
+    {
+      "id": "A6qOQadbBYY",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-09T06:57:12.037Z"
+    },
+    {
+      "id": "U3EPEsPvx3o",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-09T06:58:06.994Z"
+    },
+    {
+      "id": "DF5vJuZtPGU",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed out.",
+      "createdAt": "2026-12-09T06:58:45.255Z"
+    },
+    {
+      "id": "WsvTG5sr8w8",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-09T07:19:43.973Z"
+    },
+    {
+      "id": "ZuL7SezFnIA",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed out.",
+      "createdAt": "2026-12-09T07:20:09.007Z"
+    },
+    {
+      "id": "ihzRLqK1UQA",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "session_expired",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "Session ended after expiry or inactivity timeout.",
+      "createdAt": "2026-12-09T07:28:07.877Z"
+    },
+    {
+      "id": "RHso0dkphpM",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-09T07:29:03.758Z"
+    },
+    {
+      "id": "0H6v2W50Zeo",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-09T07:29:52.648Z"
+    },
+    {
+      "id": "8mjHAOWIWSE",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed out.",
+      "createdAt": "2026-12-09T07:30:47.162Z"
+    },
+    {
+      "id": "CoQg6NNJKpw",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-09T07:30:59.080Z"
+    },
+    {
+      "id": "JyKjv2fopLw",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-09T07:31:12.639Z"
+    },
+    {
+      "id": "Z8AbxLACvIY",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "session_expired",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "Session ended after expiry or inactivity timeout.",
+      "createdAt": "2026-12-09T08:36:05.765Z"
+    },
+    {
+      "id": "wFwOy0qqdqk",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "session_expired",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "Session ended after expiry or inactivity timeout.",
+      "createdAt": "2026-12-09T08:36:05.767Z"
+    },
+    {
+      "id": "c80gsRQDeMk",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-09T09:05:41.569Z"
     }
   ],
   "settings": [

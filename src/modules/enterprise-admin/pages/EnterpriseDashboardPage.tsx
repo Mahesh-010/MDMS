@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { PageHeader } from "../../../shared/components/PageHeader";
+import { Input } from "../../../shared/components/Input";
 import { useAuth } from "../../../auth/context/useAuth";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
@@ -453,7 +454,7 @@ export default function EnterpriseDashboardPage() {
         </div>
         <div className="enterprise-panel-heading">
           <label htmlFor="billing-month">Billing month</label>
-          <input id="billing-month" type="month" value={billingMonth} max={previousBillingMonth()} onChange={(event) => setBillingMonth(event.target.value)} />
+          <Input id="billing-month" label="Billing month" type="month" value={billingMonth} max={previousBillingMonth()} onChange={(event) => setBillingMonth(event.target.value)} />
           <button type="button" className="ui-button ui-button--primary" disabled={billingBusy || !billingMonth} onClick={() => void handleGenerateBills()}>
             {billingBusy ? "Generating..." : "Generate bills"}
           </button>

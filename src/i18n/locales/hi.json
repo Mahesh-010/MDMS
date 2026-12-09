@@ -1,0 +1,57 @@
+{
+  "nav": {
+    "dashboard": "डैशबोर्ड",
+    "billsAndPayments": "बिल और भुगतान",
+    "meterData": "मीटर डेटा",
+    "alerts": "अलर्ट",
+    "settings": "सेटिंग्स",
+    "meterManagement": "मीटर प्रबंधन",
+    "userManagement": "उपयोगकर्ता प्रबंधन",
+    "reportsAndAnalytics": "रिपोर्ट और विश्लेषण",
+    "zoneManagement": "ज़ोन प्रबंधन",
+    "userAndRoleManagement": "उपयोगकर्ता और भूमिका प्रबंधन",
+    "auditLogs": "ऑडिट लॉग"
+  },
+  "header": {
+    "notifications": "सूचनाएं",
+    "themeLight": "लाइट",
+    "themeDark": "डार्क",
+    "switchTheme": "थीम बदलें",
+    "profile": "प्रोफ़ाइल",
+    "settings": "सेटिंग्स",
+    "logout": "लॉग आउट"
+  },
+  "common": {
+    "save": "सहेजें",
+    "cancel": "रद्द करें",
+    "search": "खोजें",
+    "add": "जोड़ें",
+    "edit": "संपादित करें",
+    "deactivate": "निष्क्रिय करें"
+  },
+  "pages": {
+    "dashboard": "डैशबोर्ड",
+    "bills": "बिल और भुगतान",
+    "billDetails": "बिल विवरण",
+    "meterData": "मीटर डेटा",
+    "payment": "भुगतान",
+    "paymentResult": "भुगतान परिणाम",
+    "alerts": "अलर्ट",
+    "settings": "सेटिंग्स",
+    "profile": "प्रोफ़ाइल",
+    "zoneDashboard": "ज़ोन डैशबोर्ड",
+    "zoneMeters": "मीटर प्रबंधन",
+    "zoneUsers": "उपयोगकर्ता प्रबंधन",
+    "zoneReports": "रिपोर्ट और विश्लेषण",
+    "zoneAlerts": "अलर्ट",
+    "zoneSettings": "सेटिंग्स",
+    "enterpriseDashboard": "एंटरप्राइज़ डैशबोर्ड",
+    "enterpriseZones": "ज़ोन प्रबंधन",
+    "enterpriseMeters": "मीटर प्रबंधन",
+    "enterpriseUsers": "उपयोगकर्ता और भूमिका प्रबंधन",
+    "enterpriseReports": "रिपोर्ट और विश्लेषण",
+    "enterpriseAlerts": "अलर्ट",
+    "enterpriseAuditLogs": "ऑडिट लॉग",
+    "enterpriseSettings": "सेटिंग्स"
+  }
+}

@@ -6,6 +6,7 @@ import {
   type DataTableSort,
 } from "../../../shared/components/DataTable";
 import { ConfirmDialog } from "../../../shared/components/ConfirmDialog";
+import { Select } from "../../../shared/components/Select";
 import { Loader } from "../../../shared/components/Loader";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
@@ -365,8 +366,14 @@ export default function ZoneUserManagementPage() {
             <p>Search and manage customer accounts.</p>
           </div>
           <div className="zone-user-toolbar-actions">
-            <select
-              className="zone-filter-select"
+            <Select
+              id="customer-status-filter"
+              label="Status"
+              options={[
+                { value: "all", label: "All statuses" },
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+              ]}
               value={statusFilter}
               onChange={(event) => {
                 const nextStatus = event.target.value as StatusFilter;
@@ -375,11 +382,7 @@ export default function ZoneUserManagementPage() {
                   page: "1",
                 });
               }}
-            >
-              <option value="all">All statuses</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
+            />
             <button
               type="button"
               className="ui-button ui-button--secondary"

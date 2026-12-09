@@ -1,0 +1,57 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "billsAndPayments": "Bills & Payments",
+    "meterData": "Meter Data",
+    "alerts": "Alerts",
+    "settings": "Settings",
+    "meterManagement": "Meter Management",
+    "userManagement": "User Management",
+    "reportsAndAnalytics": "Reports & Analytics",
+    "zoneManagement": "Zone Management",
+    "userAndRoleManagement": "User & Role Management",
+    "auditLogs": "Audit Logs"
+  },
+  "header": {
+    "notifications": "Notifications",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "switchTheme": "Switch theme",
+    "profile": "Profile",
+    "settings": "Settings",
+    "logout": "Logout"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "search": "Search",
+    "add": "Add",
+    "edit": "Edit",
+    "deactivate": "Deactivate"
+  },
+  "pages": {
+    "dashboard": "Dashboard",
+    "bills": "Bills & Payments",
+    "billDetails": "Bill Details",
+    "meterData": "Meter Data",
+    "payment": "Payment",
+    "paymentResult": "Payment Result",
+    "alerts": "Alerts",
+    "settings": "Settings",
+    "profile": "Profile",
+    "zoneDashboard": "Zone Dashboard",
+    "zoneMeters": "Meter Management",
+    "zoneUsers": "User Management",
+    "zoneReports": "Reports & Analytics",
+    "zoneAlerts": "Alerts",
+    "zoneSettings": "Settings",
+    "enterpriseDashboard": "Enterprise Dashboard",
+    "enterpriseZones": "Zone Management",
+    "enterpriseMeters": "Meter Management",
+    "enterpriseUsers": "User & Role Management",
+    "enterpriseReports": "Reports & Analytics",
+    "enterpriseAlerts": "Alerts",
+    "enterpriseAuditLogs": "Audit Logs",
+    "enterpriseSettings": "Settings"
+  }
+}
