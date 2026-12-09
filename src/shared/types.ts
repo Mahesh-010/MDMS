@@ -53,6 +53,16 @@ export interface Meter {
   latestReadingKwh: number
 }
 
+export interface MeterReading {
+  id: string
+  meterId: string
+  ownerId: string
+  zoneId: string
+  readingKwh: number
+  consumptionKwh: number
+  recordedAt: string
+}
+
 export type BillStatus = 'paid' | 'pending' | 'overdue'
 
 export interface Bill {
@@ -139,6 +149,7 @@ export interface Alert {
   userId: string | null
   zoneId: string
   meterId: string | null
+  rule?: 'high-daily-consumption' | 'consumption-spike' | 'inactive-meter'
   title: string
   message: string
   severity: AlertSeverity
@@ -196,6 +207,7 @@ export interface MdmsDatabase {
   zones: Zone[]
   users: User[]
   meters: Meter[]
+  meterReadings: MeterReading[]
   bills: Bill[]
   payments: Payment[]
   billDays: BillDay[]

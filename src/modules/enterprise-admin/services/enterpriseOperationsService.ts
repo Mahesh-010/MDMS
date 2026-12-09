@@ -1,4 +1,6 @@
 import API from "../../../services/http";
+import { recordAuditEvent } from "../../../shared/services/auditLogService";
+import { setConfiguredCurrencyCode } from "../../../shared/utils/formatCurrency";
 import { getApiTablePage, type ApiTableQuery, type ApiTableResult } from "./apiTableService";
 import type {
   Alert,
@@ -110,8 +112,8 @@ export async function getEnterpriseAuditLogs(): Promise<AuditLogRecord[]> {
       const user = userMap.get(log.userId);
       return {
         ...log,
-        userName: user?.name ?? "Unknown user",
-        userRole: user?.role ?? "unknown",
+        userName: user?.name ?? (log.userId === "system" ? "System" : "Unknown user"),
+        userRole: user?.role ?? (log.userId === "system" ? "system" : "unknown"),
         zoneName: log.zoneId
           ? (zoneMap.get(log.zoneId) ?? "Unknown zone")
           : "Enterprise",
@@ -198,8 +200,8 @@ export async function getEnterpriseAuditLogsPage(
     ...page,
     records: page.records.map((log) => ({
       ...log,
-      userName: userMap.get(log.userId)?.name ?? "Unknown user",
-      userRole: userMap.get(log.userId)?.role ?? "unknown",
+      userName: userMap.get(log.userId)?.name ?? (log.userId === "system" ? "System" : "Unknown user"),
+      userRole: userMap.get(log.userId)?.role ?? (log.userId === "system" ? "system" : "unknown"),
       zoneName: log.zoneId ? zoneMap.get(log.zoneId) ?? "Unknown zone" : "Enterprise",
     })),
   };
@@ -207,7 +209,12 @@ export async function getEnterpriseAuditLogsPage(
 
 export async function getEnterpriseSettings(): Promise<Setting[]> {
   const settings = await getAll<Setting>("/settings");
-  return settings.filter((setting) => setting.scope === "enterprise");
+  const enterpriseSettings = settings.filter((setting) => setting.scope === "enterprise");
+  const currencySetting = enterpriseSettings.find((setting) => setting.key === "billing.currency");
+  if (currencySetting && typeof currencySetting.value === "string") {
+    setConfiguredCurrencyCode(currencySetting.value);
+  }
+  return enterpriseSettings;
 }
 
 export async function saveEnterpriseSetting(
@@ -221,6 +228,10 @@ export async function saveEnterpriseSetting(
     `/settings/${encodeURIComponent(setting.id)}`,
     { value: setting.value },
   );
+
+  if (setting.key === "billing.currency" && typeof setting.value === "string") {
+    setConfiguredCurrencyCode(setting.value);
+  }
 
   return response.data;
 }
@@ -237,18 +248,5 @@ export interface CreateAuditLogInput {
 export async function createAuditLog(
   input: CreateAuditLogInput,
 ): Promise<AuditLog> {
-  const auditRecord: AuditLog = {
-    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    userId: input.userId,
-    zoneId: input.zoneId ?? null,
-    action: input.action,
-    entityType: input.entityType,
-    entityId: input.entityId,
-    details: input.details,
-    createdAt: new Date().toISOString(),
-  };
-
-  const response = await API.post<AuditLog>("/auditLogs", auditRecord);
-
-  return response.data;
+  return recordAuditEvent(input);
 }

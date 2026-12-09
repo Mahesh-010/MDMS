@@ -5,6 +5,7 @@ import {
   sumConsumptionSeries,
 } from "../../../shared/services/consumptionAnalytics";
 import { PageHeader } from "../../../shared/components/PageHeader";
+import { formatCurrency } from "../../../shared/utils/formatCurrency";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
 import { getZoneReportData } from "../services/zoneAdminService";
@@ -93,13 +94,6 @@ const ConsumptionTrendChart = lazy(async () => {
 
   return { default: TrendChart };
 });
-
-const currency = (amount: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
 
 function formatNumber(amount: number): string {
   return new Intl.NumberFormat("en-IN", {
@@ -414,22 +408,22 @@ export default function ZoneReportsPage() {
       <div className="zone-stats-grid">
         <StatCard
           label="Total Billed"
-          value={currency(billingSummary.totalBilled)}
+          value={formatCurrency(billingSummary.totalBilled)}
           hint="Across all available bills"
         />
         <StatCard
           label="Amount Collected"
-          value={currency(billingSummary.collected)}
+          value={formatCurrency(billingSummary.collected)}
           hint={`${billingSummary.paidCount} paid bills`}
         />
         <StatCard
           label="Pending Amount"
-          value={currency(billingSummary.pending)}
+          value={formatCurrency(billingSummary.pending)}
           hint={`${billingSummary.pendingCount} pending bills`}
         />
         <StatCard
           label="Overdue Amount"
-          value={currency(billingSummary.overdue)}
+          value={formatCurrency(billingSummary.overdue)}
           hint={`${billingSummary.overdueCount} overdue bills`}
         />
       </div>
@@ -610,7 +604,7 @@ export default function ZoneReportsPage() {
             <div className="zone-report-metric" key={item.label}>
               <div className="zone-report-metric-heading">
                 <span>{item.label}</span>
-                <strong>{currency(item.amount)}</strong>
+                <strong>{formatCurrency(item.amount)}</strong>
               </div>
               <div className="zone-report-track">
                 <div
@@ -643,7 +637,7 @@ export default function ZoneReportsPage() {
           <div className="zone-report-detail">
             <span>Average bill amount</span>
             <strong>
-              {currency(bills.length ? billingSummary.totalBilled / bills.length : 0)}
+              {formatCurrency(bills.length ? billingSummary.totalBilled / bills.length : 0)}
             </strong>
           </div>
         </section>
@@ -682,7 +676,7 @@ export default function ZoneReportsPage() {
                     <td>{bill.id}</td>
                     <td>{bill.ownerId}</td>
                     <td>{bill.unitsConsumedKwh.toLocaleString("en-IN")}</td>
-                    <td>{currency(bill.amount)}</td>
+                    <td>{formatCurrency(bill.amount, { currency: bill.currency })}</td>
                     <td>{formatDate(bill.dueAt)}</td>
                     <td>
                       <span className={`zone-status-badge ${bill.status}`}>

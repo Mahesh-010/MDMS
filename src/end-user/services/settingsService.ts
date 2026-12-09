@@ -1,5 +1,6 @@
 import API from "../../services/http";
 import type { Setting, User } from "../../shared/types";
+import { recordAuditEventBestEffort } from "../../shared/services/auditLogService";
 import {
   getDemoUser,
   updateUserProfile,
@@ -82,11 +83,17 @@ export async function getCustomerSettings(): Promise<CustomerSettingsData> {
   };
 }
 
-export function updateCustomerProfile(
+export async function updateCustomerProfile(
   userId: string,
   profile: UserProfileInput,
 ): Promise<UserProfile> {
-  return updateUserProfile(userId, profile);
+  const updated = await updateUserProfile(userId, profile);
+  recordAuditEventBestEffort({
+    userId, zoneId: updated.zoneId, action: "profile_updated",
+    entityType: "User", entityId: userId,
+    details: "Customer updated their account profile.",
+  });
+  return updated;
 }
 
 export async function saveCustomerPreferences(
@@ -139,4 +146,8 @@ export async function saveCustomerPreferences(
       }
     }),
   );
+  recordAuditEventBestEffort({
+    userId, action: "preferences_updated", entityType: "Setting", entityId: userId,
+    details: "Customer updated notification and language preferences.",
+  });
 }

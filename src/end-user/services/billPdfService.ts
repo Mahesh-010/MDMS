@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf'
+import { formatCurrency } from '../../shared/utils/formatCurrency'
 import { tariff } from '../../shared/config/tariff'
 import {
   calculateBill,
@@ -14,15 +15,6 @@ function formatDate(value: string): string {
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`))
-}
-
-function formatAmount(amount: number, currency: string): string {
-  const formattedAmount = new Intl.NumberFormat('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount)
-
-  return `${currency} ${formattedAmount}`
 }
 
 export function downloadBillPdf(details: BillDetailsData): void {
@@ -123,12 +115,12 @@ export function downloadBillPdf(details: BillDetailsData): void {
             : slab.fromUnits === 0
               ? `First ${slab.toUnits} units`
               : `${slab.fromUnits + 1}-${slab.toUnits} units`
-        return `Energy (${label}: ${slab.units.toFixed(2)} kWh x ${formatAmount(slab.rate, bill.currency)}/kWh): ${formatAmount(slab.charge, bill.currency)}`
+        return `Energy (${label}: ${slab.units.toFixed(2)} kWh x ${formatCurrency(slab.rate, bill.currency)}/kWh): ${formatCurrency(slab.charge, bill.currency)}`
       }),
-      `Fixed charge: ${formatAmount(fixedCharge, bill.currency)}`,
-      `Tax (${tariff.taxRate * 100}% of energy and fixed charges): ${formatAmount(tax, bill.currency)}`,
-      ...(lateFee > 0 ? [`Late fee: ${formatAmount(lateFee, bill.currency)}`] : []),
-      `Total: ${formatAmount(calculation.total, bill.currency)}`,
+      `Fixed charge: ${formatCurrency(fixedCharge, bill.currency)}`,
+      `Tax (${tariff.taxRate * 100}% of energy and fixed charges): ${formatCurrency(tax, bill.currency)}`,
+      ...(lateFee > 0 ? [`Late fee: ${formatCurrency(lateFee, bill.currency)}`] : []),
+      `Total: ${formatCurrency(calculation.total, bill.currency)}`,
     ],
   )
 
@@ -137,7 +129,7 @@ export function downloadBillPdf(details: BillDetailsData): void {
       'Daily Energy Cost Breakdown',
       dailyCosts.map(
         (day) =>
-          `${formatDate(day.date)}: ${day.unitsConsumedKwh.toFixed(2)} kWh — ${formatAmount(day.energyCost, bill.currency)}`,
+          `${formatDate(day.date)}: ${day.unitsConsumedKwh.toFixed(2)} kWh — ${formatCurrency(day.energyCost, bill.currency)}`,
       ),
     )
   }

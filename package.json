@@ -9,9 +9,13 @@
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "vite preview",
-    "server": "json-server db.json --port 3001",
-    "api": "json-server --watch db.json --port 3001",
-    "seed": "node scripts/generate-data.js"
+    "server": "node scripts/start-server.js",
+    "api": "node scripts/start-server.js",
+    "seed": "node scripts/generate-data.js",
+    "simulate": "node scripts/reading-simulator.js",
+    "test:simulator": "node --test scripts/reading-simulator.node-test.js",
+    "test:alerts": "node --test scripts/alert-engine.node-test.js",
+    "test:billing": "node --test scripts/monthly-bill-generator.node-test.js"
   },
   "dependencies": {
     "axios": "^1.21.1",

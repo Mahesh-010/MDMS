@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import type { BillDay, User } from "../../../shared/types";
+import { formatCurrency } from "../../../shared/utils/formatCurrency";
 import {
   calculateConsumptionAnalytics,
   type ConsumptionAnalyticsInput,
@@ -18,14 +19,6 @@ type ReportPeriod = ConsumptionAnalyticsPeriod;
 function formatNumber(value: number) {
   return new Intl.NumberFormat("en-IN", {
     maximumFractionDigits: 2,
-  }).format(value);
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
   }).format(value);
 }
 

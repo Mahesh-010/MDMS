@@ -6,6 +6,7 @@ import { StatusBadge } from "../../shared/components/StatusBadge";
 import { Pagination } from "../../shared/components/Pagination";
 import { Loader } from "../../shared/components/Loader";
 import { EmptyState } from "../../shared/components/EmptyState";
+import { formatCurrency } from "../../shared/utils/formatCurrency";
 import {
   getCustomerBills,
   type BillSortOrder,
@@ -27,15 +28,6 @@ const EMPTY_SUMMARY = {
   overdue: 0,
   outstanding: 0,
 };
-
-function formatCurrency(amount: number, currency = "INR") {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -271,7 +263,6 @@ export default function BillsPage() {
           <p>Combined amount of pending and overdue bills</p>
         </div>
         <div className="bills-outstanding-icon" aria-hidden="true">
-          ₹
         </div>
       </section>
 
@@ -353,7 +344,7 @@ export default function BillsPage() {
                             : payment.method.toUpperCase()}
                         </td>
                         <td className="bills-amount">
-                          {formatCurrency(payment.amount)}
+                          {formatCurrency(payment.amount, { currency: bills.find((bill) => bill.id === payment.billId)?.currency })}
                         </td>
                         <td>
                           <Link
@@ -488,7 +479,7 @@ export default function BillsPage() {
                         {bill.unitsConsumedKwh.toLocaleString("en-IN")} kWh
                       </td>
                       <td className="bills-amount">
-                        {formatCurrency(bill.amount, bill.currency)}
+                        {formatCurrency(bill.amount, { currency: bill.currency })}
                       </td>
                       <td>
                         <StatusBadge status={getStatusLabel(bill.status)} />

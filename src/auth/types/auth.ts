@@ -22,6 +22,8 @@ export interface AuthContextValue {
 
 export interface StoredSession {
   user: AuthUser;
+  expiresAt: number;
+  lastActivityAt: number;
 }
 
 export type LoginUserRecord = User;

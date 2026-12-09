@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Loader } from '../../shared/components/Loader'
 import { PageHeader } from '../../shared/components/PageHeader'
+import { formatCurrency } from '../../shared/utils/formatCurrency'
 import { tariff } from '../../shared/config/tariff'
 import type { PaymentMethod } from '../../shared/types'
 import {
@@ -16,15 +17,6 @@ import {
 import './PaymentPage.css'
 
 type PaymentFormErrors = Partial<Record<'upiId' | 'cardNumber' | 'bank', string>>
-
-function formatCurrency(value: number, currency = 'INR'): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value)
-}
 
 function formatMonth(value: string): string {
   return new Intl.DateTimeFormat('en-IN', {

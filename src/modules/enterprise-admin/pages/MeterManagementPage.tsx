@@ -4,6 +4,7 @@ import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { TablePagination } from "../../../shared/components/TablePagination";
 import { useUrlTableState } from "../../../shared/hooks/useUrlTableState";
+import { formatDate } from "../../../shared/utils/formatDate";
 import { createAuditLog } from "../services/enterpriseOperationsService";
 import type { MeterStatus, User, Zone } from "../../../shared/types";
 import {
@@ -35,14 +36,6 @@ function formatReading(value: number): string {
   return new Intl.NumberFormat("en-IN", {
     maximumFractionDigits: 2,
   }).format(value);
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
 }
 
 function getErrorMessage(error: unknown): string {

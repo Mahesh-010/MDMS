@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { PasswordField } from "../../shared/components/PasswordField";
 import { AuthAPI } from "../../services/http";
 import type { User } from "../../shared/types";
+import { recordAuditEventBestEffort } from "../../shared/services/auditLogService";
 import "./AuthFlow.css";
 
 const minimumPasswordLength = 8;
@@ -84,6 +85,14 @@ export default function ResetPasswordPage() {
         password: newPassword,
         resetToken: null,
         resetTokenExpiresAt: null,
+      });
+      recordAuditEventBestEffort({
+        userId: account.id,
+        zoneId: account.zoneId,
+        action: "password_reset_completed",
+        entityType: "User",
+        entityId: account.id,
+        details: "Password was reset using a valid recovery link.",
       });
       navigate("/login?passwordReset=1", { replace: true });
     } catch {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Loader } from '../../shared/components/Loader'
 import { PageHeader } from '../../shared/components/PageHeader'
+import { formatCurrency } from '../../shared/utils/formatCurrency'
 import type { Bill, Payment } from '../../shared/types'
 import { getBillDetails } from '../services/billsService'
 import { getCustomerPayment } from '../services/paymentService'
@@ -11,15 +12,6 @@ import './PaymentPage.css'
 interface PaymentResult {
   payment: Payment
   bill: Bill
-}
-
-function formatCurrency(value: number, currency: string): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value)
 }
 
 function formatDate(value: string): string {

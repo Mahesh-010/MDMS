@@ -14,9 +14,12 @@ import {
   YAxis,
 } from "recharts";
 import { PageHeader } from "../../../shared/components/PageHeader";
+import { useAuth } from "../../../auth/context/useAuth";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
 import { usePolling } from "../../../shared/hooks/usePolling";
+import { formatCurrency } from "../../../shared/utils/formatCurrency";
+import { formatDateTime } from "../../../shared/utils/formatDate";
 import {
   aggregateChartPoints,
   MAX_CHART_POINTS,
@@ -26,6 +29,8 @@ import {
   calculateZonePerformance,
   getEnterpriseDashboardData,
 } from "../services/enterpriseDashboardService";
+import { createAuditLog } from "../services/enterpriseOperationsService";
+import { generateMonthlyBills, previousBillingMonth } from "../services/monthlyBillingService";
 import type {
   EnterpriseDashboardData,
   EnterpriseDashboardSummary,
@@ -233,14 +238,6 @@ function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-IN").format(value);
 }
 
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(value);
-}
-
 function getErrorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
@@ -267,6 +264,7 @@ function areZonePerformanceEqual(
 }
 
 export default function EnterpriseDashboardPage() {
+  const { user } = useAuth();
   const [data, setData] = useState<EnterpriseDashboardData | null>(null);
   const [summary, setSummary] = useState<EnterpriseDashboardSummary | null>(
     null,
@@ -275,6 +273,34 @@ export default function EnterpriseDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [billingMonth, setBillingMonth] = useState(previousBillingMonth);
+  const [billingBusy, setBillingBusy] = useState(false);
+  const [billingMessage, setBillingMessage] = useState<string | null>(null);
+  const [billingError, setBillingError] = useState<string | null>(null);
+
+  async function handleGenerateBills() {
+    setBillingBusy(true);
+    setBillingMessage(null);
+    setBillingError(null);
+    try {
+      const result = await generateMonthlyBills(billingMonth);
+      setBillingMessage(`${result.created} bill(s) generated; ${result.skipped} already existed; ${result.overdueUpdated} marked overdue.`);
+      if (user) {
+        try {
+          await createAuditLog({
+            userId: user.id, action: "GENERATE_MONTHLY_BILLS", entityType: "BillingPeriod", entityId: billingMonth,
+            details: `Generated ${result.created} bill(s) for ${billingMonth}; skipped ${result.skipped} duplicate(s).`,
+          });
+        } catch {
+          setBillingMessage(`${result.created} bill(s) generated, but the audit record could not be saved.`);
+        }
+      }
+    } catch (err) {
+      setBillingError(err instanceof Error ? err.message : "Unable to generate monthly bills.");
+    } finally {
+      setBillingBusy(false);
+    }
+  }
 
   const today = new Date();
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
@@ -418,6 +444,24 @@ export default function EnterpriseDashboardPage() {
         subtitle="Monitor system-wide operations, zones, meters and customer activity."
       />
 
+      <section className="enterprise-panel" aria-labelledby="monthly-billing-title">
+        <div className="enterprise-panel-heading">
+          <div>
+            <h2 id="monthly-billing-title">Monthly billing</h2>
+            <p>Generate customer bills from collected meter readings.</p>
+          </div>
+        </div>
+        <div className="enterprise-panel-heading">
+          <label htmlFor="billing-month">Billing month</label>
+          <input id="billing-month" type="month" value={billingMonth} max={previousBillingMonth()} onChange={(event) => setBillingMonth(event.target.value)} />
+          <button type="button" className="ui-button ui-button--primary" disabled={billingBusy || !billingMonth} onClick={() => void handleGenerateBills()}>
+            {billingBusy ? "Generating..." : "Generate bills"}
+          </button>
+        </div>
+        {billingMessage && <p role="status">{billingMessage}</p>}
+        {billingError && <p role="alert">{billingError}</p>}
+      </section>
+
       <section className="enterprise-dashboard-welcome">
         <div>
           <span className="enterprise-dashboard-eyebrow">
@@ -429,10 +473,7 @@ export default function EnterpriseDashboardPage() {
         <div className="enterprise-dashboard-date">
           <span>Last synced</span>
           <strong>
-            {new Intl.DateTimeFormat("en-IN", {
-              dateStyle: "medium",
-              timeStyle: "medium",
-            }).format(lastSyncedAt ? new Date(lastSyncedAt) : new Date())}
+            {formatDateTime(lastSyncedAt ?? new Date())}
           </strong>
         </div>
       </section>

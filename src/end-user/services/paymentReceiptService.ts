@@ -1,13 +1,6 @@
 import { jsPDF } from 'jspdf'
+import { formatCurrency } from '../../shared/utils/formatCurrency'
 import type { Bill, Payment } from '../../shared/types'
-
-function formatAmount(value: number, currency: string): string {
-  const formatted = new Intl.NumberFormat('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value)
-  return `${currency} ${formatted}`
-}
 
 function formatMonth(value: string): string {
   return new Intl.DateTimeFormat('en-IN', {
@@ -51,7 +44,7 @@ export function downloadPaymentReceipt(payment: Payment, bill: Bill): void {
     `Units consumed: ${bill.unitsConsumedKwh.toLocaleString('en-IN')} kWh`,
     `Payment date: ${formatDate(payment.createdAt)}`,
     `Payment method: ${payment.method === 'netBanking' ? 'Net banking' : payment.method.toUpperCase()}`,
-    `Amount: ${formatAmount(payment.amount, bill.currency)}`,
+    `Amount: ${formatCurrency(payment.amount, bill.currency)}`,
   ]
 
   for (const line of lines) {

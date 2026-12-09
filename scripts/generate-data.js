@@ -15,6 +15,7 @@ const billStatuses = ['paid', 'pending', 'overdue']
 const zones = zoneDefinitions.map((zone) => ({ ...zone, status: 'active' }))
 const users = []
 const meters = []
+const meterReadings = []
 const bills = []
 const payments = []
 const billDays = []
@@ -376,6 +377,7 @@ const db = {
   zones,
   users,
   meters,
+  meterReadings,
   bills,
   payments,
   billDays,
@@ -476,7 +478,7 @@ if (errors.length > 0) {
 } else {
   console.log(
     `Generated db.json: ${zones.length} zones, ${users.length} users, ${meters.length} meters, ` +
-    `${bills.length} bills, ${billDays.length} daily readings, ${consumption.length} consumption points, ` +
+    `${meterReadings.length} meter readings, ${bills.length} bills, ${billDays.length} daily readings, ${consumption.length} consumption points, ` +
     `${alerts.length} alerts, ${notifications.length} notifications, ${auditLogs.length} audit logs. ` +
     'All validation checks passed.',
   )

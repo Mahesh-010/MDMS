@@ -6,6 +6,7 @@ import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { TablePagination } from "../../../shared/components/TablePagination";
 import { useUrlTableState } from "../../../shared/hooks/useUrlTableState";
+import { formatDateTime } from "../../../shared/utils/formatDate";
 import {
   createAuditLog,
   getEnterpriseAuditLogs,
@@ -149,7 +150,7 @@ export default function AuditLogsPage() {
     document.text("MDMS Audit Logs", 14, 16);
     document.setFontSize(9);
     document.text(
-      `Filtered entries: ${filteredLogs.length} | Generated: ${new Date().toLocaleString()}`,
+      `Filtered entries: ${filteredLogs.length} | Generated: ${formatDateTime(new Date())}`,
       14,
       23,
     );
@@ -165,7 +166,7 @@ export default function AuditLogsPage() {
         "Details",
       ]],
       body: filteredLogs.map((log) => [
-        new Date(log.createdAt).toLocaleString(),
+        formatDateTime(log.createdAt),
         `${log.userName} (${log.userId})`,
         log.userRole,
         log.zoneName,
@@ -358,14 +359,10 @@ export default function AuditLogsPage() {
               </thead>
               <tbody>
                 {filteredLogs.map((log) => {
-                  const date = new Date(log.createdAt);
-
                   return (
                     <tr key={log.id}>
                       <td>
-                        {Number.isNaN(date.getTime())
-                          ? "Invalid date"
-                          : date.toLocaleString()}
+                        {formatDateTime(log.createdAt)}
                       </td>
                       <td>
                         <strong>{log.userName}</strong>

@@ -4,6 +4,7 @@ import { ConfirmDialog } from "../../../shared/components/ConfirmDialog";
 import { Loader } from "../../../shared/components/Loader";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { Toast, type ToastVariant } from "../../../shared/components/Toast";
+import { formatCurrency } from "../../../shared/utils/formatCurrency";
 import type { MeterStatus } from "../../../shared/types";
 import { MeterFormModal } from "../components/MeterFormModal";
 import {
@@ -33,14 +34,6 @@ function formatDate(value: string): string {
     month: "short",
     year: "numeric",
   });
-}
-
-function formatCurrency(value: number, currency: string): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(value);
 }
 
 export default function ZoneMeterDetailsPage() {
@@ -283,7 +276,7 @@ export default function ZoneMeterDetailsPage() {
                     <td>{formatDate(bill.issuedAt)}</td>
                     <td>{formatDate(bill.dueAt)}</td>
                     <td>{bill.unitsConsumedKwh.toLocaleString("en-IN")} kWh</td>
-                    <td>{formatCurrency(bill.amount, bill.currency)}</td>
+                    <td>{formatCurrency(bill.amount, { currency: bill.currency })}</td>
                     <td>
                       <span className={`zone-status-pill zone-status-pill--${bill.status}`}>
                         {bill.status}

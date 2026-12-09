@@ -5,6 +5,7 @@ import { EmptyState } from '../../shared/components/EmptyState'
 import { Loader } from '../../shared/components/Loader'
 import { PageHeader } from '../../shared/components/PageHeader'
 import { StatCard } from '../../shared/components/StatCard'
+import { formatCurrency } from '../../shared/utils/formatCurrency'
 import type { TimeRange } from '../../shared/components/TimeRangeToggle'
 import { usePolling } from '../../shared/hooks/usePolling'
 import {
@@ -23,14 +24,6 @@ import './DashboardPage.css'
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'An unexpected error occurred.'
-}
-
-function formatCurrency(value: number, currency = 'INR'): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(value)
 }
 
 function formatConsumption(value: number): string {
@@ -260,7 +253,7 @@ export default function DashboardPage() {
         />
         <StatCard
           label="This month's bill"
-          value={bill ? formatCurrency(bill.amount, bill.currency) : 'Not issued'}
+          value={bill ? formatCurrency(bill.amount, { currency: bill.currency }) : 'Not issued'}
           hint={bill ? `Due ${formatDate(bill.dueAt)}` : 'No bill has been issued this month.'}
         />
         <StatCard
@@ -270,7 +263,7 @@ export default function DashboardPage() {
         />
         <StatCard
           label="Last payment"
-          value={lastPayment ? formatCurrency(lastPayment.amount, lastPayment.currency) : 'No payments'}
+          value={lastPayment ? formatCurrency(lastPayment.amount, { currency: lastPayment.currency }) : 'No payments'}
           hint={
             lastPayment?.paidAt
               ? `Paid ${formatDate(lastPayment.paidAt)}`
@@ -316,7 +309,7 @@ export default function DashboardPage() {
         </div>
         <div className="dashboard-actions-grid">
           <Link className="dashboard-action" to="/user/bills">
-            <span className="dashboard-action-icon" aria-hidden="true">₹</span>
+            <span className="dashboard-action-icon" aria-hidden="true" />
             <span><strong>View bills</strong><small>Check your latest bill and due date</small></span>
             <span className="dashboard-action-arrow" aria-hidden="true">→</span>
           </Link>

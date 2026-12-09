@@ -3,6 +3,7 @@ import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { TablePagination } from "../../../shared/components/TablePagination";
 import { useUrlTableState } from "../../../shared/hooks/useUrlTableState";
+import { formatDateTime } from "../../../shared/utils/formatDate";
 import type { Alert, AlertStatus, Zone } from "../../../shared/types";
 import {
   getEnterpriseAlerts,
@@ -14,11 +15,6 @@ import "./EnterpriseOperations.css";
 
 type StatusFilter = "all" | AlertStatus;
 type SeverityFilter = "all" | Alert["severity"];
-
-function dateTime(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Invalid date" : date.toLocaleString("en-IN");
-}
 
 export default function AlertsPage() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -259,7 +255,7 @@ export default function AlertsPage() {
               <tbody>
                 {filteredAlerts.map((alert) => (
                   <tr key={alert.id}>
-                    <td>{dateTime(alert.createdAt)}</td>
+                    <td>{formatDateTime(alert.createdAt)}</td>
                     <td>{zoneNameMap.get(alert.zoneId) ?? alert.zoneId}</td>
                     <td>{alert.meterId ?? "Not specified"}</td>
                     <td>

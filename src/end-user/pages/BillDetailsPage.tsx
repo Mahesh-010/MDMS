@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { StatCard } from "../../shared/components/StatCard";
 import { StatusBadge } from "../../shared/components/StatusBadge";
+import { formatCurrency } from "../../shared/utils/formatCurrency";
 import { Loader } from "../../shared/components/Loader";
 import { getBillDetails } from "../services/billsService";
 import type { BillDetailsData } from "../services/billsService";
@@ -15,14 +16,6 @@ import {
   getRoundedEnergySlabCharges,
 } from "../../shared/utils/billing";
 import "./BillDetailsPage.css";
-
-function formatCurrency(amount: number, currency = "INR") {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat("en-IN", {

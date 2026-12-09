@@ -5,6 +5,7 @@ import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
 import { usePolling } from "../../../shared/hooks/usePolling";
+import { formatCurrency } from "../../../shared/utils/formatCurrency";
 
 import {
   getZoneDashboard,
@@ -16,14 +17,6 @@ import "./ZoneAdminPages.css";
 function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-IN", {
     maximumFractionDigits: 1,
-  }).format(value);
-}
-
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
   }).format(value);
 }
 
