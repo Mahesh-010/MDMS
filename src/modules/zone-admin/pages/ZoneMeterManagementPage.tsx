@@ -85,11 +85,7 @@ function parseStatus(value: string | null): StatusFilter {
 }
 
 function parseSort(value: string | null): ZoneMeterSortField {
-  return value === "latestReading" ||
-    value === "installedDate" ||
-    value === "statusLabel"
-    ? value
-    : "serialNumber";
+  return value === "serialNumber" ? value : "serialNumber";
 }
 
 export default function ZoneMeterManagementPage() {

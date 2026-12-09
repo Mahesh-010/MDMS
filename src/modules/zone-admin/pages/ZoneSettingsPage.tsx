@@ -3,6 +3,7 @@ import { useAuth } from "../../../auth/context/useAuth";
 import type { Setting } from "../../../shared/types";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { Loader } from "../../../shared/components/Loader";
+import { Input } from "../../../shared/components/Input";
 import { createAuditLog } from "../../enterprise-admin/services/enterpriseOperationsService";
 import {
   getZoneSettings,
@@ -168,14 +169,15 @@ export default function ZoneSettingsPage() {
             <label htmlFor="daily-threshold">Daily Usage Threshold (kWh)</label>
             <p>An alert threshold value used for daily usage monitoring.</p>
 
-            <input
+            <Input
               id="daily-threshold"
-              className="zone-search-input"
+              label="Daily Usage Threshold (kWh)"
               type="number"
               min="0.01"
               step="0.01"
               required
-              aria-invalid={Boolean(error)}
+              error={error}
+              hint="An alert threshold value used for daily usage monitoring."
               value={threshold}
               onChange={(event) => {
                 setThreshold(event.target.value);

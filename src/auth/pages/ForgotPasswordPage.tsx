@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
         (user) => user.email.toLowerCase() === trimmedEmail,
       );
 
-      if (account) {
+      if (account && account.status === "active") {
         const token = crypto.randomUUID();
         const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
         await AuthAPI.patch(`/users/${encodeURIComponent(account.id)}`, {

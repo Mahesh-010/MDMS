@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/useAuth'
 import { roleLabels, type AppRole, type ThemeMode } from './menuConfig'
 import { usePolling } from '../hooks/usePolling'
@@ -28,7 +29,7 @@ export function Header({
   role,
 }: HeaderProps) {
   const { logout } = useAuth()
-  const [language, setLanguage] = useState('en')
+  const { t, i18n } = useTranslation()
   const [profileName, setProfileName] = useState('')
   const [unreadCount, setUnreadCount] = useState<number | null>(null)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -118,6 +119,19 @@ export function Header({
       document.removeEventListener('keydown', closeOnEscape)
     }
   }, [notificationsOpen])
+
+  useEffect(() => {
+    document.documentElement.lang = i18n.language
+  }, [i18n.language])
+
+  const handleLanguageChange = (value: string) => {
+    void i18n.changeLanguage(value)
+    try {
+      localStorage.setItem('lang', value)
+    } catch {
+      // Storage may be unavailable; language still applies to the page.
+    }
+  }
 
   const loadNotifications = async () => {
     setNotificationsLoading(true)
@@ -266,7 +280,7 @@ export function Header({
             >
               <div className="header-notifications-heading">
                 <div>
-                  <strong>Notifications</strong>
+                  <strong>{t('header.notifications')}</strong>
                   <span>
                     {unreadCount === null
                       ? 'Recent updates'
@@ -347,23 +361,25 @@ export function Header({
         <button
           type="button"
           className="theme-toggle"
-          aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+          aria-label={t('header.switchTheme')}
           aria-pressed={theme === 'dark'}
           onClick={() => onThemeChange(theme === 'light' ? 'dark' : 'light')}
         >
           <span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span>
-          <span className="theme-toggle-label">{theme === 'light' ? 'Dark' : 'Light'}</span>
+          <span className="theme-toggle-label">
+            {theme === 'light' ? t('header.themeDark') : t('header.themeLight')}
+          </span>
         </button>
 
         <label className="language-control">
           <span className="visually-hidden">Language</span>
           <select
             aria-label="Language"
-            value={language}
-            onChange={(event) => setLanguage(event.target.value)}
+            value={i18n.language}
+            onChange={(event) => handleLanguageChange(event.target.value)}
           >
             <option value="en">EN</option>
-            <option value="hi">हिन्दी</option>
+            <option value="hi">हिं</option>
             <option value="kn">ಕನ್ನಡ</option>
           </select>
         </label>
@@ -378,11 +394,11 @@ export function Header({
           </summary>
           <div className="profile-menu-panel">
             <p className="profile-menu-role">{roleLabels[role]}</p>
-            <Link to="/profile">Profile</Link>
+            <Link to="/profile">{t('header.profile')}</Link>
             <Link to={`/${role === 'end-user' ? 'user' : role}/settings`}>
-              Settings
+              {t('header.settings')}
             </Link>
-            <Link to="/login" onClick={logout}>Logout</Link>
+            <Link to="/login" onClick={logout}>{t('header.logout')}</Link>
           </div>
         </details>
       </div>

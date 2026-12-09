@@ -5,7 +5,7 @@ export interface InputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'type'> {
   id: string
   label: string
-  type?: 'text' | 'email' | 'number' | 'tel' | 'url' | 'search'
+  type?: 'text' | 'email' | 'number' | 'tel' | 'url' | 'search' | 'month'
   error?: string
   hint?: string
 }

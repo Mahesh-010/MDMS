@@ -4,6 +4,7 @@ import { PasswordField } from "../../shared/components/PasswordField";
 import { AuthAPI } from "../../services/http";
 import type { User } from "../../shared/types";
 import { recordAuditEventBestEffort } from "../../shared/services/auditLogService";
+import { hashPassword } from "../../shared/services/passwordService";
 import "./AuthFlow.css";
 
 const minimumPasswordLength = 8;
@@ -81,8 +82,10 @@ export default function ResetPasswordPage() {
         return;
       }
 
+      const passwordHash = await hashPassword(newPassword);
       await AuthAPI.patch(`/users/${encodeURIComponent(account.id)}`, {
-        password: newPassword,
+        passwordHash,
+        password: "",
         resetToken: null,
         resetTokenExpiresAt: null,
       });

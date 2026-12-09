@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { StatCard } from "../../shared/components/StatCard";
@@ -72,6 +72,11 @@ export default function BillsPage() {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [paymentReloadToken, setPaymentReloadToken] = useState(0);
+
+  const billCurrencyById = useMemo(
+    () => new Map(bills.map((bill) => [bill.id, bill.currency])),
+    [bills]
+  );
 
   const updateQuery = useCallback(
     (updates: Record<string, string | null>, replace = false) => {
@@ -336,7 +341,7 @@ export default function BillsPage() {
                             : payment.method.toUpperCase()}
                         </td>
                         <td className="bills-amount">
-                          {formatCurrency(payment.amount, { currency: bills.find((bill) => bill.id === payment.billId)?.currency })}
+                          {formatCurrency(payment.amount, { currency: billCurrencyById.get(payment.billId) })}
                         </td>
                         <td>
                           <Link

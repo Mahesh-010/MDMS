@@ -149,7 +149,7 @@ export async function getDashboardSummary(
         }).total,
       0,
     ),
-    outstandingBillCount: outstandingPage.items,
+    outstandingBillCount: outstandingBills.length,
     lastPayment: firstRecord(paidBills.data),
   }
 }
