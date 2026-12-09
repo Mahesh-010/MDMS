@@ -22,7 +22,8 @@ vi.mock("jspdf", () => ({
 const bill: Bill = {
   id: "bill-eur-1", ownerId: "customer-1", meterId: "meter-1", zoneId: "zone-1",
   periodStart: "2026-01-01", periodEnd: "2026-01-31", issuedAt: "2026-02-01",
-  dueAt: "2026-02-22", amount: 120, currency: "EUR", unitsConsumedKwh: 10, status: "paid",
+  dueAt: "2026-02-22", paidAt: "2026-02-05T10:00:00.000Z",
+  amount: 120, currency: "EUR", unitsConsumedKwh: 10, status: "paid",
 };
 const customer: User = {
   id: "customer-1", name: "Customer", email: "customer@example.test", role: "customer",
@@ -45,6 +46,9 @@ describe("historical currency in generated PDFs", () => {
     downloadBillPdf({ bill, customer, meter, zone, billDays: [] });
 
     expect(pdfState.filenames).toContain("bill-bill-eur-1.pdf");
+    expect(pdfState.texts).toContain("Issued: 1 Feb 2026");
+    expect(pdfState.texts).toContain("Due: 22 Feb 2026");
+    expect(pdfState.texts).toContain("Paid: 5 Feb 2026, 3:30 pm");
     expect(pdfState.texts.some((line) => line.startsWith("Total: ") && line.includes("€"))).toBe(true);
     setConfiguredCurrencyCode("INR");
   });
@@ -62,6 +66,8 @@ describe("historical currency in generated PDFs", () => {
     downloadPaymentReceipt(payment, bill);
 
     expect(pdfState.filenames).toContain("payment-receipt-txn-1.pdf");
+    expect(pdfState.texts).toContain("Billing period: 1 Jan 2026 to 31 Jan 2026");
+    expect(pdfState.texts).toContain("Payment date: 5 Feb 2026, 3:30 pm");
     expect(pdfState.texts).toContain(`Amount: ${formatCurrency(120, { currency: "EUR" })}`);
     setConfiguredCurrencyCode("INR");
   });

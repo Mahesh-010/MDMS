@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Loader } from '../../shared/components/Loader'
 import { PageHeader } from '../../shared/components/PageHeader'
 import { formatCurrency } from '../../shared/utils/formatCurrency'
+import { formatDateTime } from '../../shared/utils/formatDate'
 import type { Bill, Payment } from '../../shared/types'
 import { getBillDetails } from '../services/billsService'
 import { getCustomerPayment } from '../services/paymentService'
@@ -12,17 +13,6 @@ import './PaymentPage.css'
 interface PaymentResult {
   payment: Payment
   bill: Bill
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Kolkata',
-  }).format(new Date(value))
 }
 
 export default function PaymentResultPage() {
@@ -99,7 +89,7 @@ export default function PaymentResultPage() {
           </div>
           <div>
             <dt>Date</dt>
-            <dd>{formatDate(payment.createdAt)}</dd>
+            <dd>{formatDateTime(payment.createdAt)}</dd>
           </div>
           <div>
             <dt>Bill</dt>

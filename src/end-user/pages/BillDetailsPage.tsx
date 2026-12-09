@@ -4,6 +4,7 @@ import { PageHeader } from "../../shared/components/PageHeader";
 import { StatCard } from "../../shared/components/StatCard";
 import { StatusBadge } from "../../shared/components/StatusBadge";
 import { formatCurrency } from "../../shared/utils/formatCurrency";
+import { formatDate, formatDateTime } from "../../shared/utils/formatDate";
 import { Loader } from "../../shared/components/Loader";
 import { getBillDetails } from "../services/billsService";
 import type { BillDetailsData } from "../services/billsService";
@@ -16,15 +17,6 @@ import {
   getRoundedEnergySlabCharges,
 } from "../../shared/utils/billing";
 import "./BillDetailsPage.css";
-
-function formatDate(date: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
-}
 
 function getStatusLabel(status: BillStatus): "Paid" | "Pending" | "Overdue" {
   if (status === "paid") return "Paid";
@@ -251,7 +243,7 @@ export default function BillDetailsPage() {
           value={getStatusLabel(bill.status)}
           hint={
             bill.paidAt
-              ? `Paid on ${formatDate(bill.paidAt)}`
+              ? `Paid on ${formatDateTime(bill.paidAt)}`
               : "Payment date not recorded"
           }
         />
@@ -402,7 +394,7 @@ export default function BillDetailsPage() {
           <div>
             <span>Payment Date</span>
             <strong>
-              {bill.paidAt ? formatDate(bill.paidAt) : "Not recorded"}
+              {bill.paidAt ? formatDateTime(bill.paidAt) : "Not recorded"}
             </strong>
           </div>
         </div>

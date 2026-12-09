@@ -119,7 +119,7 @@ export default function AuditLogsPage() {
       "Details",
     ];
     const rows = filteredLogs.map((log) => [
-      log.createdAt,
+      formatDateTime(log.createdAt),
       log.userName,
       log.userId,
       log.userRole,

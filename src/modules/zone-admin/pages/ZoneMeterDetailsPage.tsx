@@ -5,6 +5,7 @@ import { Loader } from "../../../shared/components/Loader";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { Toast, type ToastVariant } from "../../../shared/components/Toast";
 import { formatCurrency } from "../../../shared/utils/formatCurrency";
+import { formatDate, formatDateTime } from "../../../shared/utils/formatDate";
 import type { MeterStatus } from "../../../shared/types";
 import { MeterFormModal } from "../components/MeterFormModal";
 import {
@@ -26,14 +27,6 @@ interface ToastMessage {
   title: string;
   message: string;
   variant: ToastVariant;
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
 }
 
 export default function ZoneMeterDetailsPage() {
@@ -309,7 +302,7 @@ export default function ZoneMeterDetailsPage() {
                 <div>
                   <strong>{alert.title}</strong>
                   <p>{alert.message}</p>
-                  <small>{formatDate(alert.createdAt)} · {alert.status}</small>
+                  <small>{formatDateTime(alert.createdAt)} · {alert.status}</small>
                 </div>
               </article>
             ))}

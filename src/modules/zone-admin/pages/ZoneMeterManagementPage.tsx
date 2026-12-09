@@ -9,6 +9,7 @@ import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Toast, type ToastVariant } from "../../../shared/components/Toast";
 import { ConfirmDialog } from "../../../shared/components/ConfirmDialog";
+import { formatDate } from "../../../shared/utils/formatDate";
 import type { Meter, MeterStatus, User } from "../../../shared/types";
 import { CsvImportModal } from "../components/CsvImportModal";
 import { MeterFormModal } from "../components/MeterFormModal";
@@ -49,14 +50,6 @@ function formatReading(value: number): string {
   return `${new Intl.NumberFormat("en-IN", {
     maximumFractionDigits: 2,
   }).format(value)} kWh`;
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
 }
 
 interface MeterTableRecord extends ZoneMeterRecord {
@@ -374,7 +367,7 @@ export default function ZoneMeterManagementPage() {
             meter.ownerId,
             meter.tariffCategory ?? "",
             meter.address ?? "",
-            meter.installedAt,
+            formatDate(meter.installedAt),
             statusLabels[meter.status],
           ]),
         ],

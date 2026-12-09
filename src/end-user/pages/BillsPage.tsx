@@ -7,6 +7,7 @@ import { Pagination } from "../../shared/components/Pagination";
 import { Loader } from "../../shared/components/Loader";
 import { EmptyState } from "../../shared/components/EmptyState";
 import { formatCurrency } from "../../shared/utils/formatCurrency";
+import { formatDate, formatDateTime } from "../../shared/utils/formatDate";
 import {
   getCustomerBills,
   type BillSortOrder,
@@ -28,15 +29,6 @@ const EMPTY_SUMMARY = {
   overdue: 0,
   outstanding: 0,
 };
-
-function formatDate(date: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
-}
 
 function getStatusLabel(status: BillStatus): "Paid" | "Pending" | "Overdue" {
   if (status === "paid") return "Paid";
@@ -337,7 +329,7 @@ export default function BillsPage() {
                             {payment.billId}
                           </Link>
                         </td>
-                        <td>{formatDate(payment.createdAt)}</td>
+                        <td>{formatDateTime(payment.createdAt)}</td>
                         <td>
                           {payment.method === "netBanking"
                             ? "Net banking"

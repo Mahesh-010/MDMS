@@ -9,6 +9,7 @@ import type {
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
+import { formatDateTime } from "../../../shared/utils/formatDate";
 import { createAuditLog } from "../../enterprise-admin/services/enterpriseOperationsService";
 import { Modal } from "../components/Modal";
 import {
@@ -31,13 +32,6 @@ const EMPTY_STATS: ZoneAlertStats = {
   acknowledged: 0,
   resolved: 0,
 };
-
-function formatDateTime(value: string): string {
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime())
-    ? "Invalid date"
-    : parsed.toLocaleString("en-IN");
-}
 
 export default function ZoneAlertsPage() {
   const navigate = useNavigate();

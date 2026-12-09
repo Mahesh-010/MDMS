@@ -6,6 +6,7 @@ import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
 import { usePolling } from "../../../shared/hooks/usePolling";
 import { formatCurrency } from "../../../shared/utils/formatCurrency";
+import { formatDateTime, formatTime } from "../../../shared/utils/formatDate";
 
 import {
   getZoneDashboard,
@@ -18,22 +19,6 @@ function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-IN", {
     maximumFractionDigits: 1,
   }).format(value);
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function formatTime(value: string): string {
-  return new Intl.DateTimeFormat("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-    second: "2-digit",
-  }).format(new Date(value));
 }
 
 function getErrorMessage(error: unknown): string {
@@ -237,7 +222,7 @@ export default function ZoneDashboardPage() {
                     <strong>{alert.title}</strong>
 
                     <small>
-                      {formatDate(alert.createdAt)}
+                      {formatDateTime(alert.createdAt)}
                       {" · "}
                       {alert.status}
                     </small>

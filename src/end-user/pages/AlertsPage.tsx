@@ -5,6 +5,7 @@ import { Loader } from "../../shared/components/Loader";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { StatCard } from "../../shared/components/StatCard";
 import { Toast } from "../../shared/components/Toast";
+import { formatDateTime } from "../../shared/utils/formatDate";
 import type {
   Alert,
   AlertSeverity,
@@ -26,16 +27,6 @@ import "./AlertsPage.css";
 type ActiveTab = "alerts" | "notifications";
 type SeverityFilter = "all" | AlertSeverity;
 type StatusFilter = "all" | AlertStatus;
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
-}
 
 function severityLabel(severity: AlertSeverity) {
   return severity.charAt(0).toUpperCase() + severity.slice(1);
@@ -485,7 +476,7 @@ export default function AlertsPage() {
 
                       {alert.meterId && <span>Meter: {alert.meterId}</span>}
 
-                      <span>{formatDate(alert.createdAt)}</span>
+                      <span>{formatDateTime(alert.createdAt)}</span>
                     </div>
                   </div>
                 </article>
@@ -542,7 +533,7 @@ export default function AlertsPage() {
                             {notification.title}
                           </span>
                           <time dateTime={notification.createdAt}>
-                            {formatDate(notification.createdAt)}
+                            {formatDateTime(notification.createdAt)}
                           </time>
                         </div>
                       </button>
@@ -557,11 +548,11 @@ export default function AlertsPage() {
                         <h3>{selectedNotification.title}</h3>
                         <div className="notification-meta">
                           <span>
-                            Received {formatDate(selectedNotification.createdAt)}
+                            Received {formatDateTime(selectedNotification.createdAt)}
                           </span>
                           <span>
                             {selectedNotification.readAt
-                              ? `Read ${formatDate(selectedNotification.readAt)}`
+                              ? `Read ${formatDateTime(selectedNotification.readAt)}`
                               : "Unread"}
                           </span>
                         </div>

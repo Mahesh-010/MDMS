@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf'
 import { formatCurrency } from '../../shared/utils/formatCurrency'
+import { formatDate, formatDateTime } from '../../shared/utils/formatDate'
 import { tariff } from '../../shared/config/tariff'
 import {
   calculateBill,
@@ -7,15 +8,6 @@ import {
   getRoundedEnergySlabCharges,
 } from '../../shared/utils/billing'
 import type { BillDetailsData } from './billsService'
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`))
-}
 
 export function downloadBillPdf(details: BillDetailsData): void {
   const { bill, customer, meter, zone } = details
@@ -72,7 +64,7 @@ export function downloadBillPdf(details: BillDetailsData): void {
   pdf.text('Electricity Bill', left, y)
   pdf.setFont('helvetica', 'normal')
   pdf.setFontSize(10)
-  pdf.text(`Generated ${formatDate(new Date().toISOString())}`, right, y, {
+  pdf.text(`Generated ${formatDateTime(new Date())}`, right, y, {
     align: 'right',
   })
   y += 12
@@ -85,7 +77,7 @@ export function downloadBillPdf(details: BillDetailsData): void {
     `Status: ${bill.status}`,
     `Issued: ${formatDate(bill.issuedAt)}`,
     `Due: ${formatDate(bill.dueAt)}`,
-    `Paid: ${bill.paidAt ? formatDate(bill.paidAt) : 'Not recorded'}`,
+    `Paid: ${bill.paidAt ? formatDateTime(bill.paidAt) : 'Not recorded'}`,
   ])
   addSection('Customer Details', [
     `Name: ${customer.name}`,

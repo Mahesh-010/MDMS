@@ -6,6 +6,7 @@ import {
 } from "../../../shared/services/consumptionAnalytics";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { formatCurrency } from "../../../shared/utils/formatCurrency";
+import { formatDate } from "../../../shared/utils/formatDate";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
 import { getZoneReportData } from "../services/zoneAdminService";
@@ -101,15 +102,6 @@ function formatNumber(amount: number): string {
   }).format(amount);
 }
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`));
-}
-
 function defaultDateRange(data: ZoneReportData): { start: string; end: string } {
   const end =
     data.dailyReadings.reduce(
@@ -146,7 +138,7 @@ function downloadCsv(
   }
   const rows: (string | number)[][] = [
     ["Zone consumption report", data.zone.name],
-    ["Period", `${startDate} to ${endDate}`],
+    ["Period", `${formatDate(startDate)} to ${formatDate(endDate)}`],
     [],
     ["Meter ID", "Serial number", "Customer", "Total consumption (kWh)"],
     ...selectedMeters.map((meter) => [
@@ -159,7 +151,7 @@ function downloadCsv(
     [],
     ["Date", "Meter ID", "Serial number", "Consumption (kWh)"],
     ...points.map((point) => [
-      point.periodStart,
+      formatDate(point.periodStart),
       point.meterId,
       selectedMeters.find((meter) => meter.id === point.meterId)
         ?.serialNumber ?? point.meterId,
@@ -244,7 +236,7 @@ async function downloadPdf(
     const serial =
       selectedMeters.find((meter) => meter.id === point.meterId)?.serialNumber ??
       point.meterId;
-    pdf.text(point.periodStart, 15, y);
+    pdf.text(formatDate(point.periodStart), 15, y);
     pdf.text(serial.slice(0, 30), 60, y);
     pdf.text(formatNumber(point.unitsKwh), 190, y, { align: "right" });
     y += 6;

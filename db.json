@@ -1341,7 +1341,7 @@
       "serialNumber": "MDMS-UDP-000051",
       "ownerId": "customer-027",
       "zoneId": "zone-udupi",
-      "status": "active",
+      "status": "inactive",
       "installedAt": "2023-11-18",
       "latestReadingKwh": 19559.12
     },
@@ -2437,7 +2437,7 @@
       "amount": 1993.13,
       "currency": "INR",
       "unitsConsumedKwh": 265.75,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00045",
@@ -2480,7 +2480,7 @@
       "amount": 3280.95,
       "currency": "INR",
       "unitsConsumedKwh": 437.46,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00048",
@@ -2508,7 +2508,7 @@
       "amount": 5367.9,
       "currency": "INR",
       "unitsConsumedKwh": 715.72,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00050",
@@ -2551,7 +2551,7 @@
       "amount": 3752.63,
       "currency": "INR",
       "unitsConsumedKwh": 500.35,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00053",
@@ -2867,7 +2867,7 @@
       "amount": 4757.7,
       "currency": "INR",
       "unitsConsumedKwh": 634.36,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00075",
@@ -4257,7 +4257,7 @@
       "amount": 5054.18,
       "currency": "INR",
       "unitsConsumedKwh": 673.89,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00172",
@@ -4300,7 +4300,7 @@
       "amount": 4841.93,
       "currency": "INR",
       "unitsConsumedKwh": 645.59,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00175",
@@ -4343,7 +4343,7 @@
       "amount": 4971.82,
       "currency": "INR",
       "unitsConsumedKwh": 662.91,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00178",
@@ -4415,7 +4415,7 @@
       "amount": 3977.1,
       "currency": "INR",
       "unitsConsumedKwh": 530.28,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00183",
@@ -4458,7 +4458,7 @@
       "amount": 5161.95,
       "currency": "INR",
       "unitsConsumedKwh": 688.26,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00186",
@@ -5848,7 +5848,7 @@
       "amount": 3892.65,
       "currency": "INR",
       "unitsConsumedKwh": 519.02,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00283",
@@ -5891,7 +5891,7 @@
       "amount": 5257.13,
       "currency": "INR",
       "unitsConsumedKwh": 700.95,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00286",
@@ -5963,7 +5963,7 @@
       "amount": 3394.58,
       "currency": "INR",
       "unitsConsumedKwh": 452.61,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00291",
@@ -6006,7 +6006,7 @@
       "amount": 5016.3,
       "currency": "INR",
       "unitsConsumedKwh": 668.84,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00294",
@@ -6722,7 +6722,7 @@
       "amount": 4626.38,
       "currency": "INR",
       "unitsConsumedKwh": 616.85,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00344",
@@ -7439,7 +7439,7 @@
       "amount": 5262.68,
       "currency": "INR",
       "unitsConsumedKwh": 701.69,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00394",
@@ -7511,7 +7511,7 @@
       "amount": 4455.15,
       "currency": "INR",
       "unitsConsumedKwh": 594.02,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00399",
@@ -7640,7 +7640,7 @@
       "amount": 5396.47,
       "currency": "INR",
       "unitsConsumedKwh": 719.53,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00408",
@@ -8313,7 +8313,7 @@
       "amount": 2230.65,
       "currency": "INR",
       "unitsConsumedKwh": 297.42,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00455",
@@ -8543,7 +8543,7 @@
       "amount": 3910.72,
       "currency": "INR",
       "unitsConsumedKwh": 521.43,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00471",
@@ -8586,7 +8586,7 @@
       "amount": 2962.72,
       "currency": "INR",
       "unitsConsumedKwh": 395.03,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00474",
@@ -8629,7 +8629,7 @@
       "amount": 3351.3,
       "currency": "INR",
       "unitsConsumedKwh": 446.84,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00477",
@@ -8672,7 +8672,7 @@
       "amount": 4778.4,
       "currency": "INR",
       "unitsConsumedKwh": 637.12,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00480",
@@ -8829,7 +8829,7 @@
       "amount": 4727.93,
       "currency": "INR",
       "unitsConsumedKwh": 630.39,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00491",
@@ -9188,7 +9188,7 @@
       "amount": 4119.75,
       "currency": "INR",
       "unitsConsumedKwh": 549.3,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00516",
@@ -9216,7 +9216,7 @@
       "amount": 4520.02,
       "currency": "INR",
       "unitsConsumedKwh": 602.67,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00518",
@@ -9259,7 +9259,7 @@
       "amount": 2818.5,
       "currency": "INR",
       "unitsConsumedKwh": 375.8,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00521",
@@ -9302,7 +9302,7 @@
       "amount": 2205.07,
       "currency": "INR",
       "unitsConsumedKwh": 294.01,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00524",
@@ -9345,7 +9345,7 @@
       "amount": 4206.07,
       "currency": "INR",
       "unitsConsumedKwh": 560.81,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00527",
@@ -9976,7 +9976,7 @@
       "amount": 3012.53,
       "currency": "INR",
       "unitsConsumedKwh": 401.67,
-      "status": "pending"
+      "status": "overdue"
     },
     {
       "id": "bill-00571",
@@ -245152,6 +245152,276 @@
       "entityId": "payment-ba6f5cac-78f0-4730-8923-26c20249a993",
       "details": "Payment MDMS-6FB210C4585E settled bill bill-00003 for INR 2273.80 via upi.",
       "createdAt": "2026-12-09T05:06:48.647Z"
+    },
+    {
+      "id": "vsFYTX0zERY",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "session_expired",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "Session ended after expiry or inactivity timeout.",
+      "createdAt": "2026-12-09T05:22:59.506Z"
+    },
+    {
+      "id": "-j3UkAwAQsQ",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-09T05:32:35.013Z"
+    },
+    {
+      "id": "KrNVpntwdcg",
+      "userId": "system",
+      "zoneId": "zone-mangalore",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00044",
+      "details": "Bill bill-00044 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:27.952Z"
+    },
+    {
+      "id": "T-t55RLaiyA",
+      "userId": "system",
+      "zoneId": "zone-mangalore",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00047",
+      "details": "Bill bill-00047 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:27.960Z"
+    },
+    {
+      "id": "C_stKfxfasQ",
+      "userId": "system",
+      "zoneId": "zone-mangalore",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00052",
+      "details": "Bill bill-00052 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:27.963Z"
+    },
+    {
+      "id": "JDNvI5Scd8Y",
+      "userId": "system",
+      "zoneId": "zone-udupi",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00174",
+      "details": "Bill bill-00174 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:27.965Z"
+    },
+    {
+      "id": "ouf8VWqZWPc",
+      "userId": "system",
+      "zoneId": "zone-mangalore",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00074",
+      "details": "Bill bill-00074 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:27.967Z"
+    },
+    {
+      "id": "yHA3cnXP8F8",
+      "userId": "system",
+      "zoneId": "zone-mangalore",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00049",
+      "details": "Bill bill-00049 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:27.968Z"
+    },
+    {
+      "id": "YCw6uSvRZi4",
+      "userId": "system",
+      "zoneId": "zone-udupi",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00177",
+      "details": "Bill bill-00177 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:29.794Z"
+    },
+    {
+      "id": "k7lEKjBxVEw",
+      "userId": "system",
+      "zoneId": "zone-udupi",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00182",
+      "details": "Bill bill-00182 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:29.797Z"
+    },
+    {
+      "id": "74BOWNndWq4",
+      "userId": "system",
+      "zoneId": "zone-udupi",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00185",
+      "details": "Bill bill-00185 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:29.809Z"
+    },
+    {
+      "id": "2nkle1Q3yTM",
+      "userId": "system",
+      "zoneId": "zone-udupi",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00282",
+      "details": "Bill bill-00282 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:29.812Z"
+    },
+    {
+      "id": "etL3tfkT-lk",
+      "userId": "system",
+      "zoneId": "zone-udupi",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00285",
+      "details": "Bill bill-00285 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:29.815Z"
+    },
+    {
+      "id": "2xoEVcXm_rw",
+      "userId": "system",
+      "zoneId": "zone-surathkal",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00343",
+      "details": "Bill bill-00343 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:35.443Z"
+    },
+    {
+      "id": "iDV0RB97z40",
+      "userId": "system",
+      "zoneId": "zone-udupi",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00171",
+      "details": "Bill bill-00171 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:29.824Z"
+    },
+    {
+      "id": "oTQJMK8Hnww",
+      "userId": "system",
+      "zoneId": "zone-surathkal",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00293",
+      "details": "Bill bill-00293 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:35.436Z"
+    },
+    {
+      "id": "8qjfAo_pCTI",
+      "userId": "system",
+      "zoneId": "zone-surathkal",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00393",
+      "details": "Bill bill-00393 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:35.448Z"
+    },
+    {
+      "id": "7SV1Pb14cXs",
+      "userId": "system",
+      "zoneId": "zone-surathkal",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00290",
+      "details": "Bill bill-00290 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:35.453Z"
+    },
+    {
+      "id": "YPAHSA3vGgQ",
+      "userId": "system",
+      "zoneId": "zone-mulki",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00445",
+      "details": "Bill bill-00445 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:37.529Z"
+    },
+    {
+      "id": "vW3hS-ekZzo",
+      "userId": "system",
+      "zoneId": "zone-surathkal",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00398",
+      "details": "Bill bill-00398 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:35.450Z"
+    },
+    {
+      "id": "v78LjnYpSQI",
+      "userId": "system",
+      "zoneId": "zone-surathkal",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00407",
+      "details": "Bill bill-00407 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:35.452Z"
+    },
+    {
+      "id": "kfbB6qYg53A",
+      "userId": "system",
+      "zoneId": "zone-mulki",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00473",
+      "details": "Bill bill-00473 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:39.221Z"
+    },
+    {
+      "id": "I-7a-TbWeBc",
+      "userId": "system",
+      "zoneId": "zone-mulki",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00448",
+      "details": "Bill bill-00448 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:37.536Z"
+    },
+    {
+      "id": "bRI_-jfJfwo",
+      "userId": "system",
+      "zoneId": "zone-mulki",
+      "action": "bill_marked_overdue",
+      "entityType": "Bill",
+      "entityId": "bill-00479",
+      "details": "Bill bill-00479 was marked overdue after its due date passed.",
+      "createdAt": "2026-12-09T05:33:39.235Z"
+    },
+    {
+      "id": "Jgxye4F7PWY",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-09T05:35:39.321Z"
+    },
+    {
+      "id": "Xff2tqZS5wc",
+      "userId": "enterprise-001",
+      "zoneId": "zone-udupi",
+      "action": "CHANGE_METER_STATUS",
+      "entityType": "Meter",
+      "entityId": "meter-0051",
+      "details": "Changed MDMS-UDP-000051 status from active to inactive.",
+      "createdAt": "2026-12-09T05:36:11.414Z"
+    },
+    {
+      "id": "Q5u0j4t523w",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-09T05:36:53.415Z"
     }
   ],
   "settings": [

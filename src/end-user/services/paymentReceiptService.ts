@@ -1,25 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { formatCurrency } from '../../shared/utils/formatCurrency'
+import { formatDate, formatDateTime } from '../../shared/utils/formatDate'
 import type { Bill, Payment } from '../../shared/types'
-
-function formatMonth(value: string): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`))
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Kolkata',
-  }).format(new Date(value))
-}
 
 export function downloadPaymentReceipt(payment: Payment, bill: Bill): void {
   const pdf = new jsPDF()
@@ -40,9 +22,9 @@ export function downloadPaymentReceipt(payment: Payment, bill: Bill): void {
     `Status: Successful`,
     `Transaction ID: ${payment.transactionId}`,
     `Bill ID: ${bill.id}`,
-    `Billing month: ${formatMonth(bill.periodStart)}`,
+    `Billing period: ${formatDate(bill.periodStart)} to ${formatDate(bill.periodEnd)}`,
     `Units consumed: ${bill.unitsConsumedKwh.toLocaleString('en-IN')} kWh`,
-    `Payment date: ${formatDate(payment.createdAt)}`,
+    `Payment date: ${formatDateTime(payment.createdAt)}`,
     `Payment method: ${payment.method === 'netBanking' ? 'Net banking' : payment.method.toUpperCase()}`,
     `Amount: ${formatCurrency(payment.amount, bill.currency)}`,
   ]

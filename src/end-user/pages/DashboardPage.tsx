@@ -6,6 +6,7 @@ import { Loader } from '../../shared/components/Loader'
 import { PageHeader } from '../../shared/components/PageHeader'
 import { StatCard } from '../../shared/components/StatCard'
 import { formatCurrency } from '../../shared/utils/formatCurrency'
+import { formatDate, formatDateTime, formatTime } from '../../shared/utils/formatDate'
 import type { TimeRange } from '../../shared/components/TimeRangeToggle'
 import { usePolling } from '../../shared/hooks/usePolling'
 import {
@@ -31,25 +32,6 @@ function formatConsumption(value: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })} kWh`
-}
-
-function formatDate(value: string | null | undefined): string {
-  if (!value) return 'Date unavailable'
-
-  return new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`))
-}
-
-function formatTime(value: string): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-  }).format(new Date(value))
 }
 
 function areSeriesEqual(
@@ -217,12 +199,7 @@ export default function DashboardPage() {
           <span className="dashboard-eyebrow">CUSTOMER OVERVIEW</span>
           <h2>Welcome back, {profile.name}</h2>
           <p>
-            {new Intl.DateTimeFormat('en-IN', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            }).format(new Date())}
+            {formatDate(new Date())}
           </p>
         </div>
         <div className="dashboard-welcome-meta">
@@ -266,7 +243,7 @@ export default function DashboardPage() {
           value={lastPayment ? formatCurrency(lastPayment.amount, { currency: lastPayment.currency }) : 'No payments'}
           hint={
             lastPayment?.paidAt
-              ? `Paid ${formatDate(lastPayment.paidAt)}`
+              ? `Paid ${formatDateTime(lastPayment.paidAt)}`
               : 'Payment date is not recorded.'
           }
         />
