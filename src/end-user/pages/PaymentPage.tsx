@@ -16,7 +16,7 @@ import {
 } from '../services/paymentService'
 import './PaymentPage.css'
 
-type PaymentFormErrors = Partial<Record<'upiId' | 'cardNumber' | 'bank', string>>
+type PaymentFormErrors = Partial<Record<'upiId' | 'cardNumber' | 'cardExpiry' | 'cardCvv' | 'bank', string>>
 
 function formatMonth(value: string): string {
   return new Intl.DateTimeFormat('en-IN', {
@@ -39,6 +39,8 @@ export default function PaymentPage() {
   const [method, setMethod] = useState<PaymentMethod>('upi')
   const [upiId, setUpiId] = useState('')
   const [cardNumber, setCardNumber] = useState('')
+  const [cardExpiry, setCardExpiry] = useState('')
+  const [cardCvv, setCardCvv] = useState('')
   const [bank, setBank] = useState('')
   const [errors, setErrors] = useState<PaymentFormErrors>({})
   const [paymentError, setPaymentError] = useState<string | null>(null)
@@ -70,6 +72,12 @@ export default function PaymentPage() {
     }
     if (method === 'card' && !validateDemoCardNumber(cardNumber)) {
       next.cardNumber = 'Enter a 16-digit demo card number beginning with 9999.'
+    }
+    if (method === 'card' && !/^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiry)) {
+      next.cardExpiry = 'Enter a valid expiry date (MM/YY).'
+    }
+    if (method === 'card' && !/^\d{3}$/.test(cardCvv)) {
+      next.cardCvv = 'Enter a valid 3-digit CVV.'
     }
     if (method === 'netBanking' && !validateNetBankingBank(bank)) {
       next.bank = 'Select a bank to continue.'
@@ -103,6 +111,8 @@ export default function PaymentPage() {
       })
       setHasSucceeded(true)
       setCardNumber('')
+      setCardExpiry('')
+      setCardCvv('')
       setUpiId('')
       setBank('')
       navigate(`/user/payment-result/${encodeURIComponent(result.id)}`, {
@@ -211,7 +221,11 @@ export default function PaymentPage() {
                   disabled={processing || hasSucceeded}
                   onChange={() => {
                     setMethod(value)
-                    if (value !== 'card') setCardNumber('')
+                    if (value !== 'card') {
+                      setCardNumber('')
+                      setCardExpiry('')
+                      setCardCvv('')
+                    }
                     setErrors({})
                     setPaymentError(null)
                   }}
@@ -240,22 +254,62 @@ export default function PaymentPage() {
             )}
 
             {method === 'card' && (
-              <label className="payment-field">
-                <span>Demo card number</span>
-                <input
-                  autoComplete="off"
-                  disabled={processing || hasSucceeded}
-                  inputMode="numeric"
-                  maxLength={19}
-                  value={cardNumber.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ')}
-                  onChange={(event) => setCardNumber(event.target.value.replace(/\D/g, '').slice(0, 16))}
-                  aria-invalid={Boolean(errors.cardNumber)}
-                  aria-describedby={errors.cardNumber ? 'payment-card-error' : 'payment-card-help'}
-                  placeholder="9999 1234 5678 9012"
-                />
-                <small id="payment-card-help">Use a fake number beginning 9999. Enter 9999 0000 0000 0000 to test decline.</small>
-                {errors.cardNumber && <small className="payment-field-error" id="payment-card-error">{errors.cardNumber}</small>}
-              </label>
+              <>
+                <label className="payment-field">
+                  <span>Demo card number</span>
+                  <input
+                    autoComplete="off"
+                    disabled={processing || hasSucceeded}
+                    inputMode="numeric"
+                    maxLength={19}
+                    value={cardNumber.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ')}
+                    onChange={(event) => setCardNumber(event.target.value.replace(/\D/g, '').slice(0, 16))}
+                    aria-invalid={Boolean(errors.cardNumber)}
+                    aria-describedby={errors.cardNumber ? 'payment-card-error' : 'payment-card-help'}
+                    placeholder="9999 1234 5678 9012"
+                  />
+                  <small id="payment-card-help">Use a fake number beginning 9999. Enter 9999 0000 0000 0000 to test decline.</small>
+                  {errors.cardNumber && <small className="payment-field-error" id="payment-card-error">{errors.cardNumber}</small>}
+                </label>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <label className="payment-field">
+                    <span>Expiry (MM/YY)</span>
+                    <input
+                      autoComplete="off"
+                      disabled={processing || hasSucceeded}
+                      inputMode="numeric"
+                      maxLength={5}
+                      value={cardExpiry}
+                      onChange={(event) => {
+                        const digits = event.target.value.replace(/\D/g, '').slice(0, 4)
+                        setCardExpiry(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits)
+                      }}
+                      aria-invalid={Boolean(errors.cardExpiry)}
+                      aria-describedby={errors.cardExpiry ? 'payment-expiry-error' : undefined}
+                      placeholder="12/28"
+                    />
+                    {errors.cardExpiry && <small className="payment-field-error" id="payment-expiry-error">{errors.cardExpiry}</small>}
+                  </label>
+
+                  <label className="payment-field">
+                    <span>CVV</span>
+                    <input
+                      autoComplete="off"
+                      disabled={processing || hasSucceeded}
+                      inputMode="numeric"
+                      maxLength={3}
+                      type="password"
+                      value={cardCvv}
+                      onChange={(event) => setCardCvv(event.target.value.replace(/\D/g, '').slice(0, 3))}
+                      aria-invalid={Boolean(errors.cardCvv)}
+                      aria-describedby={errors.cardCvv ? 'payment-cvv-error' : undefined}
+                      placeholder="123"
+                    />
+                    {errors.cardCvv && <small className="payment-field-error" id="payment-cvv-error">{errors.cardCvv}</small>}
+                  </label>
+                </div>
+              </>
             )}
 
             {method === 'netBanking' && (

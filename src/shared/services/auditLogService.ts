@@ -30,3 +30,21 @@ export function recordAuditEventBestEffort(input: AuditEventInput): void {
     console.error("Failed to save audit event:", error);
   });
 }
+
+/**
+ * Standard audit helper: logAudit(userId, action, resource, status)
+ */
+export function logAudit(
+  userId: string,
+  action: string,
+  resource: string,
+  status: "success" | "failure" | string = "success",
+): void {
+  recordAuditEventBestEffort({
+    userId: userId || "system",
+    action,
+    entityType: resource,
+    entityId: resource,
+    details: `${action} on ${resource} (${status})`,
+  });
+}
