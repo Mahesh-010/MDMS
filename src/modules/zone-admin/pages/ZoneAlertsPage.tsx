@@ -6,6 +6,7 @@ import type {
   AlertSeverity,
   AlertStatus,
 } from "../../../shared/types";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
@@ -35,6 +36,7 @@ const EMPTY_STATS: ZoneAlertStats = {
 };
 
 export default function ZoneAlertsPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate();
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [severity, setSeverity] = useState<AlertFilter<AlertSeverity>>("all");

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { useAuth } from "../../../auth/context/useAuth";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { TablePagination } from "../../../shared/components/TablePagination";
@@ -17,6 +18,7 @@ import type { ApiTableResult } from "../services/apiTableService";
 import "./EnterpriseOperations.css";
 
 export default function AuditLogsPage() {
+  const { t } = useTranslation()
   const [logs, setLogs] = useState<AuditLogRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

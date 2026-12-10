@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
@@ -28,6 +29,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function ZoneDashboardPage() {
+  const { t } = useTranslation()
   const [data, setData] = useState<ZoneDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

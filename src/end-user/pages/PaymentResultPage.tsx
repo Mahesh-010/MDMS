@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Loader } from '../../shared/components/Loader'
 import { PageHeader } from '../../shared/components/PageHeader'
 import { formatCurrency } from '../../shared/utils/formatCurrency'
@@ -16,6 +17,7 @@ interface PaymentResult {
 }
 
 export default function PaymentResultPage() {
+  const { t } = useTranslation()
   const { paymentId = '' } = useParams<{ paymentId: string }>()
   const [result, setResult] = useState<PaymentResult | null>(null)
   const [loading, setLoading] = useState(true)

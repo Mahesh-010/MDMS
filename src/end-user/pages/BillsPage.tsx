@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { StatCard } from "../../shared/components/StatCard";
 import { StatusBadge } from "../../shared/components/StatusBadge";
@@ -52,6 +53,7 @@ function parseSort(value: string | null): BillSortOrder {
 }
 
 export default function BillsPage() {
+  const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSearch = searchParams.get("search") ?? "";
   const currentPage = parsePage(searchParams.get("page"));
@@ -198,7 +200,7 @@ export default function BillsPage() {
   if (loading && !hasLoaded) {
     return (
       <div className="bills-loading">
-        <Loader label="Loading bills and payments..." size="large" />
+        <Loader label={t("bills.loading")} size="large" />
       </div>
     );
   }
@@ -207,18 +209,18 @@ export default function BillsPage() {
     return (
       <div className="bills-page">
         <PageHeader
-          title="Bills & Payments"
-          subtitle="View your electricity bills and payment history."
+          title={t("pages.bills")}
+          subtitle={t("bills.subtitle")}
         />
         <div className="bills-error" role="alert">
-          <h2>Unable to load bills</h2>
+          <h2>{t("bills.unableToLoadBills")}</h2>
           <p>{error}</p>
           <button
             className="ui-button ui-button--primary"
             type="button"
             onClick={retry}
           >
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       </div>

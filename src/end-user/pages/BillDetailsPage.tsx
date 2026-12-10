@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { StatCard } from "../../shared/components/StatCard";
 import { StatusBadge } from "../../shared/components/StatusBadge";
@@ -25,6 +26,7 @@ function getStatusLabel(status: BillStatus): "Paid" | "Pending" | "Overdue" {
 }
 
 export default function BillDetailsPage() {
+  const { t } = useTranslation()
   const { billId } = useParams<{ billId: string }>();
 
   const [details, setDetails] = useState<BillDetailsData | null>(null);

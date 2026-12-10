@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Loader } from '../../shared/components/Loader'
 import { PageHeader } from '../../shared/components/PageHeader'
 import { formatCurrency } from '../../shared/utils/formatCurrency'
@@ -31,6 +32,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function PaymentPage() {
+  const { t } = useTranslation()
   const { billId = '' } = useParams<{ billId: string }>()
   const navigate = useNavigate()
   const [summary, setSummary] = useState<PaymentBillSummary | null>(null)

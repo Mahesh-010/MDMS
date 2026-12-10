@@ -378,9 +378,9 @@ export function Header({
             value={i18n.language}
             onChange={(event) => handleLanguageChange(event.target.value)}
           >
-            <option value="en">EN</option>
-            <option value="hi">हिं</option>
-            <option value="kn">ಕನ್ನಡ</option>
+            <option value="en">{t('languageSelector.english')}</option>
+            <option value="hi">{t('languageSelector.hindi')}</option>
+            <option value="kn">{t('languageSelector.kannada')}</option>
           </select>
         </label>
 

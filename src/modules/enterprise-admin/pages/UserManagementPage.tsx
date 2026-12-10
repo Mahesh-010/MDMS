@@ -10,6 +10,7 @@ import { StatCard } from "../../../shared/components/StatCard";
 import { TablePagination } from "../../../shared/components/TablePagination";
 import { useUrlTableState } from "../../../shared/hooks/useUrlTableState";
 import type { User, UserRole, Zone, RecordStatus } from "../../../shared/types";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../auth/context/useAuth";
 import { createAuditLog } from "../services/enterpriseOperationsService";
 import {
@@ -89,6 +90,7 @@ const initialUserForm: NewUserForm = {
 };
 
 export default function UserManagementPage() {
+  const { t } = useTranslation()
   const [users, setUsers] = useState<User[]>([]);
   const [zones, setZones] = useState<Zone[]>([]);
   const [loading, setLoading] = useState(true);

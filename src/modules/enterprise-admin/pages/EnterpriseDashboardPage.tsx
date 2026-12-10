@@ -15,6 +15,7 @@ import {
 } from "recharts";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { Input } from "../../../shared/components/Input";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../auth/context/useAuth";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Loader } from "../../../shared/components/Loader";
@@ -265,6 +266,7 @@ function areZonePerformanceEqual(
 }
 
 export default function EnterpriseDashboardPage() {
+  const { t } = useTranslation()
   const { user } = useAuth();
   const [data, setData] = useState<EnterpriseDashboardData | null>(null);
   const [summary, setSummary] = useState<EnterpriseDashboardSummary | null>(

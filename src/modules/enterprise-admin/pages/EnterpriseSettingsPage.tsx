@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { PageHeader } from "../../../shared/components/PageHeader";
+import { useTranslation } from "react-i18next";
 import type { Setting } from "../../../shared/types";
 import { useAuth } from "../../../auth/context/useAuth";
 import { createAuditLog } from "../services/enterpriseOperationsService";
@@ -24,6 +25,7 @@ const settingLabels: Record<string, string> = {
 };
 
 export default function EnterpriseSettingsPage() {
+  const { t } = useTranslation()
   const [settings, setSettings] = useState<Setting[]>([]);
   const [values, setValues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);

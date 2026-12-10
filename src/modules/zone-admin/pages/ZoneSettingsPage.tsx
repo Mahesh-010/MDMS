@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../../auth/context/useAuth";
 import type { Setting } from "../../../shared/types";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { Loader } from "../../../shared/components/Loader";
 import { Input } from "../../../shared/components/Input";
@@ -15,6 +16,7 @@ import "./ZoneAdminPages.css";
 const DAILY_THRESHOLD_KEY = "alert.dailyUsageThresholdKwh";
 
 export default function ZoneSettingsPage() {
+  const { t } = useTranslation()
   const [data, setData] = useState<ZoneSettingsData | null>(null);
   const [threshold, setThreshold] = useState("");
   const [loading, setLoading] = useState(true);

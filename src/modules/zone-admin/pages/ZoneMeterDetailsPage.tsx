@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ConfirmDialog } from "../../../shared/components/ConfirmDialog";
 import { Loader } from "../../../shared/components/Loader";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { Toast, type ToastVariant } from "../../../shared/components/Toast";
 import { formatCurrency } from "../../../shared/utils/formatCurrency";
@@ -30,6 +31,7 @@ interface ToastMessage {
 }
 
 export default function ZoneMeterDetailsPage() {
+  const { t } = useTranslation()
   const { meterId = "" } = useParams();
   const [data, setData] = useState<ZoneMeterDetails | null>(null);
   const [loading, setLoading] = useState(true);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { ChartCard } from '../../shared/components/ChartCard'
 import { EmptyState } from '../../shared/components/EmptyState'
 import { Loader } from '../../shared/components/Loader'
@@ -50,6 +51,7 @@ function areSeriesEqual(
 }
 
 export default function DashboardPage() {
+  const { t } = useTranslation()
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
   const [dashboardLoading, setDashboardLoading] = useState(true)
   const [dashboardError, setDashboardError] = useState<string | null>(null)
@@ -163,7 +165,7 @@ export default function DashboardPage() {
   if (dashboardLoading) {
     return (
       <div className="end-user-dashboard-loading">
-        <Loader label="Loading your dashboard…" size="large" />
+        <Loader label={t('dashboard.loading')} size="large" />
       </div>
     )
   }
@@ -171,11 +173,14 @@ export default function DashboardPage() {
   if (dashboardError || !dashboard) {
     return (
       <div className="end-user-dashboard">
-        <PageHeader title="Dashboard" subtitle="Your electricity usage at a glance." />
+        <PageHeader
+          title={t('pages.dashboard')}
+          subtitle={t('dashboard.subtitle')}
+        />
         <div className="dashboard-error" role="alert">
-          <p>{dashboardError ?? 'Dashboard data is not available.'}</p>
+          <p>{dashboardError ?? t('dashboard.dataUnavailable')}</p>
           <button className="ui-button ui-button--primary" onClick={handleRetry} type="button">
-            Try again
+            {t('common.tryAgain')}
           </button>
         </div>
       </div>
@@ -190,29 +195,29 @@ export default function DashboardPage() {
   return (
     <div className="end-user-dashboard">
       <PageHeader
-        title="Dashboard"
-        subtitle="Your electricity usage at a glance."
+        title={t('pages.dashboard')}
+        subtitle={t('dashboard.subtitle')}
       />
 
       <section className="dashboard-welcome" aria-label="Welcome">
         <div className="dashboard-welcome-copy">
-          <span className="dashboard-eyebrow">CUSTOMER OVERVIEW</span>
-          <h2>Welcome back, {profile.name}</h2>
+          <span className="dashboard-eyebrow">{t('dashboard.customerOverview')}</span>
+          <h2>{t('dashboard.welcomeBack', { name: profile.name })}</h2>
           <p>
             {formatDate(new Date())}
           </p>
         </div>
         <div className="dashboard-welcome-meta">
           <span>
-            <strong>Zone</strong>
-            {zone?.name ?? 'Not assigned'}
+            <strong>{t('common.zone')}</strong>
+            {zone?.name ?? t('common.notAssigned')}
           </span>
           <span>
-            <strong>Meter</strong>
-            {meter?.serialNumber ?? 'No meter assigned'}
+            <strong>{t('common.meter')}</strong>
+            {meter?.serialNumber ?? t('dashboard.noMeterAssigned')}
           </span>
           <span>
-            <strong>Last synced</strong>
+            <strong>{t('dashboard.lastSynced')}</strong>
             {formatTime(dashboard.lastSyncedAt)}
           </span>
         </div>
@@ -220,48 +225,48 @@ export default function DashboardPage() {
 
       <section className="dashboard-stats" aria-label="Account summary">
         <StatCard
-          label="Current consumption"
+          label={t('dashboard.currentConsumption')}
           value={
             summary.currentConsumptionKwh === null
               ? '—'
               : `${summary.currentConsumptionKwh.toLocaleString('en-IN')} kWh`
           }
-          hint="Latest daily meter reading"
+          hint={t('dashboard.latestDailyReading')}
         />
         <StatCard
-          label="This month's bill"
-          value={bill ? formatCurrency(bill.amount, { currency: bill.currency }) : 'Not issued'}
-          hint={bill ? `Due ${formatDate(bill.dueAt)}` : 'No bill has been issued this month.'}
+          label={t('dashboard.thisMonthsBill')}
+          value={bill ? formatCurrency(bill.amount, { currency: bill.currency }) : t('dashboard.notIssued')}
+          hint={bill ? `Due ${formatDate(bill.dueAt)}` : t('dashboard.noBillIssued')}
         />
         <StatCard
-          label="Outstanding balance"
+          label={t('dashboard.outstandingBalance')}
           value={formatCurrency(summary.outstandingBalance)}
           hint={`${summary.outstandingBillCount} unpaid bill${summary.outstandingBillCount === 1 ? '' : 's'}`}
         />
         <StatCard
-          label="Last payment"
-          value={lastPayment ? formatCurrency(lastPayment.amount, { currency: lastPayment.currency }) : 'No payments'}
+          label={t('dashboard.lastPayment')}
+          value={lastPayment ? formatCurrency(lastPayment.amount, { currency: lastPayment.currency }) : t('dashboard.noPayments')}
           hint={
             lastPayment?.paidAt
-              ? `Paid ${formatDateTime(lastPayment.paidAt)}`
-              : 'Payment date is not recorded.'
+              ? `${t('dashboard.paid')} ${formatDateTime(lastPayment.paidAt)}`
+              : t('dashboard.paymentDateNotRecorded')
           }
         />
       </section>
 
       <ChartCard
-        title="Consumption"
+        title={t('dashboard.consumption')}
         subtitle={
           chartPeriod === 'day'
-            ? `Hourly allocation from daily reading · Total: ${formatConsumption(chartTotal)}`
-            : `Energy used over time · Total: ${formatConsumption(chartTotal)}`
+            ? `${t('dashboard.hourlyAllocation')} ${formatConsumption(chartTotal)}`
+            : `${t('dashboard.energyUsedOverTime')} ${formatConsumption(chartTotal)}`
         }
         timeRange={chartPeriod}
         onTimeRangeChange={handleRangeChange}
       >
         {chartLoading ? (
           <div className="dashboard-chart-message">
-            <Loader label="Loading consumption…" />
+            <Loader label={t('dashboard.loadingConsumption')} />
           </div>
         ) : chartError ? (
           <div className="dashboard-chart-message" role="alert">
@@ -269,8 +274,8 @@ export default function DashboardPage() {
           </div>
         ) : chartPoints.length === 0 ? (
           <EmptyState
-            title="No consumption data"
-            description="There are no readings available for this time range."
+            title={t('dashboard.noConsumptionData')}
+            description={t('dashboard.noReadingsAvailable')}
           />
         ) : (
           <ConsumptionAreaChart className="dashboard-chart" data={chartPoints} />
@@ -280,29 +285,41 @@ export default function DashboardPage() {
       <section className="dashboard-quick-actions" aria-labelledby="quick-actions-title">
         <div className="dashboard-section-heading">
           <div>
-            <h2 id="quick-actions-title">Quick actions</h2>
-            <p>Common tasks for your account</p>
+            <h2 id="quick-actions-title">{t('dashboard.quickActions')}</h2>
+            <p>{t('dashboard.commonTasks')}</p>
           </div>
         </div>
         <div className="dashboard-actions-grid">
           <Link className="dashboard-action" to="/user/bills">
             <span className="dashboard-action-icon" aria-hidden="true" />
-            <span><strong>View bills</strong><small>Check your latest bill and due date</small></span>
+            <span>
+              <strong>{t('dashboard.viewBills')}</strong>
+              <small>{t('dashboard.checkLatestBill')}</small>
+            </span>
             <span className="dashboard-action-arrow" aria-hidden="true">→</span>
           </Link>
           <Link className="dashboard-action" to="/user/bills?view=history">
             <span className="dashboard-action-icon" aria-hidden="true">▤</span>
-            <span><strong>Bill history</strong><small>Browse previous bills and payments</small></span>
+            <span>
+              <strong>{t('dashboard.billHistory')}</strong>
+              <small>{t('dashboard.browsePreviousBills')}</small>
+            </span>
             <span className="dashboard-action-arrow" aria-hidden="true">→</span>
           </Link>
           <Link className="dashboard-action" to="/user/meter-data">
             <span className="dashboard-action-icon" aria-hidden="true">⌁</span>
-            <span><strong>Meter data</strong><small>Review your consumption readings</small></span>
+            <span>
+              <strong>{t('pages.meterData')}</strong>
+              <small>{t('dashboard.reviewConsumptionReadings')}</small>
+            </span>
             <span className="dashboard-action-arrow" aria-hidden="true">→</span>
           </Link>
           <Link className="dashboard-action" to="/user/settings">
             <span className="dashboard-action-icon" aria-hidden="true">⚙</span>
-            <span><strong>Notification settings</strong><small>Manage your notification preferences</small></span>
+            <span>
+              <strong>{t('dashboard.notificationSettings')}</strong>
+              <small>{t('dashboard.manageNotificationPreferences')}</small>
+            </span>
             <span className="dashboard-action-arrow" aria-hidden="true">→</span>
           </Link>
         </div>

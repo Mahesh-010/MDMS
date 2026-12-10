@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { TimeRangeToggle } from "../../../shared/components/TimeRangeToggle";
+import { useTranslation } from "react-i18next";
 import type { BillDay, User } from "../../../shared/types";
 import { formatCurrency } from "../../../shared/utils/formatCurrency";
 import {
@@ -69,6 +70,7 @@ function getUserLifecycleCounts(users: User[]) {
 }
 
 export default function ReportsAnalyticsPage() {
+  const { t } = useTranslation()
   const [data, setData] = useState<ReportsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

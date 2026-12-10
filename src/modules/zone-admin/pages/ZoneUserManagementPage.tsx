@@ -8,6 +8,7 @@ import {
 import { ConfirmDialog } from "../../../shared/components/ConfirmDialog";
 import { Select } from "../../../shared/components/Select";
 import { Loader } from "../../../shared/components/Loader";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Toast, type ToastVariant } from "../../../shared/components/Toast";
@@ -70,6 +71,7 @@ function parseSort(value: string | null): ZoneCustomerSortField {
 }
 
 export default function ZoneUserManagementPage() {
+  const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSearch = searchParams.get("search") ?? "";
   const page = parsePage(searchParams.get("page"));

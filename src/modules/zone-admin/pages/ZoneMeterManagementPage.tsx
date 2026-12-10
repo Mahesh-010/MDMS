@@ -5,6 +5,7 @@ import {
   type DataTableColumn,
   type DataTableSort,
 } from "../../../shared/components/DataTable";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { Toast, type ToastVariant } from "../../../shared/components/Toast";
@@ -89,6 +90,7 @@ function parseSort(value: string | null): ZoneMeterSortField {
 }
 
 export default function ZoneMeterManagementPage() {
+  const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSearch = searchParams.get("search") ?? "";
   const page = parsePage(searchParams.get("page"));

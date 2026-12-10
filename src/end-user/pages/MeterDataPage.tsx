@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChartCard } from '../../shared/components/ChartCard'
 import { EmptyState } from '../../shared/components/EmptyState'
 import { Loader } from '../../shared/components/Loader'
@@ -79,6 +80,7 @@ function meterStatusClass(status: Meter['status']) {
 }
 
 export default function MeterDataPage() {
+  const { t } = useTranslation()
   const [data, setData] = useState<MeterDataResponse | null>(null)
   const [selectedMeterId, setSelectedMeterId] = useState('')
   const [period, setPeriod] = useState<TimeRange>('month')

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader } from "../../shared/components/Loader";
 import { Toast } from "../../shared/components/Toast";
 import type { FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../shared/components/PageHeader";
 import type { IndianAddress, User } from "../../shared/types";
 import {
@@ -56,6 +57,7 @@ function Toggle({
 }
 
 export default function SettingsPage() {
+  const { t } = useTranslation()
   const [data, setData] = useState<CustomerSettingsData | null>(null);
   const [profile, setProfile] = useState<
     Pick<User, "name" | "email" | "phone" | "address">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { EmptyState } from "../../shared/components/EmptyState";
 import { Loader } from "../../shared/components/Loader";
 import { PageHeader } from "../../shared/components/PageHeader";
@@ -64,6 +65,7 @@ function getBillLinkForNotification(notification: Notification): string | null {
 }
 
 export default function AlertsPage() {
+  const { t } = useTranslation()
   const { user } = useAuth();
   const [data, setData] = useState<CustomerAlertsData | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>("alerts");
@@ -255,7 +257,7 @@ export default function AlertsPage() {
   if (loading) {
     return (
       <div className="alerts-loading">
-        <Loader label="Loading alerts and notifications..." size="large" />
+        <Loader label={t("alerts.loading")} size="large" />
       </div>
     );
   }
@@ -272,13 +274,13 @@ export default function AlertsPage() {
           />
         )}
         <PageHeader
-          title="Alerts"
-          subtitle="Stay informed about your electricity service."
+          title={t("pages.alerts")}
+          subtitle={t("alerts.subtitle")}
         />
 
         <div className="alerts-error" role="alert">
-          <h2>Unable to load alerts</h2>
-          <p>{error ?? "Alert information is unavailable."}</p>
+          <h2>{t("alerts.unableToLoad")}</h2>
+          <p>{error ?? t("alerts.alertInformationUnavailable")}</p>
 
           <button
             className="ui-button ui-button--primary"
@@ -292,13 +294,13 @@ export default function AlertsPage() {
                   setError(
                     err instanceof Error
                       ? err.message
-                      : "Unable to load alerts and notifications.",
+                      : t("alerts.unableToLoadAlertsNotifications"),
                   );
                 })
                 .finally(() => setLoading(false));
             }}
           >
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       </div>
@@ -308,49 +310,49 @@ export default function AlertsPage() {
   return (
     <div className="alerts-page">
       <PageHeader
-        title="Alerts & Notifications"
-        subtitle={`Important updates about your electricity service, ${data.customer.name}.`}
+        title={t("alerts.title")}
+        subtitle={t("alerts.importantUpdates", { name: data.customer.name })}
       />
 
       <section className="alerts-summary">
         <StatCard
-          label="Total Alerts"
+          label={t("alerts.totalAlerts")}
           value={alerts.length}
-          hint="Alerts for your account and zone"
+          hint={t("alerts.alertsAccountZone")}
         />
 
         <StatCard
-          label="Open Alerts"
+          label={t("alerts.openAlerts")}
           value={openCount}
-          hint="Awaiting resolution"
+          hint={t("alerts.awaitingResolution")}
         />
 
         <StatCard
-          label="Critical Alerts"
+          label={t("alerts.criticalAlerts")}
           value={criticalCount}
-          hint="High-priority alerts"
+          hint={t("alerts.highPriority")}
         />
 
         <StatCard
-          label="Unread Notifications"
+          label={t("alerts.unreadNotifications")}
           value={unreadCount}
-          hint={`${warningCount} warning alert(s)`}
+          hint={t("alerts.warningAlerts", { count: warningCount })}
         />
       </section>
 
       <section className="alerts-main-card">
         <div className="alerts-heading">
           <div>
-            <h2>Updates Centre</h2>
-            <p>Review alerts and account notifications</p>
+            <h2>{t("alerts.updatesCentre")}</h2>
+            <p>{t("alerts.reviewAlerts")}</p>
           </div>
 
           <span className="alerts-zone-label">
-            {data.customer.zoneId ?? "No zone"}
+            {data.customer.zoneId ?? t("common.noZone")}
           </span>
         </div>
 
-        <div className="alerts-tabs" role="tablist" aria-label="Update type">
+        <div className="alerts-tabs" role="tablist" aria-label={t("alerts.updateType")}>
           <button
             type="button"
             role="tab"
@@ -358,7 +360,7 @@ export default function AlertsPage() {
             className={activeTab === "alerts" ? "is-active" : ""}
             onClick={() => setActiveTab("alerts")}
           >
-            Alerts
+            {t("alerts.alertsTab")}
             <span>{alerts.length}</span>
           </button>
 
@@ -369,10 +371,10 @@ export default function AlertsPage() {
             className={activeTab === "notifications" ? "is-active" : ""}
             onClick={() => setActiveTab("notifications")}
           >
-            Notifications
+            {t("alerts.notificationsTab")}
             <span>{notifications.length}</span>
             {unreadCount > 0 && (
-              <span className="alerts-unread-count">{unreadCount} new</span>
+              <span className="alerts-unread-count">{unreadCount} {t("alerts.new")}</span>
             )}
           </button>
         </div>

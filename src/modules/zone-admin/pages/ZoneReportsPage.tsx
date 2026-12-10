@@ -4,6 +4,7 @@ import {
   calculateZoneMeterConsumptionSeries,
   sumConsumptionSeries,
 } from "../../../shared/services/consumptionAnalytics";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { formatCurrency } from "../../../shared/utils/formatCurrency";
 import { formatDate } from "../../../shared/utils/formatDate";
@@ -248,6 +249,7 @@ async function downloadPdf(
 }
 
 export default function ZoneReportsPage() {
+  const { t } = useTranslation()
   const [data, setData] = useState<ZoneReportData | null>(null);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "../../../auth/context/useAuth";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { TablePagination } from "../../../shared/components/TablePagination";
@@ -43,6 +44,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function MeterManagementPage() {
+  const { t } = useTranslation()
   const [records, setRecords] = useState<EnterpriseMeterRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

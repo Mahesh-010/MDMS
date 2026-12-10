@@ -3,6 +3,7 @@ import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { TablePagination } from "../../../shared/components/TablePagination";
 import { useUrlTableState } from "../../../shared/hooks/useUrlTableState";
+import { useTranslation } from "react-i18next";
 import { formatDateTime } from "../../../shared/utils/formatDate";
 import type { Alert, AlertStatus, Zone } from "../../../shared/types";
 import {
@@ -17,6 +18,7 @@ type StatusFilter = "all" | AlertStatus;
 type SeverityFilter = "all" | Alert["severity"];
 
 export default function AlertsPage() {
+  const { t } = useTranslation()
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [zones, setZones] = useState<Zone[]>([]);
   const [loading, setLoading] = useState(true);

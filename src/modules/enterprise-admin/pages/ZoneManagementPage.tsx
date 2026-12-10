@@ -13,6 +13,7 @@ import {
 } from "../services/userManagementService";
 import { queueMailPreview } from "../../../auth/services/mailPreview";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { StatCard } from "../../../shared/components/StatCard";
 import { TablePagination } from "../../../shared/components/TablePagination";
@@ -64,6 +65,7 @@ function createZoneId(code: string): string {
 }
 
 export default function ZoneManagementPage() {
+  const { t } = useTranslation()
   const [zones, setZones] = useState<Zone[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
