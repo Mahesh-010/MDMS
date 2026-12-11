@@ -5,20 +5,25 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:all": "concurrently \"npm run dev\" \"npm run api\" \"npm run ops\" \"npm run simulate\"",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "vite preview",
     "server": "node scripts/start-server.js",
+    "ops": "tsx server/index.ts",
+    "bills": "tsx scripts/generate-bills.ts",
+    "retention": "tsx scripts/retention.ts",
     "api": "node scripts/start-server.js",
     "seed": "node scripts/generate-data.js",
-    "simulate": "node scripts/reading-simulator.js",
+    "simulate": "tsx scripts/simulator.ts",
     "test:simulator": "node --test scripts/reading-simulator.node-test.js",
     "test:alerts": "node --test scripts/alert-engine.node-test.js",
     "test:billing": "node --test scripts/monthly-bill-generator.node-test.js"
   },
   "dependencies": {
     "axios": "^1.21.1",
+    "express": "^5.3.0",
     "i18next": "^27.2.11",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
@@ -33,19 +38,25 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@faker-js/faker": "^10.6.0",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/express": "^5.0.6",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "concurrently": "^10.1.0",
     "eslint": "^10.14.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.13.0",
+    "jsdom": "^29.1.1",
     "json-server": "^1.0.0-beta.15",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
     "vite": "^8.3.6",
-    "vitest": "^5.1.2"
+    "vitest": "^3.2.7"
   }
 }

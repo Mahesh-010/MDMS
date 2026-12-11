@@ -210,3 +210,15 @@ npm run lint
 ## Contributors
 
 Developed collaboratively as part of the MDMS project.
+
+
+## Phase 3 Scripts
+
+- `npm run seed` — Seed `db.json` with initial demo data.
+- `npm run api` — Start JSON Server on port `3001`.
+- `npm run server` — Start JSON Server (`scripts/start-server.js`).
+- `npm run ops` — Start the Express operations server (`server/index.ts`) on port `3002`.
+- `npm run simulate` — Run the meter reading simulator and alert engine (`scripts/simulator.ts`).
+- `npm run bills -- YYYY-MM` — Generate monthly bills and run overdue checks (`scripts/generate-bills.ts`).
+- `npm run retention` — Remove expired readings, notifications, and audit logs (`scripts/retention.ts`).
+- `npm run dev:all` — Start the Vite app, JSON Server API, Express ops server, and simulator concurrently.

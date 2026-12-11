@@ -79,6 +79,21 @@ const publicRoutes: RouteObject[] = [
     },
   },
   {
+    path: "session-expired",
+    lazy: async () => {
+      const { default: SessionExpiredPage } = await import(
+        "../auth/pages/SessionExpiredPage"
+      );
+      return {
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <SessionExpiredPage />
+          </Suspense>
+        ),
+      };
+    },
+  },
+  {
     path: "forgot-password",
     lazy: async () => {
       const { default: ForgotPasswordPage } =
