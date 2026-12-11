@@ -54,13 +54,25 @@ export default function PaymentPage() {
     setLoading(true)
     try {
       const result = await getPaymentBillSummary(billId)
+      if (result.existingPayment) {
+        navigate(
+          `/user/payment-result/${encodeURIComponent(result.existingPayment.id)}`,
+          {
+            replace: true,
+            state: result.billUpdateError
+              ? { billUpdateError: result.billUpdateError }
+              : null,
+          },
+        )
+        return
+      }
       setSummary(result)
     } catch (error: unknown) {
       setLoadError(getErrorMessage(error))
     } finally {
       setLoading(false)
     }
-  }, [billId])
+  }, [billId, navigate])
 
   useEffect(() => {
     void Promise.resolve().then(() => loadSummary())

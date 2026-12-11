@@ -4,6 +4,7 @@ import { getDemoUser } from '../../shared/services/userProfileService'
 import type { Bill, Payment } from '../../shared/types'
 import {
   calculatePaymentAmount,
+  getCustomerPayment,
   getCustomerPaymentHistory,
   getPaymentBillSummary,
   isMockPaymentDeclined,
@@ -122,12 +123,45 @@ describe('payment service flow', () => {
   })
 
   it('prevents opening an already-paid bill for payment', async () => {
-    mockApi.get.mockResolvedValueOnce({
-      data: { items: 1, pages: 1, data: [{ ...bill, status: 'paid' }] },
-    })
+    mockApi.get
+      .mockResolvedValueOnce({
+        data: { items: 1, pages: 1, data: [{ ...bill, status: 'paid' }] },
+      })
+      .mockResolvedValueOnce({
+        data: { items: 0, pages: 0, data: [] },
+      })
 
     await expect(getPaymentBillSummary(bill.id)).rejects.toThrow(
       'This bill is already paid.',
+    )
+  })
+
+  it('reopens the receipt and repairs bill status for an existing successful payment', async () => {
+    const existingPayment: Payment = {
+      id: 'payment-existing',
+      billId: bill.id,
+      userId: 'customer-test',
+      amount: bill.amount,
+      method: 'netBanking',
+      status: 'succeeded',
+      transactionId: 'MDMS-EXISTING',
+      createdAt: '2026-12-10T09:00:00.000Z',
+    }
+    mockApi.get
+      .mockResolvedValueOnce({
+        data: { items: 1, pages: 1, data: [bill] },
+      })
+      .mockResolvedValueOnce({
+        data: { items: 1, pages: 1, data: [existingPayment] },
+      })
+    mockApi.patch.mockResolvedValue({ data: { ...bill, status: 'paid' } })
+
+    const result = await getPaymentBillSummary(bill.id)
+
+    expect(result.existingPayment).toEqual(existingPayment)
+    expect(mockApi.patch).toHaveBeenCalledWith(
+      `/bills/${encodeURIComponent(bill.id)}`,
+      { status: 'paid', paidAt: existingPayment.createdAt },
     )
   })
 
@@ -301,6 +335,32 @@ describe('payment service flow', () => {
       payments: [samplePayment],
       totalItems: 12,
       totalPages: 2,
+    })
+
+    it('loads a receipt directly by payment ID and verifies its account owner', async () => {
+      const samplePayment: Payment = {
+        id: 'payment-receipt',
+        billId: bill.id,
+        userId: 'customer-test',
+        amount: 1250,
+        method: 'netBanking',
+        status: 'succeeded',
+        transactionId: 'MDMS-RECEIPT',
+        createdAt: '2026-12-08T09:00:00.000Z',
+      }
+      mockApi.get.mockResolvedValueOnce({ data: samplePayment })
+
+      await expect(getCustomerPayment(samplePayment.id)).resolves.toEqual(
+        samplePayment,
+      )
+      expect(mockApi.get).toHaveBeenCalledWith('/payments/payment-receipt')
+
+      mockApi.get.mockResolvedValueOnce({
+        data: { ...samplePayment, userId: 'another-customer' },
+      })
+      await expect(getCustomerPayment(samplePayment.id)).rejects.toThrow(
+        'Payment receipt not found for this account.',
+      )
     })
   })
 })

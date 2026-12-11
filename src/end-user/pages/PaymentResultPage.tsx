@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { Loader } from '../../shared/components/Loader'
 import { PageHeader } from '../../shared/components/PageHeader'
 import { formatCurrency } from '../../shared/utils/formatCurrency'
@@ -16,12 +16,26 @@ interface PaymentResult {
   bill: Bill
 }
 
+function getBillUpdateError(state: unknown): string | null {
+  if (
+    typeof state === 'object' &&
+    state !== null &&
+    'billUpdateError' in state &&
+    typeof state.billUpdateError === 'string'
+  ) {
+    return state.billUpdateError
+  }
+  return null
+}
+
 export default function PaymentResultPage() {
   const { paymentId = '' } = useParams<{ paymentId: string }>()
+  const location = useLocation()
   const [result, setResult] = useState<PaymentResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [receiptError, setReceiptError] = useState<string | null>(null)
+  const billUpdateError = getBillUpdateError(location.state)
 
   const loadResult = useCallback(async () => {
     setLoading(true)
@@ -78,6 +92,11 @@ export default function PaymentResultPage() {
       <section className="payment-result-card" aria-labelledby="payment-result-heading">
         <span className="payment-result-icon" aria-hidden="true">✓</span>
         <h2 id="payment-result-heading"><LocalizedText text={"Payment complete"} /></h2>
+        {billUpdateError && (
+          <p className="payment-field-error" role="alert">
+            Payment succeeded, but the bill status could not be updated: {billUpdateError}
+          </p>
+        )}
         <dl>
           <div>
             <dt><LocalizedText text={"Transaction ID"} /></dt>

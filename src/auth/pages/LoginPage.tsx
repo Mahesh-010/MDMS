@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { Input } from "../../shared/components/Input";
 import { PasswordField } from "../../shared/components/PasswordField";
 import { useAuth } from "../context/useAuth";
+import { getPostLoginRedirect } from "../utils/postLoginRedirect";
 import "./LoginPage.css";
 import { LocalizedText } from '../../i18n/LocalizedText'
 
@@ -84,23 +85,8 @@ export default function LoginPage() {
 
       const requestedPath = (
         location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null
-      )?.from;
-      const redirectTo = requestedPath?.pathname?.startsWith("/")
-        ? `${requestedPath.pathname}${requestedPath.search ?? ""}${requestedPath.hash ?? ""}`
-        : null;
-
-      if (redirectTo) {
-        navigate(redirectTo, { replace: true });
-        return;
-      }
-
-      if (user.role === "enterprise") {
-        navigate("/enterprise/dashboard", { replace: true });
-      } else if (user.role === "zoneAdmin") {
-        navigate("/zone/dashboard", { replace: true });
-      } else {
-        navigate("/user/dashboard", { replace: true });
-      }
+      )?.from ?? null;
+      navigate(getPostLoginRedirect(user.role, requestedPath), { replace: true });
     } catch (error) {
       setFormError(
         error instanceof Error

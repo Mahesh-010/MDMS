@@ -24,6 +24,8 @@ export interface PaymentPage {
 export interface PaymentBillSummary {
   bill: Bill
   amountDue: number
+  existingPayment?: Payment
+  billUpdateError?: string
 }
 
 export interface PaymentRequest {
@@ -101,20 +103,26 @@ export function isMockPaymentDeclined(request: PaymentRequest): boolean {
   )
 }
 
-async function hasExistingSucceededPayment(
+async function getExistingSucceededPayment(
   billId: string,
   userId: string,
-): Promise<boolean> {
+): Promise<Payment | undefined> {
   const existing = await API.get<JsonServerPage<Payment>>('/payments', {
     params: {
       billId,
       userId,
       status: 'succeeded',
+      _sort: '-createdAt',
       _page: 1,
       _per_page: 1,
     },
   })
-  return existing.data.items > 0
+  return existing.data.data.find(
+    (payment) =>
+      payment.billId === billId &&
+      payment.userId === userId &&
+      payment.status === 'succeeded',
+  )
 }
 
 export async function getPaymentBillSummary(
@@ -123,7 +131,32 @@ export async function getPaymentBillSummary(
   const customer = await getDemoUser('customer')
   const bill = await getOwnedBill(billId, customer.id)
 
-  if (bill.status === 'paid' || (await hasExistingSucceededPayment(bill.id, customer.id))) {
+  const existingPayment = await getExistingSucceededPayment(bill.id, customer.id)
+  if (existingPayment) {
+    let billUpdateError: string | undefined
+    if (bill.status !== 'paid') {
+      try {
+        await API.patch<Bill>(`/bills/${encodeURIComponent(bill.id)}`, {
+          status: 'paid',
+          paidAt: existingPayment.createdAt,
+        })
+      } catch (error: unknown) {
+        billUpdateError =
+          error instanceof Error
+            ? error.message
+            : 'The bill status could not be updated.'
+      }
+    }
+
+    return {
+      bill,
+      amountDue: existingPayment.amount,
+      existingPayment,
+      billUpdateError,
+    }
+  }
+
+  if (bill.status === 'paid') {
     throw new Error('This bill is already paid.')
   }
 
@@ -153,7 +186,7 @@ export async function processMockPayment(
       throw new Error('This bill has already been paid.')
     }
 
-    if (await hasExistingSucceededPayment(bill.id, customer.id)) {
+    if (await getExistingSucceededPayment(bill.id, customer.id)) {
       throw new Error('A successful payment already exists for this bill.')
     }
 
@@ -280,18 +313,12 @@ export async function getCustomerPayment(
   paymentId: string,
 ): Promise<Payment> {
   const customer = await getDemoUser('customer')
-  const response = await API.get<JsonServerPage<Payment>>('/payments', {
-    params: {
-      id: paymentId,
-      userId: customer.id,
-      _page: 1,
-      _per_page: 1,
-    },
-  })
-  const payment = response.data.data.find(
-    (candidate) =>
-      candidate.id === paymentId && candidate.userId === customer.id,
+  const response = await API.get<Payment>(
+    `/payments/${encodeURIComponent(paymentId)}`,
   )
-  if (!payment) throw new Error('Payment receipt not found for this account.')
+  const payment = response.data
+  if (payment.id !== paymentId || payment.userId !== customer.id) {
+    throw new Error('Payment receipt not found for this account.')
+  }
   return payment
 }

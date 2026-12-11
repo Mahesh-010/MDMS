@@ -11,6 +11,7 @@ import { PageLoader } from "../shared/components/PageLoader";
 import { ServerErrorPage } from "../shared/components/ServerErrorPage";
 import { AppLayout } from "../shared/layout/AppLayout";
 import { StatusPage } from "../shared/pages/StatusPage";
+import AccessDeniedPage from "../auth/pages/AccessDeniedPage";
 import ZoneUserManagementPage from "../modules/zone-admin/pages/ZoneUserManagementPage";
 import ZoneReportsPage from "../modules/zone-admin/pages/ZoneReportsPage";
 import ZoneAlertsPage from "../modules/zone-admin/pages/ZoneAlertsPage";
@@ -134,16 +135,7 @@ const publicRoutes: RouteObject[] = [
   },
   {
     path: "access-denied",
-    element: (
-      <StatusPage
-        eyebrow="Access control"
-        code="403"
-        title="Access denied"
-        description="You don’t have permission to view this page. Contact your administrator if you think you should have access."
-        primaryAction={{ label: "Back to Login", to: "/login" }}
-        secondaryAction={{ label: "Go to dashboard", to: "/user/dashboard" }}
-      />
-    ),
+    element: <AccessDeniedPage />,
   },
 ];
 

@@ -82,7 +82,8 @@
         "postalCode": "570538",
         "country": "India"
       },
-      "passwordHash": "pbkdf2-sha256$310000$5c65aeda8ed157c84ed9d4bc41a43d94$3ea549ef249a3251d9bcce3ff2c8a7b281e15886b940b4ef984d7d816b085b33"
+      "passwordHash": "pbkdf2-sha256$310000$5c65aeda8ed157c84ed9d4bc41a43d94$3ea549ef249a3251d9bcce3ff2c8a7b281e15886b940b4ef984d7d816b085b33",
+      "deactivatedAt": "2026-12-11T05:44:35.529Z"
     },
     {
       "id": "customer-004",
@@ -1878,7 +1879,8 @@
       "amount": 3341.4,
       "currency": "INR",
       "unitsConsumedKwh": 445.52,
-      "status": "overdue"
+      "status": "paid",
+      "paidAt": "2026-12-11T06:31:43.439Z"
     },
     {
       "id": "bill-00006",
@@ -10085,6 +10087,16 @@
       "status": "succeeded",
       "transactionId": "MDMS-6FB210C4585E",
       "createdAt": "2026-12-09T05:06:48.647Z"
+    },
+    {
+      "id": "cFPKEg_9pnY",
+      "billId": "bill-00005",
+      "userId": "customer-003",
+      "amount": 3366.4,
+      "method": "netBanking",
+      "status": "succeeded",
+      "transactionId": "MDMS-EB9285912DD1",
+      "createdAt": "2026-12-11T06:31:43.439Z"
     }
   ],
   "billDays": [
@@ -244200,6 +244212,15 @@
       "message": "Payment of INR 4801.52 for bill bill-00002 was successful.",
       "createdAt": "2026-12-09T04:58:06.610Z",
       "readAt": null
+    },
+    {
+      "id": "wKdJUURfYnk",
+      "userId": "customer-003",
+      "billId": "bill-00005",
+      "title": "Bill payment successful",
+      "message": "Payment of INR 3366.40 for bill bill-00005 was successful.",
+      "createdAt": "2026-12-11T06:31:43.439Z",
+      "readAt": null
     }
   ],
   "auditLogs": [
@@ -245752,6 +245773,386 @@
       "entityId": "enterprise-001",
       "details": "User signed in successfully.",
       "createdAt": "2026-12-11T05:14:09.801Z"
+    },
+    {
+      "id": "N8KwhgtIDio",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T05:39:11.987Z"
+    },
+    {
+      "id": "RCDwUITt8Uc",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T05:39:15.835Z"
+    },
+    {
+      "id": "7YwLHdqm1FE",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T05:39:18.718Z"
+    },
+    {
+      "id": "LbF8pb7z6JY",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T05:39:21.522Z"
+    },
+    {
+      "id": "oxC0tvycT4g",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T05:39:23.771Z"
+    },
+    {
+      "id": "yfXSIsjVzuo",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T05:39:53.243Z"
+    },
+    {
+      "id": "Ss-gC5MmpZg",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T05:40:03.103Z"
+    },
+    {
+      "id": "_k8Es07a3ow",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T05:43:37.533Z"
+    },
+    {
+      "id": "VzRkDVBOrQk",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T05:44:13.238Z"
+    },
+    {
+      "id": "XJ93wSWSbLg",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T05:44:19.495Z"
+    },
+    {
+      "id": "piTIb8A0D3Q",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T05:44:22.444Z"
+    },
+    {
+      "id": "JVwmpwwx7M8",
+      "userId": "enterprise-001",
+      "zoneId": "zone-mangalore",
+      "action": "CHANGE_USER_STATUS",
+      "entityType": "User",
+      "entityId": "customer-003",
+      "details": "Changed Charumati Dutta MD's account status from active to inactive.",
+      "createdAt": "2026-12-11T05:44:35.648Z"
+    },
+    {
+      "id": "fcRnPi_xglw",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T05:44:45.318Z"
+    },
+    {
+      "id": "uPjCp_iZOTI",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_blocked",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "Login was blocked because the account is inactive.",
+      "createdAt": "2026-12-11T05:44:48.972Z"
+    },
+    {
+      "id": "no9LBmUy8oA",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T05:44:55.258Z"
+    },
+    {
+      "id": "ANm9ZJcEAJA",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "session_expired",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "Session ended after expiry or inactivity timeout.",
+      "createdAt": "2026-12-11T06:07:32.774Z"
+    },
+    {
+      "id": "E841A3kkiUY",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "session_expired",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "Session ended after expiry or inactivity timeout.",
+      "createdAt": "2026-12-11T06:09:53.774Z"
+    },
+    {
+      "id": "GnsI74PltVg",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T06:20:20.574Z"
+    },
+    {
+      "id": "PuHMO5J-yqI",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:20:23.787Z"
+    },
+    {
+      "id": "kVOW-l8leRI",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:20:26.825Z"
+    },
+    {
+      "id": "dSZ-5jMsTU8",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:21:40.560Z"
+    },
+    {
+      "id": "jK70TttVoYc",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T06:21:45.265Z"
+    },
+    {
+      "id": "IyzAy8GU1Fs",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:21:49.131Z"
+    },
+    {
+      "id": "xvMKloM8EIo",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T06:21:52.928Z"
+    },
+    {
+      "id": "Y93pH-X1CoA",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:21:57.053Z"
+    },
+    {
+      "id": "Pnh2PNeynNg",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:22:58.492Z"
+    },
+    {
+      "id": "YLlAcV_f8d0",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T06:23:01.654Z"
+    },
+    {
+      "id": "EzTJbHuot2A",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:23:06.026Z"
+    },
+    {
+      "id": "nvFdxLUKGeA",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T06:23:49.064Z"
+    },
+    {
+      "id": "jn5PLjN1IkQ",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:23:53.479Z"
+    },
+    {
+      "id": "-iUaqEpTgxM",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:24:02.094Z"
+    },
+    {
+      "id": "T7DCLRwysoI",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T06:30:32.773Z"
+    },
+    {
+      "id": "h0NNUTQdP4g",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:30:36.691Z"
+    },
+    {
+      "id": "FHQZ97TkZF4",
+      "userId": "zoneAdmin-002",
+      "zoneId": "zone-mangalore",
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "zoneAdmin-002",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T06:30:40.339Z"
+    },
+    {
+      "id": "D6qDMUF5W4Y",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:30:43.239Z"
+    },
+    {
+      "id": "IsO8XFk9T80",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T06:30:45.705Z"
+    },
+    {
+      "id": "2x_ssm4SNmQ",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T06:31:12.294Z"
+    },
+    {
+      "id": "jb1ONMVrGGw",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "payment_succeeded",
+      "entityType": "Payment",
+      "entityId": "payment-99adc972-55ea-4042-9fe7-6bd2d2e54b11",
+      "details": "Payment MDMS-EB9285912DD1 settled bill bill-00005 for INR 3366.40 via netBanking.",
+      "createdAt": "2026-12-11T06:31:43.439Z"
     }
   ],
   "settings": [
