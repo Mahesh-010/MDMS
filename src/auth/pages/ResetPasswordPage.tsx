@@ -6,6 +6,7 @@ import type { User } from "../../shared/types";
 import { recordAuditEventBestEffort } from "../../shared/services/auditLogService";
 import { hashPassword } from "../../shared/services/passwordService";
 import "./AuthFlow.css";
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 const minimumPasswordLength = 8;
 type ResetAccount = User & {
@@ -106,7 +107,7 @@ export default function ResetPasswordPage() {
   }
 
   if (validating) {
-    return <main className="auth-flow-page"><section className="auth-flow-card"><p>Checking reset link…</p></section></main>;
+    return <main className="auth-flow-page"><section className="auth-flow-card"><p><LocalizedText text={"Checking reset link…"} /></p></section></main>;
   }
 
   if (!account) {
@@ -114,12 +115,11 @@ export default function ResetPasswordPage() {
       <main className="auth-flow-page">
         <section className="auth-flow-card">
           <div className="auth-flow-icon" aria-hidden="true">!</div>
-          <p className="auth-flow-eyebrow">Password recovery</p>
-          <h1>Reset link unavailable</h1>
+          <p className="auth-flow-eyebrow"><LocalizedText text={"Password recovery"} /></p>
+          <h1><LocalizedText text={"Reset link unavailable"} /></h1>
           <p className="auth-flow-description">
-            This link is invalid, expired, or has already been used. Request a new reset link to continue.
-          </p>
-          <Link className="auth-flow-primary auth-flow-link-button" to="/forgot-password">Request a new link</Link>
+            <LocalizedText text={"This link is invalid, expired, or has already been used. Request a new reset link to continue."} /></p>
+          <Link className="auth-flow-primary auth-flow-link-button" to="/forgot-password"><LocalizedText text={"Request a new link"} /></Link>
         </section>
       </main>
     );
@@ -129,18 +129,18 @@ export default function ResetPasswordPage() {
     <main className="auth-flow-page">
       <section className="auth-flow-card" aria-labelledby="reset-title">
         <div className="auth-flow-icon" aria-hidden="true">M</div>
-        <p className="auth-flow-eyebrow">Password recovery</p>
-        <h1 id="reset-title">Set a new password</h1>
-        <p className="auth-flow-description">Choose a password with at least {minimumPasswordLength} characters.</p>
+        <p className="auth-flow-eyebrow"><LocalizedText text={"Password recovery"} /></p>
+        <h1 id="reset-title"><LocalizedText text={"Set a new password"} /></h1>
+        <p className="auth-flow-description"><LocalizedText text={"Choose a password with at least"} />{' '}{minimumPasswordLength} <LocalizedText text={"characters."} /></p>
         <form className="auth-flow-form" noValidate onSubmit={handleSubmit}>
           <PasswordField id="new-password" label="New password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
           <PasswordField id="confirm-password" label="Confirm new password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
           {formError && <p className="auth-flow-notice" role="alert">{formError}</p>}
           <button type="submit" className="auth-flow-primary" disabled={isLoading}>
-            {isLoading ? "Updating password..." : "Update password"}
+            {isLoading ? <LocalizedText text={"Updating password..."} /> : <LocalizedText text={"Update password"} />}
           </button>
         </form>
-        <Link className="auth-flow-back-link" to="/login">Back to Login</Link>
+        <Link className="auth-flow-back-link" to="/login"><LocalizedText text={"Back to Login"} /></Link>
       </section>
     </main>
   );

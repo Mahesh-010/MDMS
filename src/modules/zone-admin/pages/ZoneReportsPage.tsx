@@ -12,6 +12,7 @@ import { Loader } from "../../../shared/components/Loader";
 import { getZoneReportData } from "../services/zoneAdminService";
 import type { ZoneReportData } from "../services/zoneAdminService";
 import "./ZoneAdminPages.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 const chartColors = [
   "#2563eb",
@@ -392,8 +393,8 @@ export default function ZoneReportsPage() {
       {data && (
         <div className="zone-report-context">
           <strong>{data.zone.name}</strong>
-          <span>Zone code: {data.zone.code}</span>
-          <span>{data.customers.length} customers</span>
+          <span><LocalizedText text={"Zone code:"} />{' '}{data.zone.code}</span>
+          <span>{data.customers.length} <LocalizedText text={"customers"} /></span>
         </div>
       )}
 
@@ -423,8 +424,8 @@ export default function ZoneReportsPage() {
       <section className="zone-panel">
         <div className="zone-panel-header">
           <div>
-            <h2>Consumption report</h2>
-            <p>Choose an inclusive date range and one or more zone meters.</p>
+            <h2><LocalizedText text={"Consumption report"} /></h2>
+            <p><LocalizedText text={"Choose an inclusive date range and one or more zone meters."} /></p>
           </div>
           <div className="zone-report-export-actions">
             <button
@@ -436,23 +437,20 @@ export default function ZoneReportsPage() {
                 downloadCsv(data, startDate, endDate, consumption, selectedMeters)
               }
             >
-              Download CSV
-            </button>
+              <LocalizedText text={"Download CSV"} /></button>
             <button
               className="ui-button ui-button--primary"
               type="button"
               disabled={!canExport}
               onClick={() => void handlePdfDownload()}
             >
-              Download PDF
-            </button>
+              <LocalizedText text={"Download PDF"} /></button>
           </div>
         </div>
 
         <div className="zone-report-controls">
           <label>
-            From
-            <input
+            <LocalizedText text={"From"} /><input
               aria-label="Report start date"
               type="date"
               value={startDate}
@@ -461,8 +459,7 @@ export default function ZoneReportsPage() {
             />
           </label>
           <label>
-            To
-            <input
+            <LocalizedText text={"To"} /><input
               aria-label="Report end date"
               type="date"
               value={endDate}
@@ -471,7 +468,7 @@ export default function ZoneReportsPage() {
             />
           </label>
           <fieldset className="zone-report-meter-select">
-            <legend>Meters</legend>
+            <legend><LocalizedText text={"Meters"} /></legend>
             <div className="zone-report-meter-options">
               {(data?.meters ?? []).map((meter) => {
                 const customerName =
@@ -505,11 +502,9 @@ export default function ZoneReportsPage() {
                   ])
                 }
               >
-                Select all
-              </button>
+                <LocalizedText text={"Select all"} /></button>
               <button type="button" onClick={() => setSelectedMeterIds([])}>
-                Clear
-              </button>
+                <LocalizedText text={"Clear"} /></button>
             </div>
           </fieldset>
         </div>
@@ -519,7 +514,7 @@ export default function ZoneReportsPage() {
         <div className="zone-report-consumption-summary">
           <strong>{formatNumber(totalUnits)} kWh</strong>
           <span>
-            Total consumption · {formatDate(startDate)} – {formatDate(endDate)}
+            <LocalizedText text={"Total consumption ·"} />{' '}{formatDate(startDate)} – {formatDate(endDate)}
           </span>
         </div>
 
@@ -529,18 +524,17 @@ export default function ZoneReportsPage() {
           </Suspense>
         ) : (
           <div className="zone-empty-state">
-            Select at least one meter to display consumption.
-          </div>
+            <LocalizedText text={"Select at least one meter to display consumption."} /></div>
         )}
 
         <div className="zone-table-wrapper">
           <table className="zone-table">
             <thead>
               <tr>
-                <th>Meter</th>
-                <th>Customer</th>
-                <th>Days recorded</th>
-                <th>Total consumption (kWh)</th>
+                <th><LocalizedText text={"Meter"} /></th>
+                <th><LocalizedText text={"Customer"} /></th>
+                <th><LocalizedText text={"Days recorded"} /></th>
+                <th><LocalizedText text={"Total consumption (kWh)"} /></th>
               </tr>
             </thead>
             <tbody>
@@ -555,8 +549,7 @@ export default function ZoneReportsPage() {
               {!summaryRows.length && (
                 <tr>
                   <td colSpan={4} className="zone-empty-state">
-                    No meters selected.
-                  </td>
+                    <LocalizedText text={"No meters selected."} /></td>
                 </tr>
               )}
             </tbody>
@@ -568,8 +561,8 @@ export default function ZoneReportsPage() {
         <section className="zone-panel">
           <div className="zone-panel-header">
             <div>
-              <h2>Billing Overview</h2>
-              <p>Breakdown by bill status.</p>
+              <h2><LocalizedText text={"Billing Overview"} /></h2>
+              <p><LocalizedText text={"Breakdown by bill status."} /></p>
             </div>
           </div>
 
@@ -606,7 +599,7 @@ export default function ZoneReportsPage() {
                   }}
                 />
               </div>
-              <small>{item.count} bills</small>
+              <small>{item.count} <LocalizedText text={"bills"} /></small>
             </div>
           ))}
         </section>
@@ -614,20 +607,20 @@ export default function ZoneReportsPage() {
         <section className="zone-panel">
           <div className="zone-panel-header">
             <div>
-              <h2>Zone Summary</h2>
-              <p>Billing totals for this zone.</p>
+              <h2><LocalizedText text={"Zone Summary"} /></h2>
+              <p><LocalizedText text={"Billing totals for this zone."} /></p>
             </div>
           </div>
           <div className="zone-report-detail">
-            <span>Total bills</span>
+            <span><LocalizedText text={"Total bills"} /></span>
             <strong>{bills.length}</strong>
           </div>
           <div className="zone-report-detail">
-            <span>Total customers</span>
+            <span><LocalizedText text={"Total customers"} /></span>
             <strong>{data?.customers.length ?? 0}</strong>
           </div>
           <div className="zone-report-detail">
-            <span>Average bill amount</span>
+            <span><LocalizedText text={"Average bill amount"} /></span>
             <strong>
               {formatCurrency(bills.length ? billingSummary.totalBilled / bills.length : 0)}
             </strong>
@@ -638,8 +631,8 @@ export default function ZoneReportsPage() {
       <section className="zone-panel">
         <div className="zone-panel-header">
           <div>
-            <h2>Recent Billing Records</h2>
-            <p>Latest bills generated for customers in this zone.</p>
+            <h2><LocalizedText text={"Recent Billing Records"} /></h2>
+            <p><LocalizedText text={"Latest bills generated for customers in this zone."} /></p>
           </div>
         </div>
 
@@ -647,12 +640,12 @@ export default function ZoneReportsPage() {
           <table className="zone-table">
             <thead>
               <tr>
-                <th>Bill ID</th>
-                <th>Customer ID</th>
-                <th>Units (kWh)</th>
-                <th>Amount</th>
-                <th>Due Date</th>
-                <th>Status</th>
+                <th><LocalizedText text={"Bill ID"} /></th>
+                <th><LocalizedText text={"Customer ID"} /></th>
+                <th><LocalizedText text={"Units (kWh)"} /></th>
+                <th><LocalizedText text={"Amount"} /></th>
+                <th><LocalizedText text={"Due Date"} /></th>
+                <th><LocalizedText text={"Status"} /></th>
               </tr>
             </thead>
             <tbody>
@@ -681,8 +674,7 @@ export default function ZoneReportsPage() {
               {bills.length === 0 && (
                 <tr>
                   <td colSpan={6} className="zone-empty-state">
-                    No billing records available.
-                  </td>
+                    <LocalizedText text={"No billing records available."} /></td>
                 </tr>
               )}
             </tbody>

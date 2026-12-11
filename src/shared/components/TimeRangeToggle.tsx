@@ -1,4 +1,6 @@
 import './SharedUi.css'
+import { useTranslation } from 'react-i18next'
+import { translateCopy } from '../../i18n/translateCopy'
 
 export type TimeRange = 'day' | 'week' | 'month' | 'year'
 
@@ -20,8 +22,9 @@ export function TimeRangeToggle({
   onChange,
   ariaLabel = 'Chart time range',
 }: TimeRangeToggleProps) {
+  useTranslation()
   return (
-    <div className="time-range-toggle" role="group" aria-label={ariaLabel}>
+    <div className="time-range-toggle" role="group" aria-label={translateCopy(ariaLabel)}>
       {timeRanges.map((range) => (
         <button
           key={range.value}
@@ -30,7 +33,7 @@ export function TimeRangeToggle({
           aria-pressed={range.value === value}
           onClick={() => onChange(range.value)}
         >
-          {range.label}
+          {translateCopy(range.label)}
         </button>
       ))}
     </div>

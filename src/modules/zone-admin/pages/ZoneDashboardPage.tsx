@@ -14,6 +14,7 @@ import {
 } from "../services/zoneMeterService";
 
 import "./ZoneAdminPages.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-IN", {
@@ -104,21 +105,21 @@ export default function ZoneDashboardPage() {
 
       <section className="zone-welcome">
         <div>
-          <span className="zone-eyebrow">ZONE ADMINISTRATION</span>
+          <span className="zone-eyebrow"><LocalizedText text={"ZONE ADMINISTRATION"} /></span>
 
-          <h2>{data.context.zone.name} Zone</h2>
+          <h2>{data.context.zone.name} <LocalizedText text={"Zone"} /></h2>
 
           <p>
-            Zone code: {data.context.zone.code}
+            <LocalizedText text={"Zone code:"} />{' '}{data.context.zone.code}
             {" · "}
-            Administrator: {data.context.admin.name}
+            <LocalizedText text={"Administrator:"} />{' '}{data.context.admin.name}
           </p>
         </div>
 
         <span className="zone-demo-note">
           {lastSyncedAt
             ? `Last synced ${formatTime(lastSyncedAt)}`
-            : "Demo zone view"}
+            : <LocalizedText text={"Demo zone view"} />}
         </span>
       </section>
 
@@ -164,50 +165,45 @@ export default function ZoneDashboardPage() {
         <article className="zone-panel">
           <div className="zone-panel-heading">
             <div>
-              <h2>Meter status</h2>
-              <p>Current meter distribution</p>
+              <h2><LocalizedText text={"Meter status"} /></h2>
+              <p><LocalizedText text={"Current meter distribution"} /></p>
             </div>
           </div>
 
           <div className="zone-status-list">
             <div>
               <span className="zone-dot zone-dot--active" />
-              Active meters
-              <strong>{data.activeMeters}</strong>
+              <LocalizedText text={"Active meters"} /><strong>{data.activeMeters}</strong>
             </div>
 
             <div>
               <span className="zone-dot zone-dot--inactive" />
-              Inactive meters
-              <strong>{data.inactiveMeters}</strong>
+              <LocalizedText text={"Inactive meters"} /><strong>{data.inactiveMeters}</strong>
             </div>
 
             <div>
               <span className="zone-dot zone-dot--maintenance" />
-              Under maintenance
-              <strong>{data.maintenanceMeters}</strong>
+              <LocalizedText text={"Under maintenance"} /><strong>{data.maintenanceMeters}</strong>
             </div>
           </div>
 
           <Link className="zone-inline-link" to="/zone/meters">
-            Manage meters →
-          </Link>
+            <LocalizedText text={"Manage meters →"} /></Link>
         </article>
 
         <article className="zone-panel">
           <div className="zone-panel-heading">
             <div>
-              <h2>Recent alerts</h2>
-              <p>Latest open alerts raised in this zone</p>
+              <h2><LocalizedText text={"Recent alerts"} /></h2>
+              <p><LocalizedText text={"Latest open alerts raised in this zone"} /></p>
             </div>
 
             <Link className="zone-inline-link" to="/zone/alerts">
-              View all →
-            </Link>
+              <LocalizedText text={"View all →"} /></Link>
           </div>
 
           {data.recentAlerts.length === 0 ? (
-            <p className="zone-empty">No alerts found for this zone.</p>
+            <p className="zone-empty"><LocalizedText text={"No alerts found for this zone."} /></p>
           ) : (
             <div className="zone-alert-list">
               {data.recentAlerts.map((alert) => (
@@ -237,26 +233,26 @@ export default function ZoneDashboardPage() {
       <section className="zone-panel zone-quick-panel">
         <div className="zone-panel-heading">
           <div>
-            <h2>Quick access</h2>
-            <p>Go directly to common zone tasks.</p>
+            <h2><LocalizedText text={"Quick access"} /></h2>
+            <p><LocalizedText text={"Go directly to common zone tasks."} /></p>
           </div>
         </div>
 
         <div className="zone-quick-links">
           <Link to="/zone/meters">
-            Meter management <span>→</span>
+            <LocalizedText text={"Meter management"} />{' '}<span>→</span>
           </Link>
 
           <Link to="/zone/users">
-            User management <span>→</span>
+            <LocalizedText text={"User management"} />{' '}<span>→</span>
           </Link>
 
           <Link to="/zone/reports">
-            Reports & analytics <span>→</span>
+            <LocalizedText text={"Reports & analytics"} />{' '}<span>→</span>
           </Link>
 
           <Link to="/zone/alerts">
-            Zone alerts <span>→</span>
+            <LocalizedText text={"Zone alerts"} />{' '}<span>→</span>
           </Link>
         </div>
       </section>

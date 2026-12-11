@@ -16,6 +16,7 @@ import type { Bill, BillStatus } from "../../shared/types";
 import type { Payment } from "../../shared/types";
 import { getCustomerPaymentHistory } from "../services/paymentService";
 import "./BillsPage.css";
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 type StatusFilter = "all" | BillStatus;
 
@@ -211,15 +212,14 @@ export default function BillsPage() {
           subtitle="View your electricity bills and payment history."
         />
         <div className="bills-error" role="alert">
-          <h2>Unable to load bills</h2>
+          <h2><LocalizedText text={"Unable to load bills"} /></h2>
           <p>{error}</p>
           <button
             className="ui-button ui-button--primary"
             type="button"
             onClick={retry}
           >
-            Try again
-          </button>
+            <LocalizedText text={"Try again"} /></button>
         </div>
       </div>
     );
@@ -254,10 +254,9 @@ export default function BillsPage() {
       <section className="bills-outstanding">
         <div>
           <span className="bills-outstanding-label">
-            Total Outstanding Balance
-          </span>
+            <LocalizedText text={"Total Outstanding Balance"} /></span>
           <h2>{formatCurrency(summary.outstanding)}</h2>
-          <p>Combined amount of pending and overdue bills</p>
+          <p><LocalizedText text={"Combined amount of pending and overdue bills"} /></p>
         </div>
         <div className="bills-outstanding-icon" aria-hidden="true">
         </div>
@@ -271,8 +270,7 @@ export default function BillsPage() {
           className={activeTab === "bills" ? "is-active" : ""}
           onClick={() => setActiveTab("bills")}
         >
-          Bills
-        </button>
+          <LocalizedText text={"Bills"} /></button>
         <button
           type="button"
           role="tab"
@@ -283,18 +281,17 @@ export default function BillsPage() {
             setActiveTab("payments");
           }}
         >
-          Payment history
-        </button>
+          <LocalizedText text={"Payment history"} /></button>
       </div>
 
       {activeTab === "payments" ? (
         <section className="bills-table-section" aria-busy={paymentLoading}>
           <div className="bills-section-heading">
             <div>
-              <h2>Payment History</h2>
-              <p>Successful payments recorded for your account.</p>
+              <h2><LocalizedText text={"Payment History"} /></h2>
+              <p><LocalizedText text={"Successful payments recorded for your account."} /></p>
             </div>
-            <span className="bills-record-count">{paymentTotal} records</span>
+            <span className="bills-record-count">{paymentTotal} <LocalizedText text={"records"} /></span>
           </div>
           {paymentLoading ? (
             <Loader label="Loading payment history..." />
@@ -305,8 +302,7 @@ export default function BillsPage() {
                 type="button"
                 onClick={() => setPaymentReloadToken((token) => token + 1)}
               >
-                Retry
-              </button>
+                <LocalizedText text={"Retry"} /></button>
             </div>
           ) : payments.length > 0 ? (
             <>
@@ -314,12 +310,12 @@ export default function BillsPage() {
                 <table className="bills-table">
                   <thead>
                     <tr>
-                      <th>Transaction ID</th>
-                      <th>Bill</th>
-                      <th>Date</th>
-                      <th>Method</th>
-                      <th>Amount</th>
-                      <th>Receipt</th>
+                      <th><LocalizedText text={"Transaction ID"} /></th>
+                      <th><LocalizedText text={"Bill"} /></th>
+                      <th><LocalizedText text={"Date"} /></th>
+                      <th><LocalizedText text={"Method"} /></th>
+                      <th><LocalizedText text={"Amount"} /></th>
+                      <th><LocalizedText text={"Receipt"} /></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -337,7 +333,7 @@ export default function BillsPage() {
                         <td>{formatDateTime(payment.createdAt)}</td>
                         <td>
                           {payment.method === "netBanking"
-                            ? "Net banking"
+                            ? <LocalizedText text={"Net banking"} />
                             : payment.method.toUpperCase()}
                         </td>
                         <td className="bills-amount">
@@ -348,8 +344,7 @@ export default function BillsPage() {
                             className="bills-id-link"
                             to={`/user/payment-result/${encodeURIComponent(payment.id)}`}
                           >
-                            View receipt
-                          </Link>
+                            <LocalizedText text={"View receipt"} /></Link>
                         </td>
                       </tr>
                     ))}
@@ -377,10 +372,10 @@ export default function BillsPage() {
       <section className="bills-table-section" aria-busy={loading}>
         <div className="bills-section-heading">
           <div>
-            <h2>Billing History</h2>
-            <p>All your electricity billing records</p>
+            <h2><LocalizedText text={"Billing History"} /></h2>
+            <p><LocalizedText text={"All your electricity billing records"} /></p>
           </div>
-          <span className="bills-record-count">{totalItems} records</span>
+          <span className="bills-record-count">{totalItems} <LocalizedText text={"records"} /></span>
         </div>
 
         <div className="bills-toolbar">
@@ -407,10 +402,10 @@ export default function BillsPage() {
               }
               aria-label="Filter by payment status"
             >
-              <option value="all">All statuses</option>
-              <option value="paid">Paid</option>
-              <option value="pending">Pending</option>
-              <option value="overdue">Overdue</option>
+              <option value="all"><LocalizedText text={"All statuses"} /></option>
+              <option value="paid"><LocalizedText text={"Paid"} /></option>
+              <option value="pending"><LocalizedText text={"Pending"} /></option>
+              <option value="overdue"><LocalizedText text={"Overdue"} /></option>
             </select>
             <select
               value={sortOrder}
@@ -419,8 +414,8 @@ export default function BillsPage() {
               }
               aria-label="Sort bills"
             >
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
+              <option value="newest"><LocalizedText text={"Newest first"} /></option>
+              <option value="oldest"><LocalizedText text={"Oldest first"} /></option>
             </select>
           </div>
         </div>
@@ -429,8 +424,7 @@ export default function BillsPage() {
           <div className="bills-inline-error" role="alert">
             <p>{error}</p>
             <button type="button" onClick={retry}>
-              Retry
-            </button>
+              <LocalizedText text={"Retry"} /></button>
           </div>
         )}
 
@@ -440,14 +434,14 @@ export default function BillsPage() {
               <table className="bills-table">
                 <thead>
                   <tr>
-                    <th>Bill ID</th>
-                    <th>Billing Period</th>
-                    <th>Issue Date</th>
-                    <th>Due Date</th>
-                    <th>Consumption</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th><LocalizedText text={"Bill ID"} /></th>
+                    <th><LocalizedText text={"Billing Period"} /></th>
+                    <th><LocalizedText text={"Issue Date"} /></th>
+                    <th><LocalizedText text={"Due Date"} /></th>
+                    <th><LocalizedText text={"Consumption"} /></th>
+                    <th><LocalizedText text={"Amount"} /></th>
+                    <th><LocalizedText text={"Status"} /></th>
+                    <th><LocalizedText text={"Action"} /></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -467,7 +461,7 @@ export default function BillsPage() {
                           {formatDate(bill.periodStart)}
                         </span>
                         <span className="bills-subtext">
-                          to {formatDate(bill.periodEnd)}
+                          <LocalizedText text={"to"} />{' '}{formatDate(bill.periodEnd)}
                         </span>
                       </td>
                       <td>{formatDate(bill.issuedAt)}</td>
@@ -487,15 +481,13 @@ export default function BillsPage() {
                             className="bills-id-link"
                             to={`/user/bills/${encodeURIComponent(bill.id)}`}
                           >
-                            View details
-                          </Link>
+                            <LocalizedText text={"View details"} /></Link>
                         ) : (
                           <Link
                             className="bills-action-pay"
                             to={`/user/bills/${encodeURIComponent(bill.id)}/pay`}
                           >
-                            Pay now
-                          </Link>
+                            <LocalizedText text={"Pay now"} /></Link>
                         )}
                       </td>
                     </tr>
@@ -516,8 +508,8 @@ export default function BillsPage() {
         ) : (
           <div className="bills-empty">
             <span aria-hidden="true">▤</span>
-            <h3>No bills found</h3>
-            <p>Try changing your search or payment status filter.</p>
+            <h3><LocalizedText text={"No bills found"} /></h3>
+            <p><LocalizedText text={"Try changing your search or payment status filter."} /></p>
             <button
               type="button"
               className="ui-button ui-button--secondary"
@@ -525,8 +517,7 @@ export default function BillsPage() {
                 updateQuery({ search: null, status: null, page: "1" });
               }}
             >
-              Clear filters
-            </button>
+              <LocalizedText text={"Clear filters"} /></button>
           </div>
         )}
       </section>
@@ -535,9 +526,7 @@ export default function BillsPage() {
       <div className="bills-footer-note">
         <span aria-hidden="true">ⓘ</span>
         <p>
-          This demo uses a local mock payment processor. Never enter real card
-          details.
-        </p>
+          <LocalizedText text={"This demo uses a local mock payment processor. Never enter real card details."} /></p>
       </div>
     </div>
   );

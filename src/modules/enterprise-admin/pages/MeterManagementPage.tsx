@@ -17,6 +17,7 @@ import {
 } from "../services/meterManagementService";
 import type { ApiTableResult } from "../services/apiTableService";
 import "./MeterManagementPage.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 type StatusFilter = "all" | MeterStatus;
 
@@ -327,8 +328,8 @@ export default function MeterManagementPage() {
       <section className="enterprise-meter-panel">
         <div className="enterprise-meter-toolbar">
           <div>
-            <h2>All registered meters</h2>
-            <p>Search, filter and update meter status.</p>
+            <h2><LocalizedText text={"All registered meters"} /></h2>
+            <p><LocalizedText text={"Search, filter and update meter status."} /></p>
           </div>
 
           <div className="enterprise-meter-filters">
@@ -345,10 +346,10 @@ export default function MeterManagementPage() {
               value={statusFilter}
               onChange={(event) => table.update({ status: event.target.value })}
             >
-              <option value="all">All statuses</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-              <option value="underMaintenance">Under maintenance</option>
+              <option value="all"><LocalizedText text={"All statuses"} /></option>
+              <option value="active"><LocalizedText text={"Active"} /></option>
+              <option value="inactive"><LocalizedText text={"Inactive"} /></option>
+              <option value="underMaintenance"><LocalizedText text={"Under maintenance"} /></option>
             </select>
 
             <select
@@ -356,7 +357,7 @@ export default function MeterManagementPage() {
               value={zoneFilter}
               onChange={(event) => table.update({ zone: event.target.value })}
             >
-              <option value="all">All zones</option>
+              <option value="all"><LocalizedText text={"All zones"} /></option>
               {zones.map(([id, name]) => (
                 <option key={id} value={id}>
                   {name}
@@ -364,36 +365,34 @@ export default function MeterManagementPage() {
               ))}
             </select>
             <select aria-label="Sort meters by" value={table.sort} onChange={(event) => table.update({ sort: event.target.value })}>
-              <option value="serialNumber">Serial number</option><option value="installedAt">Install date</option><option value="status">Status</option><option value="latestReadingKwh">Latest reading</option>
+              <option value="serialNumber"><LocalizedText text={"Serial number"} /></option><option value="installedAt"><LocalizedText text={"Install date"} /></option><option value="status"><LocalizedText text={"Status"} /></option><option value="latestReadingKwh"><LocalizedText text={"Latest reading"} /></option>
             </select>
             <select aria-label="Sort direction" value={table.order} onChange={(event) => table.update({ order: event.target.value })}>
-              <option value="asc">Ascending</option><option value="desc">Descending</option>
+              <option value="asc"><LocalizedText text={"Ascending"} /></option><option value="desc"><LocalizedText text={"Descending"} /></option>
             </select>
           </div>
         </div>
 
         {loading || tableLoading ? (
-          <div className="enterprise-meter-state">Loading meters...</div>
+          <div className="enterprise-meter-state"><LocalizedText text={"Loading meters..."} /></div>
         ) : error && records.length === 0 ? (
           <div className="enterprise-meter-state">
-            Unable to load meter records. Check that JSON Server is running.
-          </div>
+            <LocalizedText text={"Unable to load meter records. Check that JSON Server is running."} /></div>
         ) : filteredRecords.length === 0 ? (
           <div className="enterprise-meter-state">
-            No meters match your filters.
-          </div>
+            <LocalizedText text={"No meters match your filters."} /></div>
         ) : (
           <div className="enterprise-meter-table-scroll">
             <table className="enterprise-meter-table">
               <thead>
                 <tr>
-                  <th>Serial number</th>
-                  <th>Customer</th>
-                  <th>Zone</th>
-                  <th>Latest reading</th>
-                  <th>Installed on</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th><LocalizedText text={"Serial number"} /></th>
+                  <th><LocalizedText text={"Customer"} /></th>
+                  <th><LocalizedText text={"Zone"} /></th>
+                  <th><LocalizedText text={"Latest reading"} /></th>
+                  <th><LocalizedText text={"Installed on"} /></th>
+                  <th><LocalizedText text={"Status"} /></th>
+                  <th><LocalizedText text={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -420,15 +419,13 @@ export default function MeterManagementPage() {
                           type="button"
                           onClick={() => setSelected(record)}
                         >
-                          View
-                        </button>
+                          <LocalizedText text={"View"} /></button>
                         <button
                           type="button"
                           onClick={() => openEditMeter(record)}
                           disabled={savingEdit || updatingId === record.meter.id}
                         >
-                          Edit
-                        </button>
+                          <LocalizedText text={"Edit"} /></button>
                         <select
                           aria-label={`Change status for ${record.meter.serialNumber}`}
                           value={record.meter.status}
@@ -440,9 +437,9 @@ export default function MeterManagementPage() {
                             )
                           }
                         >
-                          <option value="active">Active</option>
-                          <option value="inactive">Inactive</option>
-                          <option value="underMaintenance">Maintenance</option>
+                          <option value="active"><LocalizedText text={"Active"} /></option>
+                          <option value="inactive"><LocalizedText text={"Inactive"} /></option>
+                          <option value="underMaintenance"><LocalizedText text={"Maintenance"} /></option>
                         </select>
                       </div>
                     </td>
@@ -466,7 +463,7 @@ export default function MeterManagementPage() {
           >
             <header>
               <div>
-                <h2 id="meter-detail-title">Meter details</h2>
+                <h2 id="meter-detail-title"><LocalizedText text={"Meter details"} /></h2>
                 <p>{selected.meter.serialNumber}</p>
               </div>
               <button
@@ -480,35 +477,35 @@ export default function MeterManagementPage() {
 
             <dl className="meter-detail-list">
               <div>
-                <dt>Meter ID</dt>
+                <dt><LocalizedText text={"Meter ID"} /></dt>
                 <dd>{selected.meter.id}</dd>
               </div>
               <div>
-                <dt>Customer</dt>
+                <dt><LocalizedText text={"Customer"} /></dt>
                 <dd>{selected.owner?.name ?? "Unknown"}</dd>
               </div>
               <div>
-                <dt>Customer email</dt>
+                <dt><LocalizedText text={"Customer email"} /></dt>
                 <dd>{selected.owner?.email ?? "—"}</dd>
               </div>
               <div>
-                <dt>Zone</dt>
+                <dt><LocalizedText text={"Zone"} /></dt>
                 <dd>{selected.zone?.name ?? "Unknown"}</dd>
               </div>
               <div>
-                <dt>Zone code</dt>
+                <dt><LocalizedText text={"Zone code"} /></dt>
                 <dd>{selected.zone?.code ?? "—"}</dd>
               </div>
               <div>
-                <dt>Installed on</dt>
+                <dt><LocalizedText text={"Installed on"} /></dt>
                 <dd>{formatDate(selected.meter.installedAt)}</dd>
               </div>
               <div>
-                <dt>Latest reading</dt>
+                <dt><LocalizedText text={"Latest reading"} /></dt>
                 <dd>{formatReading(selected.meter.latestReadingKwh)} kWh</dd>
               </div>
               <div>
-                <dt>Status</dt>
+                <dt><LocalizedText text={"Status"} /></dt>
                 <dd>{statusLabels[selected.meter.status]}</dd>
               </div>
             </dl>
@@ -519,8 +516,7 @@ export default function MeterManagementPage() {
                 className="ui-button ui-button--secondary"
                 onClick={() => setSelected(null)}
               >
-                Close
-              </button>
+                <LocalizedText text={"Close"} /></button>
             </footer>
           </section>
         </div>
@@ -536,8 +532,8 @@ export default function MeterManagementPage() {
           >
             <header>
               <div>
-                <h2 id="meter-edit-title">Edit meter</h2>
-                <p>Update meter details and its active customer/zone assignment.</p>
+                <h2 id="meter-edit-title"><LocalizedText text={"Edit meter"} /></h2>
+                <p><LocalizedText text={"Update meter details and its active customer/zone assignment."} /></p>
               </div>
               <button
                 type="button"
@@ -559,8 +555,7 @@ export default function MeterManagementPage() {
                 </div>
               )}
               <label>
-                Meter name / serial number
-                <input
+                <LocalizedText text={"Meter name / serial number"} /><input
                   required
                   maxLength={80}
                   value={editForm.serialNumber}
@@ -573,8 +568,7 @@ export default function MeterManagementPage() {
               </label>
 
               <label>
-                Assigned zone
-                <select
+                <LocalizedText text={"Assigned zone"} /><select
                   required
                   value={editForm.zoneId}
                   onChange={(event) =>
@@ -588,8 +582,7 @@ export default function MeterManagementPage() {
                   {editingRecord.zone?.status !== "active" &&
                     editForm.zoneId === editingRecord.meter.zoneId && (
                     <option value={editForm.zoneId} disabled>
-                      {editingRecord.zone?.name ?? "Current zone"} (inactive)
-                    </option>
+                      {editingRecord.zone?.name ?? "Current zone"} <LocalizedText text={"(inactive)"} /></option>
                   )}
                   {assignmentZones
                     .filter((zone) => zone.status === "active")
@@ -602,8 +595,7 @@ export default function MeterManagementPage() {
               </label>
 
               <label>
-                Assigned customer
-                <select
+                <LocalizedText text={"Assigned customer"} /><select
                   required
                   value={editForm.ownerId}
                   onChange={(event) =>
@@ -612,7 +604,7 @@ export default function MeterManagementPage() {
                     )
                   }
                 >
-                  <option value="">Select an active customer</option>
+                  <option value=""><LocalizedText text={"Select an active customer"} /></option>
                   {(() => {
                     const selectedCustomer = customers.find(
                       (customer) => customer.id === editForm.ownerId,
@@ -629,8 +621,7 @@ export default function MeterManagementPage() {
                       <>
                         {selectedCustomer && !selectedIsAvailable && (
                           <option value={selectedCustomer.id} disabled>
-                            {selectedCustomer.name} (inactive or assigned to another zone)
-                          </option>
+                            {selectedCustomer.name} <LocalizedText text={"(inactive or assigned to another zone)"} /></option>
                         )}
                         {availableCustomers.map((customer) => (
                           <option key={customer.id} value={customer.id}>
@@ -644,8 +635,7 @@ export default function MeterManagementPage() {
               </label>
 
               <p className="meter-edit-note">
-                Existing bills and readings remain linked to their original customer, zone, and meter history.
-              </p>
+                <LocalizedText text={"Existing bills and readings remain linked to their original customer, zone, and meter history."} /></p>
 
               <footer>
                 <button
@@ -657,14 +647,13 @@ export default function MeterManagementPage() {
                     setEditForm(null);
                   }}
                 >
-                  Cancel
-                </button>
+                  <LocalizedText text={"Cancel"} /></button>
                 <button
                   type="submit"
                   className="ui-button ui-button--primary"
                   disabled={savingEdit}
                 >
-                  {savingEdit ? "Saving..." : "Save changes"}
+                  {savingEdit ? <LocalizedText text={"Saving..."} /> : <LocalizedText text={"Save changes"} />}
                 </button>
               </footer>
             </form>

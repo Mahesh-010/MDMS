@@ -12,6 +12,7 @@ import {
 } from "../services/enterpriseOperationsService";
 import type { ApiTableResult } from "../services/apiTableService";
 import "./EnterpriseOperations.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 type StatusFilter = "all" | AlertStatus;
 type SeverityFilter = "all" | Alert["severity"];
@@ -165,8 +166,8 @@ export default function AlertsPage() {
       <section className="enterprise-panel">
         <div className="enterprise-panel-heading">
           <div>
-            <h2>All alerts</h2>
-            <p>View-only alert log across all zones.</p>
+            <h2><LocalizedText text={"All alerts"} /></h2>
+            <p><LocalizedText text={"View-only alert log across all zones."} /></p>
           </div>
         </div>
 
@@ -184,7 +185,7 @@ export default function AlertsPage() {
             onChange={(event) => table.update({ zoneId: event.target.value })}
             aria-label="Filter by zone"
           >
-            <option value="all">All zones</option>
+            <option value="all"><LocalizedText text={"All zones"} /></option>
             {zones.map((zone) => (
               <option key={zone.id} value={zone.id}>
                 {zone.name}
@@ -197,10 +198,10 @@ export default function AlertsPage() {
             onChange={(event) => table.update({ severity: event.target.value })}
             aria-label="Filter by severity"
           >
-            <option value="all">All severities</option>
-            <option value="critical">Critical</option>
-            <option value="warning">Warning</option>
-            <option value="info">Info</option>
+            <option value="all"><LocalizedText text={"All severities"} /></option>
+            <option value="critical"><LocalizedText text={"Critical"} /></option>
+            <option value="warning"><LocalizedText text={"Warning"} /></option>
+            <option value="info"><LocalizedText text={"Info"} /></option>
           </select>
 
           <select
@@ -208,48 +209,48 @@ export default function AlertsPage() {
             onChange={(event) => table.update({ status: event.target.value })}
             aria-label="Filter by status"
           >
-            <option value="all">All statuses</option>
-            <option value="open">Open</option>
-            <option value="acknowledged">Acknowledged</option>
-            <option value="resolved">Resolved</option>
+            <option value="all"><LocalizedText text={"All statuses"} /></option>
+            <option value="open"><LocalizedText text={"Open"} /></option>
+            <option value="acknowledged"><LocalizedText text={"Acknowledged"} /></option>
+            <option value="resolved"><LocalizedText text={"Resolved"} /></option>
           </select>
           <select
             aria-label="Sort alerts by"
             value={table.sort}
             onChange={(event) => table.update({ sort: event.target.value })}
           >
-            <option value="createdAt">Time</option>
-            <option value="severity">Severity</option>
-            <option value="status">Status</option>
+            <option value="createdAt"><LocalizedText text={"Time"} /></option>
+            <option value="severity"><LocalizedText text={"Severity"} /></option>
+            <option value="status"><LocalizedText text={"Status"} /></option>
           </select>
           <select
             aria-label="Sort direction"
             value={table.order}
             onChange={(event) => table.update({ order: event.target.value })}
           >
-            <option value="desc">Descending</option>
-            <option value="asc">Ascending</option>
+            <option value="desc"><LocalizedText text={"Descending"} /></option>
+            <option value="asc"><LocalizedText text={"Ascending"} /></option>
           </select>
         </div>
 
         {loading || tableLoading ? (
-          <div className="enterprise-state">Loading alerts...</div>
+          <div className="enterprise-state"><LocalizedText text={"Loading alerts..."} /></div>
         ) : filteredAlerts.length === 0 ? (
           <div className="enterprise-state">
-            <strong>No alerts found</strong>
-            <span>Try changing your filters or search.</span>
+            <strong><LocalizedText text={"No alerts found"} /></strong>
+            <span><LocalizedText text={"Try changing your filters or search."} /></span>
           </div>
         ) : (
           <div className="enterprise-table-wrap">
             <table className="enterprise-table">
               <thead>
                 <tr>
-                  <th>Time</th>
-                  <th>Zone</th>
-                  <th>Meter</th>
-                  <th>Rule</th>
-                  <th>Severity</th>
-                  <th>Status</th>
+                  <th><LocalizedText text={"Time"} /></th>
+                  <th><LocalizedText text={"Zone"} /></th>
+                  <th><LocalizedText text={"Meter"} /></th>
+                  <th><LocalizedText text={"Rule"} /></th>
+                  <th><LocalizedText text={"Severity"} /></th>
+                  <th><LocalizedText text={"Status"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -263,7 +264,7 @@ export default function AlertsPage() {
                       <div className="enterprise-muted">{alert.message}</div>
                       {alert.note && (
                         <small className="enterprise-muted">
-                          Note: {alert.note}
+                          <LocalizedText text={"Note:"} />{' '}{alert.note}
                           {alert.updatedBy ? ` (${alert.updatedBy})` : ""}
                         </small>
                       )}

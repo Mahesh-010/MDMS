@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Header } from './Header'
 import { Sidebar } from './Sidebar'
 import type { AppRole, ThemeMode } from './menuConfig'
@@ -19,6 +20,7 @@ function getInitialTheme(): ThemeMode {
 }
 
 export function AppLayout({ role }: AppLayoutProps) {
+  const { t } = useTranslation()
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme)
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
@@ -46,7 +48,7 @@ export function AppLayout({ role }: AppLayoutProps) {
           <button
             type="button"
             className="sidebar-backdrop"
-            aria-label="Close navigation menu"
+            aria-label={t('header.closeNavigation')}
             onClick={() => setIsSidebarOpen(false)}
           />
         )}

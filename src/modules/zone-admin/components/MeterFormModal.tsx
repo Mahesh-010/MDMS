@@ -4,6 +4,7 @@ import { Modal } from "../../../shared/components/Modal";
 import { Select } from "../../../shared/components/Select";
 import type { Meter, User } from "../../../shared/types";
 import type { ZoneMeterInput } from "../services/zoneMeterService";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 interface MeterFormModalProps {
   open: boolean;
@@ -192,7 +193,7 @@ function MeterFormContent({
       />
       <div className="form-field">
         <label className="form-field-label" htmlFor="meter-installed-date">
-          Installed date <span aria-hidden="true">*</span>
+          <LocalizedText text={"Installed date"} />{' '}<span aria-hidden="true">*</span>
         </label>
         <input
           id="meter-installed-date"
@@ -219,14 +220,13 @@ function MeterFormContent({
           disabled={saving}
           onClick={onCancel}
         >
-          Cancel
-        </button>
+          <LocalizedText text={"Cancel"} /></button>
         <button
           type="submit"
           className="ui-button ui-button--primary"
           disabled={saving}
         >
-          {saving ? "Saving..." : meter ? "Save changes" : "Add meter"}
+          {saving ? <LocalizedText text={"Saving..."} /> : meter ? <LocalizedText text={"Save changes"} /> : <LocalizedText text={"Add meter"} />}
         </button>
       </div>
     </form>

@@ -29,6 +29,7 @@ import {
   type ZoneMeterSortField,
 } from "../services/zoneMeterService";
 import "./ZoneAdminPages.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 type StatusFilter = "all" | MeterStatus;
 
@@ -465,8 +466,8 @@ export default function ZoneMeterManagementPage() {
       <section className="zone-panel">
         <div className="zone-toolbar">
           <div>
-            <h2>{context?.zone.name ?? "Zone"} meters</h2>
-            <p>Search meter records and update their operational status.</p>
+            <h2>{context?.zone.name ?? "Zone"} <LocalizedText text={"meters"} /></h2>
+            <p><LocalizedText text={"Search meter records and update their operational status."} /></p>
           </div>
           <div className="zone-filters">
             <select
@@ -480,10 +481,10 @@ export default function ZoneMeterManagementPage() {
                 });
               }}
             >
-              <option value="all">All statuses</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-              <option value="underMaintenance">Under maintenance</option>
+              <option value="all"><LocalizedText text={"All statuses"} /></option>
+              <option value="active"><LocalizedText text={"Active"} /></option>
+              <option value="inactive"><LocalizedText text={"Inactive"} /></option>
+              <option value="underMaintenance"><LocalizedText text={"Under maintenance"} /></option>
             </select>
             <button
               type="button"
@@ -491,23 +492,21 @@ export default function ZoneMeterManagementPage() {
               onClick={() => void exportMeters()}
               disabled={loading}
             >
-              Export CSV
-            </button>
+              <LocalizedText text={"Export CSV"} /></button>
             <button
               type="button"
               className="ui-button ui-button--secondary"
               onClick={() => setIsImportOpen(true)}
               disabled={loading}
             >
-              Import CSV
-            </button>
+              <LocalizedText text={"Import CSV"} /></button>
             <button
               type="button"
               className="ui-button ui-button--danger"
               onClick={() => setIsBulkConfirming(true)}
               disabled={loading || selectedActiveCount === 0}
             >
-              Deactivate selected ({selectedActiveCount})
+              <LocalizedText text={"Deactivate selected ("} />{selectedActiveCount})
             </button>
             <button
               type="button"
@@ -516,8 +515,7 @@ export default function ZoneMeterManagementPage() {
               disabled={loading || customers.length === 0}
               title={customers.length === 0 ? "No customers are available in this zone" : undefined}
             >
-              Add meter
-            </button>
+              <LocalizedText text={"Add meter"} /></button>
           </div>
         </div>
 

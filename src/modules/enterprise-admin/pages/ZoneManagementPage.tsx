@@ -33,6 +33,7 @@ import type {
   UpdateZoneInput,
 } from "../services/zoneManagementService";
 import "./ZoneManagementPage.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 type StatusFilter = "all" | "active" | "inactive";
 
@@ -552,13 +553,13 @@ export default function ZoneManagementPage() {
       <section className="zone-management-panel">
         <div className="zone-management-toolbar">
           <div>
-            <h2>All zones</h2>
-            <p>Search and manage your distribution zones.</p>
+            <h2><LocalizedText text={"All zones"} /></h2>
+            <p><LocalizedText text={"Search and manage your distribution zones."} /></p>
           </div>
 
           <div className="zone-management-filters">
             <label className="zone-search">
-              <span className="zone-visually-hidden">Search zones</span>
+              <span className="zone-visually-hidden"><LocalizedText text={"Search zones"} /></span>
               <input
                 type="search"
                 placeholder="Search name, code or ID..."
@@ -568,37 +569,36 @@ export default function ZoneManagementPage() {
             </label>
 
             <label className="zone-filter">
-              <span className="zone-visually-hidden">Filter by status</span>
+              <span className="zone-visually-hidden"><LocalizedText text={"Filter by status"} /></span>
               <select
                 value={statusFilter}
                 onChange={(event) => table.update({ status: event.target.value })}
               >
-                <option value="all">All statuses</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
+                <option value="all"><LocalizedText text={"All statuses"} /></option>
+                <option value="active"><LocalizedText text={"Active"} /></option>
+                <option value="inactive"><LocalizedText text={"Inactive"} /></option>
               </select>
             </label>
             <label className="zone-filter">
-              <span className="zone-visually-hidden">Sort zones</span>
+              <span className="zone-visually-hidden"><LocalizedText text={"Sort zones"} /></span>
               <select value={table.sort} onChange={(event) => table.update({ sort: event.target.value })}>
-                <option value="name">Name</option><option value="code">Code</option><option value="status">Status</option>
+                <option value="name"><LocalizedText text={"Name"} /></option><option value="code"><LocalizedText text={"Code"} /></option><option value="status"><LocalizedText text={"Status"} /></option>
               </select>
             </label>
             <label className="zone-filter">
-              <span className="zone-visually-hidden">Sort direction</span>
+              <span className="zone-visually-hidden"><LocalizedText text={"Sort direction"} /></span>
               <select value={table.order} onChange={(event) => table.update({ order: event.target.value })}>
-                <option value="asc">Ascending</option><option value="desc">Descending</option>
+                <option value="asc"><LocalizedText text={"Ascending"} /></option><option value="desc"><LocalizedText text={"Descending"} /></option>
               </select>
             </label>
           </div>
         </div>
 
         {loading || tableLoading ? (
-          <div className="zone-table-state">Loading zones...</div>
+          <div className="zone-table-state"><LocalizedText text={"Loading zones..."} /></div>
         ) : error && zones.length === 0 ? (
           <div className="zone-table-state">
-            Unable to load zones. Check that JSON Server is running.
-            <button
+            <LocalizedText text={"Unable to load zones. Check that JSON Server is running."} /><button
               type="button"
               className="ui-button ui-button--secondary"
               onClick={() => {
@@ -610,24 +610,23 @@ export default function ZoneManagementPage() {
                   .finally(() => setLoading(false));
               }}
             >
-              Try again
-            </button>
+              <LocalizedText text={"Try again"} /></button>
           </div>
         ) : filteredZones.length === 0 ? (
           <div className="zone-table-state">
-            <strong>No zones found</strong>
-            <span>Try changing your search or status filter.</span>
+            <strong><LocalizedText text={"No zones found"} /></strong>
+            <span><LocalizedText text={"Try changing your search or status filter."} /></span>
           </div>
         ) : (
           <div className="zone-table-scroll">
             <table className="zone-management-table">
               <thead>
                 <tr>
-                  <th>Zone name</th>
-                  <th>Zone code</th>
-                  <th>Zone ID</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th><LocalizedText text={"Zone name"} /></th>
+                  <th><LocalizedText text={"Zone code"} /></th>
+                  <th><LocalizedText text={"Zone ID"} /></th>
+                  <th><LocalizedText text={"Status"} /></th>
+                  <th><LocalizedText text={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -642,7 +641,7 @@ export default function ZoneManagementPage() {
                       <span
                         className={`zone-status zone-status--${zone.status}`}
                       >
-                        {zone.status === "active" ? "Active" : "Inactive"}
+                        {zone.status === "active" ? <LocalizedText text={"Active"} /> : <LocalizedText text={"Inactive"} />}
                       </span>
                     </td>
                     <td>
@@ -651,8 +650,7 @@ export default function ZoneManagementPage() {
                           type="button"
                           onClick={() => openEditForm(zone)}
                         >
-                          Edit
-                        </button>
+                          <LocalizedText text={"Edit"} /></button>
                         <button
                           type="button"
                           className={
@@ -664,7 +662,7 @@ export default function ZoneManagementPage() {
                           disabled={updatingZoneId !== null}
                         >
                           {updatingZoneId === zone.id
-                            ? "Updating..."
+                            ? <LocalizedText text={"Updating..."} />
                             : zone.status === "active"
                               ? "Deactivate"
                               : "Activate"}
@@ -672,8 +670,7 @@ export default function ZoneManagementPage() {
                         <Link
                           to={`/enterprise/zones/${encodeURIComponent(zone.id)}`}
                         >
-                          Details
-                        </Link>
+                          <LocalizedText text={"Details"} /></Link>
                       </div>
                     </td>
                   </tr>
@@ -684,7 +681,7 @@ export default function ZoneManagementPage() {
         )}
 
         {tableResult && <TablePagination page={tableResult.page} pageSize={tableResult.pageSize} totalItems={tableResult.totalItems} totalPages={tableResult.totalPages} onPageChange={(page) => table.update({ page }, false)} onPageSizeChange={(pageSize) => table.update({ page: 1, pageSize }, false)} />}
-        <div className="zone-management-footer">Showing {filteredZones.length} on this page</div>
+        <div className="zone-management-footer"><LocalizedText text={"Showing"} />{' '}{filteredZones.length} <LocalizedText text={"on this page"} /></div>
       </section>
 
       {formOpen && (
@@ -698,12 +695,12 @@ export default function ZoneManagementPage() {
             <div className="zone-modal-header">
               <div>
                 <h2 id="zone-form-title">
-                  {editingZone ? "Edit zone" : "Add new zone"}
+                  {editingZone ? <LocalizedText text={"Edit zone"} /> : <LocalizedText text={"Add new zone"} />}
                 </h2>
                 <p>
                   {editingZone
-                    ? "Update the zone information below."
-                    : "Enter the details for the new distribution zone."}
+                    ? <LocalizedText text={"Update the zone information below."} />
+                    : <LocalizedText text={"Enter the details for the new distribution zone."} />}
                 </p>
               </div>
               <button
@@ -729,7 +726,7 @@ export default function ZoneManagementPage() {
                 )}
 
                 <label className="zone-form-field">
-                  <span>Zone name *</span>
+                  <span><LocalizedText text={"Zone name *"} /></span>
                   <input
                     value={form.name}
                     onChange={(event) =>
@@ -745,7 +742,7 @@ export default function ZoneManagementPage() {
                 </label>
 
                 <label className="zone-form-field">
-                  <span>Zone code *</span>
+                  <span><LocalizedText text={"Zone code *"} /></span>
                   <input
                     value={form.code}
                     onChange={(event) =>
@@ -758,13 +755,13 @@ export default function ZoneManagementPage() {
                     maxLength={10}
                     required
                   />
-                  <small>Use 2–10 letters, numbers or hyphens.</small>
+                  <small><LocalizedText text={"Use 2–10 letters, numbers or hyphens."} /></small>
                 </label>
 
                 {!editingZone && (
                   <>
                     <label className="zone-form-field">
-                      <span>Zone Admin name *</span>
+                      <span><LocalizedText text={"Zone Admin name *"} /></span>
                       <input
                         required
                         value={form.adminName}
@@ -773,7 +770,7 @@ export default function ZoneManagementPage() {
                       />
                     </label>
                     <label className="zone-form-field">
-                      <span>Zone Admin email *</span>
+                      <span><LocalizedText text={"Zone Admin email *"} /></span>
                       <input
                         required
                         type="email"
@@ -787,7 +784,7 @@ export default function ZoneManagementPage() {
 
                 {editingZone && (
                   <p className="zone-form-note">
-                    Zone ID: <strong>{editingZone.id}</strong>
+                    <LocalizedText text={"Zone ID:"} />{' '}<strong>{editingZone.id}</strong>
                   </p>
                 )}
               </div>
@@ -799,18 +796,17 @@ export default function ZoneManagementPage() {
                   onClick={closeForm}
                   disabled={saving}
                 >
-                  Cancel
-                </button>
+                  <LocalizedText text={"Cancel"} /></button>
                 <button
                   type="submit"
                   className="ui-button ui-button--primary"
                   disabled={saving}
                 >
                   {saving
-                    ? "Saving..."
+                    ? <LocalizedText text={"Saving..."} />
                     : editingZone
-                      ? "Save changes"
-                      : "Create zone"}
+                      ? <LocalizedText text={"Save changes"} />
+                      : <LocalizedText text={"Create zone"} />}
                 </button>
               </div>
             </form>

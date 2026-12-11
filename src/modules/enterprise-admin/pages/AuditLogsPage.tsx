@@ -15,6 +15,7 @@ import {
 } from "../services/enterpriseOperationsService";
 import type { ApiTableResult } from "../services/apiTableService";
 import "./EnterpriseOperations.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState<AuditLogRecord[]>([]);
@@ -255,8 +256,8 @@ export default function AuditLogsPage() {
       <section className="enterprise-panel">
         <div className="enterprise-panel-heading">
           <div>
-            <h2>Activity history</h2>
-            <p>Search and filter recorded system activities.</p>
+            <h2><LocalizedText text={"Activity history"} /></h2>
+            <p><LocalizedText text={"Search and filter recorded system activities."} /></p>
           </div>
         </div>
 
@@ -274,7 +275,7 @@ export default function AuditLogsPage() {
             onChange={(event) => table.update({ action: event.target.value })}
             aria-label="Filter by action"
           >
-            <option value="all">All actions</option>
+            <option value="all"><LocalizedText text={"All actions"} /></option>
             {Array.from(new Set(logs.map((log) => log.action))).map(
               (action) => (
                 <option key={action} value={action}>
@@ -289,7 +290,7 @@ export default function AuditLogsPage() {
             onChange={(event) => table.update({ entity: event.target.value })}
             aria-label="Filter by entity"
           >
-            <option value="all">All entities</option>
+            <option value="all"><LocalizedText text={"All entities"} /></option>
             {Array.from(new Set(logs.map((log) => log.entityType))).map(
               (entity) => (
                 <option key={entity} value={entity}>
@@ -304,18 +305,18 @@ export default function AuditLogsPage() {
             onChange={(event) => table.update({ role: event.target.value })}
             aria-label="Filter by actor role"
           >
-            <option value="all">All roles</option>
-            <option value="enterprise">Enterprise Admin</option>
-            <option value="zoneAdmin">Zone Admin</option>
-            <option value="customer">Customer</option>
-            <option value="unknown">Unknown role</option>
+            <option value="all"><LocalizedText text={"All roles"} /></option>
+            <option value="enterprise"><LocalizedText text={"Enterprise Admin"} /></option>
+            <option value="zoneAdmin"><LocalizedText text={"Zone Admin"} /></option>
+            <option value="customer"><LocalizedText text={"Customer"} /></option>
+            <option value="unknown"><LocalizedText text={"Unknown role"} /></option>
           </select>
 
           <select aria-label="Sort audit logs by" value={table.sort} onChange={(event) => table.update({ sort: event.target.value })}>
-            <option value="createdAt">Timestamp</option><option value="action">Action</option><option value="entityType">Entity</option>
+            <option value="createdAt"><LocalizedText text={"Timestamp"} /></option><option value="action"><LocalizedText text={"Action"} /></option><option value="entityType"><LocalizedText text={"Entity"} /></option>
           </select>
           <select aria-label="Sort direction" value={table.order} onChange={(event) => table.update({ order: event.target.value })}>
-            <option value="desc">Descending</option><option value="asc">Ascending</option>
+            <option value="desc"><LocalizedText text={"Descending"} /></option><option value="asc"><LocalizedText text={"Ascending"} /></option>
           </select>
 
           <button
@@ -324,37 +325,35 @@ export default function AuditLogsPage() {
             onClick={() => void exportCsv()}
             disabled={filteredLogs.length === 0}
           >
-            Export filtered CSV
-          </button>
+            <LocalizedText text={"Export filtered CSV"} /></button>
           <button
             type="button"
             className="enterprise-small-button"
             onClick={() => void exportPdf()}
             disabled={filteredLogs.length === 0}
           >
-            Export filtered PDF
-          </button>
+            <LocalizedText text={"Export filtered PDF"} /></button>
         </div>
 
         {loading || tableLoading ? (
-          <div className="enterprise-state">Loading audit logs...</div>
+          <div className="enterprise-state"><LocalizedText text={"Loading audit logs..."} /></div>
         ) : filteredLogs.length === 0 ? (
           <div className="enterprise-state">
-            <strong>No audit entries found</strong>
-            <span>Try changing your search or filters.</span>
+            <strong><LocalizedText text={"No audit entries found"} /></strong>
+            <span><LocalizedText text={"Try changing your search or filters."} /></span>
           </div>
         ) : (
           <div className="enterprise-table-wrap">
             <table className="enterprise-table">
               <thead>
                 <tr>
-                  <th>Timestamp</th>
-                  <th>User</th>
-                  <th>Role</th>
-                  <th>Zone</th>
-                  <th>Action</th>
-                  <th>Entity</th>
-                  <th>Details</th>
+                  <th><LocalizedText text={"Timestamp"} /></th>
+                  <th><LocalizedText text={"User"} /></th>
+                  <th><LocalizedText text={"Role"} /></th>
+                  <th><LocalizedText text={"Zone"} /></th>
+                  <th><LocalizedText text={"Action"} /></th>
+                  <th><LocalizedText text={"Entity"} /></th>
+                  <th><LocalizedText text={"Details"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -392,10 +391,7 @@ export default function AuditLogsPage() {
       </section>
 
       <p className="enterprise-muted">
-        This page displays recorded enterprise activities, including zone,
-        meter, alert and settings changes. Audit records are stored in JSON
-        Server and are not tamper-proof.
-      </p>
+        <LocalizedText text={"This page displays recorded enterprise activities, including zone, meter, alert and settings changes. Audit records are stored in JSON Server and are not tamper-proof."} /></p>
     </div>
   );
 }

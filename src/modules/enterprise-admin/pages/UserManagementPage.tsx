@@ -26,6 +26,7 @@ import type {
   UpdateEnterpriseUserInput,
 } from "../services/userManagementService";
 import "./UserManagementPage.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 type RoleFilter = "all" | UserRole;
 type StatusFilter = "all" | "active" | "inactive";
@@ -585,15 +586,14 @@ export default function UserManagementPage() {
       <section className="user-management-panel">
         <div className="user-management-toolbar">
           <div>
-            <h2>All users</h2>
+            <h2><LocalizedText text={"All users"} /></h2>
             <p>
-              {activeCount} active users out of {users.length} registered users.
-            </p>
+              {activeCount} <LocalizedText text={"active users out of"} />{' '}{users.length} <LocalizedText text={"registered users."} /></p>
           </div>
 
           <div className="user-management-filters">
             <label className="user-search">
-              <span className="user-visually-hidden">Search users</span>
+              <span className="user-visually-hidden"><LocalizedText text={"Search users"} /></span>
               <input
                 type="search"
                 placeholder="Search name, email or ID..."
@@ -603,46 +603,46 @@ export default function UserManagementPage() {
             </label>
 
             <label className="user-filter">
-              <span className="user-visually-hidden">Filter by role</span>
+              <span className="user-visually-hidden"><LocalizedText text={"Filter by role"} /></span>
               <select
                 value={roleFilter}
                 onChange={(event) => table.update({ role: event.target.value })}
               >
-                <option value="all">All roles</option>
-                <option value="enterprise">Enterprise Admin</option>
-                <option value="zoneAdmin">Zone Admin</option>
-                <option value="customer">Customer</option>
+                <option value="all"><LocalizedText text={"All roles"} /></option>
+                <option value="enterprise"><LocalizedText text={"Enterprise Admin"} /></option>
+                <option value="zoneAdmin"><LocalizedText text={"Zone Admin"} /></option>
+                <option value="customer"><LocalizedText text={"Customer"} /></option>
               </select>
             </label>
 
             <label className="user-filter">
-              <span className="user-visually-hidden">Filter by status</span>
+              <span className="user-visually-hidden"><LocalizedText text={"Filter by status"} /></span>
               <select
                 value={statusFilter}
                 onChange={(event) => table.update({ status: event.target.value })}
               >
-                <option value="all">All statuses</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
+                <option value="all"><LocalizedText text={"All statuses"} /></option>
+                <option value="active"><LocalizedText text={"Active"} /></option>
+                <option value="inactive"><LocalizedText text={"Inactive"} /></option>
               </select>
             </label>
             <label className="user-filter">
-              <span className="user-visually-hidden">Filter by zone</span>
+              <span className="user-visually-hidden"><LocalizedText text={"Filter by zone"} /></span>
               <select value={zoneFilter} onChange={(event) => table.update({ zone: event.target.value })}>
-                <option value="all">All zones</option>
+                <option value="all"><LocalizedText text={"All zones"} /></option>
                 {zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
               </select>
             </label>
             <label className="user-filter">
-              <span className="user-visually-hidden">Sort users</span>
+              <span className="user-visually-hidden"><LocalizedText text={"Sort users"} /></span>
               <select value={table.sort} onChange={(event) => table.update({ sort: event.target.value })}>
-                <option value="name">Name</option><option value="email">Email</option><option value="role">Role</option><option value="status">Status</option>
+                <option value="name"><LocalizedText text={"Name"} /></option><option value="email"><LocalizedText text={"Email"} /></option><option value="role"><LocalizedText text={"Role"} /></option><option value="status"><LocalizedText text={"Status"} /></option>
               </select>
             </label>
             <label className="user-filter">
-              <span className="user-visually-hidden">Sort direction</span>
+              <span className="user-visually-hidden"><LocalizedText text={"Sort direction"} /></span>
               <select value={table.order} onChange={(event) => table.update({ order: event.target.value })}>
-                <option value="asc">Ascending</option><option value="desc">Descending</option>
+                <option value="asc"><LocalizedText text={"Ascending"} /></option><option value="desc"><LocalizedText text={"Descending"} /></option>
               </select>
             </label>
           </div>
@@ -653,8 +653,7 @@ export default function UserManagementPage() {
             onClick={handleExportUsers}
             disabled={filteredUsers.length === 0}
           >
-            Export CSV
-          </button>
+            <LocalizedText text={"Export CSV"} /></button>
 
           <button
             type="button"
@@ -664,8 +663,7 @@ export default function UserManagementPage() {
               setFormOpen(true);
             }}
           >
-            + Add User
-          </button>
+            <LocalizedText text={"+ Add User"} /></button>
         </div>
 
         {actionMessage && (
@@ -675,10 +673,10 @@ export default function UserManagementPage() {
         )}
 
         {loading || tableLoading ? (
-          <div className="user-table-state">Loading users...</div>
+          <div className="user-table-state"><LocalizedText text={"Loading users..."} /></div>
         ) : error ? (
           <div className="user-table-state user-table-state--error">
-            <strong>Unable to load users</strong>
+            <strong><LocalizedText text={"Unable to load users"} /></strong>
             <span>{error}</span>
             <button
               type="button"
@@ -695,25 +693,24 @@ export default function UserManagementPage() {
                   .finally(() => setLoading(false));
               }}
             >
-              Try again
-            </button>
+              <LocalizedText text={"Try again"} /></button>
           </div>
         ) : filteredUsers.length === 0 ? (
           <div className="user-table-state">
-            <strong>No users found</strong>
-            <span>Try changing your search or filters.</span>
+            <strong><LocalizedText text={"No users found"} /></strong>
+            <span><LocalizedText text={"Try changing your search or filters."} /></span>
           </div>
         ) : (
           <div className="user-table-scroll">
             <table className="user-management-table">
               <thead>
                 <tr>
-                  <th>User</th>
-                  <th>User ID</th>
-                  <th>Role</th>
-                  <th>Zone</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th><LocalizedText text={"User"} /></th>
+                  <th><LocalizedText text={"User ID"} /></th>
+                  <th><LocalizedText text={"Role"} /></th>
+                  <th><LocalizedText text={"Zone"} /></th>
+                  <th><LocalizedText text={"Status"} /></th>
+                  <th><LocalizedText text={"Actions"} /></th>
                 </tr>
               </thead>
 
@@ -751,7 +748,7 @@ export default function UserManagementPage() {
                         className={`user-status user-status--${user.status}`}
                       >
                         <span className="user-status-dot" />
-                        {user.status === "active" ? "Active" : "Inactive"}
+                        {user.status === "active" ? <LocalizedText text={"Active"} /> : <LocalizedText text={"Inactive"} />}
                       </span>
                     </td>
 
@@ -765,8 +762,7 @@ export default function UserManagementPage() {
                           onClick={() => handleEditClick(user)}
                           disabled={updatingUserId === user.id || savingEdit}
                         >
-                          Edit
-                        </button>
+                          <LocalizedText text={"Edit"} /></button>
                       )}
                       <button
                         type="button"
@@ -790,7 +786,7 @@ export default function UserManagementPage() {
                         onClick={() => void handleStatusChange(user)}
                       >
                         {updatingUserId === user.id
-                          ? "Updating..."
+                          ? <LocalizedText text={"Updating..."} />
                           : user.status === "active"
                             ? "Deactivate"
                             : "Activate"}
@@ -816,8 +812,8 @@ export default function UserManagementPage() {
           >
             <div className="user-modal-header">
               <div>
-                <h2 id="new-user-title">Create New User</h2>
-                <p>Register a Zone Admin or Customer account.</p>
+                <h2 id="new-user-title"><LocalizedText text={"Create New User"} /></h2>
+                <p><LocalizedText text={"Register a Zone Admin or Customer account."} /></p>
               </div>
 
               <button
@@ -839,8 +835,7 @@ export default function UserManagementPage() {
                 )}
 
                 <label>
-                  Full name
-                  <input
+                  <LocalizedText text={"Full name"} /><input
                     required
                     value={newUserForm.name}
                     onChange={(event) =>
@@ -853,8 +848,7 @@ export default function UserManagementPage() {
                 </label>
 
                 <label>
-                  Email address
-                  <input
+                  <LocalizedText text={"Email address"} /><input
                     type="email"
                     required
                     value={newUserForm.email}
@@ -868,8 +862,7 @@ export default function UserManagementPage() {
                 </label>
 
                 <label>
-                  Temporary password
-                  <input
+                  <LocalizedText text={"Temporary password"} /><input
                     type="password"
                     minLength={8}
                     required
@@ -884,8 +877,7 @@ export default function UserManagementPage() {
                 </label>
 
                 <label>
-                  Role
-                  <select
+                  <LocalizedText text={"Role"} /><select
                     value={newUserForm.role}
                     onChange={(event) =>
                       setNewUserForm((current) => ({
@@ -894,14 +886,13 @@ export default function UserManagementPage() {
                       }))
                     }
                   >
-                    <option value="customer">Customer</option>
-                    <option value="zoneAdmin">Zone Admin</option>
+                    <option value="customer"><LocalizedText text={"Customer"} /></option>
+                    <option value="zoneAdmin"><LocalizedText text={"Zone Admin"} /></option>
                   </select>
                 </label>
 
                 <label>
-                  Assigned zone
-                  <select
+                  <LocalizedText text={"Assigned zone"} /><select
                     required
                     value={newUserForm.zoneId}
                     onChange={(event) =>
@@ -911,7 +902,7 @@ export default function UserManagementPage() {
                       }))
                     }
                   >
-                    <option value="">Select a zone</option>
+                    <option value=""><LocalizedText text={"Select a zone"} /></option>
                     {zones
                       .filter((zone) => zone.status === "active")
                       .map((zone) => (
@@ -923,8 +914,7 @@ export default function UserManagementPage() {
                 </label>
 
                 <label>
-                  Street address
-                  <input
+                  <LocalizedText text={"Street address"} /><input
                     required
                     value={newUserForm.street}
                     onChange={(event) =>
@@ -937,8 +927,7 @@ export default function UserManagementPage() {
                 </label>
 
                 <label>
-                  City
-                  <input
+                  <LocalizedText text={"City"} /><input
                     required
                     value={newUserForm.city}
                     onChange={(event) =>
@@ -951,8 +940,7 @@ export default function UserManagementPage() {
                 </label>
 
                 <label>
-                  State
-                  <input
+                  <LocalizedText text={"State"} /><input
                     required
                     value={newUserForm.state}
                     onChange={(event) =>
@@ -965,8 +953,7 @@ export default function UserManagementPage() {
                 </label>
 
                 <label>
-                  Postal code
-                  <input
+                  <LocalizedText text={"Postal code"} /><input
                     required
                     pattern="[0-9]{6}"
                     maxLength={6}
@@ -988,15 +975,14 @@ export default function UserManagementPage() {
                   disabled={creatingUser}
                   onClick={() => setFormOpen(false)}
                 >
-                  Cancel
-                </button>
+                  <LocalizedText text={"Cancel"} /></button>
 
                 <button
                   type="submit"
                   className="ui-button ui-button--primary"
                   disabled={creatingUser}
                 >
-                  {creatingUser ? "Creating..." : "Create User"}
+                  {creatingUser ? <LocalizedText text={"Creating..."} /> : <LocalizedText text={"Create User"} />}
                 </button>
               </div>
             </form>
@@ -1014,8 +1000,8 @@ export default function UserManagementPage() {
           >
             <div className="user-modal-header">
               <div>
-                <h2 id="edit-user-title">Edit User</h2>
-                <p>Update account details, role and zone assignment.</p>
+                <h2 id="edit-user-title"><LocalizedText text={"Edit User"} /></h2>
+                <p><LocalizedText text={"Update account details, role and zone assignment."} /></p>
               </div>
               <button
                 type="button"
@@ -1039,8 +1025,7 @@ export default function UserManagementPage() {
                 )}
 
                 <label>
-                  Full name
-                  <input
+                  <LocalizedText text={"Full name"} /><input
                     required
                     value={editUserForm.name}
                     onChange={(event) =>
@@ -1052,8 +1037,7 @@ export default function UserManagementPage() {
                 </label>
 
                 <label>
-                  Email address
-                  <input
+                  <LocalizedText text={"Email address"} /><input
                     type="email"
                     required
                     value={editUserForm.email}
@@ -1066,8 +1050,7 @@ export default function UserManagementPage() {
                 </label>
 
                 <label>
-                  Role
-                  <select
+                  <LocalizedText text={"Role"} /><select
                     value={editUserForm.role}
                     onChange={(event) =>
                       setEditUserForm((current) =>
@@ -1077,14 +1060,13 @@ export default function UserManagementPage() {
                       )
                     }
                   >
-                    <option value="customer">Customer</option>
-                    <option value="zoneAdmin">Zone Admin</option>
+                    <option value="customer"><LocalizedText text={"Customer"} /></option>
+                    <option value="zoneAdmin"><LocalizedText text={"Zone Admin"} /></option>
                   </select>
                 </label>
 
                 <label>
-                  Assigned zone
-                  <select
+                  <LocalizedText text={"Assigned zone"} /><select
                     required
                     value={editUserForm.zoneId}
                     onChange={(event) =>
@@ -1093,7 +1075,7 @@ export default function UserManagementPage() {
                       )
                     }
                   >
-                    <option value="">Select a zone</option>
+                    <option value=""><LocalizedText text={"Select a zone"} /></option>
                     {zones
                       .filter(
                         (zone) =>
@@ -1111,8 +1093,7 @@ export default function UserManagementPage() {
                   editUserForm.role === "customer" &&
                   editUserForm.zoneId !== editingUser.zoneId && (
                     <p className="user-form-note">
-                      This customer's current meters will move to the selected zone. Historical bills and readings will remain unchanged.
-                    </p>
+                      <LocalizedText text={"This customer's current meters will move to the selected zone. Historical bills and readings will remain unchanged."} /></p>
                   )}
 
                 {([
@@ -1135,8 +1116,7 @@ export default function UserManagementPage() {
                 ))}
 
                 <label>
-                  Postal code
-                  <input
+                  <LocalizedText text={"Postal code"} /><input
                     required
                     pattern="[0-9]{6}"
                     maxLength={6}
@@ -1162,14 +1142,13 @@ export default function UserManagementPage() {
                     setEditUserForm(null);
                   }}
                 >
-                  Cancel
-                </button>
+                  <LocalizedText text={"Cancel"} /></button>
                 <button
                   type="submit"
                   className="ui-button ui-button--primary"
                   disabled={savingEdit}
                 >
-                  {savingEdit ? "Saving..." : "Save Changes"}
+                  {savingEdit ? <LocalizedText text={"Saving..."} /> : <LocalizedText text={"Save Changes"} />}
                 </button>
               </div>
             </form>

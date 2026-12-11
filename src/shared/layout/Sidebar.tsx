@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { menuConfig, roleLabels, type AppRole } from './menuConfig'
+import { menuConfig, type AppRole } from './menuConfig'
 
 interface SidebarProps {
   role: AppRole
@@ -13,8 +13,8 @@ export function Sidebar({ role, isOpen, onNavigate }: SidebarProps) {
 
   return (
     <aside className={`app-sidebar${isOpen ? ' is-open' : ''}`}>
-      <p className="sidebar-section-label">{roleLabels[role]}</p>
-      <nav aria-label={`${roleLabels[role]} navigation`} className="sidebar-nav">
+      <p className="sidebar-section-label">{t(`roles.${role}`)}</p>
+      <nav aria-label={`${t(`roles.${role}`)} ${t('common.navigation')}`} className="sidebar-nav">
         {menuConfig[role].map(({ labelKey, to }) => (
           <NavLink
             key={to}

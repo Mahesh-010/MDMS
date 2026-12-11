@@ -15,6 +15,7 @@ import {
   type PaymentBillSummary,
 } from '../services/paymentService'
 import './PaymentPage.css'
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 type PaymentFormErrors = Partial<Record<'upiId' | 'cardNumber' | 'cardExpiry' | 'cardCvv' | 'bank', string>>
 
@@ -141,11 +142,10 @@ export default function PaymentPage() {
       <div className="payment-page">
         <PageHeader title="Pay bill" subtitle="Review and pay an outstanding bill." />
         <div className="payment-error" role="alert">
-          <h2>Payment unavailable</h2>
+          <h2><LocalizedText text={"Payment unavailable"} /></h2>
           <p>{loadError ?? 'Bill payment information is unavailable.'}</p>
           <Link className="ui-button ui-button--secondary" to="/user/bills">
-            Back to bills
-          </Link>
+            <LocalizedText text={"Back to bills"} /></Link>
         </div>
       </div>
     )
@@ -162,28 +162,27 @@ export default function PaymentPage() {
 
       <div className="payment-back">
         <Link to={`/user/bills/${encodeURIComponent(bill.id)}`}>
-          ← Back to bill details
-        </Link>
+          <LocalizedText text={"← Back to bill details"} /></Link>
       </div>
 
       <div className="payment-layout">
         <section className="payment-summary-card" aria-labelledby="payment-summary-title">
-          <h2 id="payment-summary-title">Bill summary</h2>
+          <h2 id="payment-summary-title"><LocalizedText text={"Bill summary"} /></h2>
           <dl>
             <div>
-              <dt>Billing month</dt>
+              <dt><LocalizedText text={"Billing month"} /></dt>
               <dd>{formatMonth(bill.periodStart)}</dd>
             </div>
             <div>
-              <dt>Units consumed</dt>
+              <dt><LocalizedText text={"Units consumed"} /></dt>
               <dd>{bill.unitsConsumedKwh.toLocaleString('en-IN')} kWh</dd>
             </div>
             <div>
-              <dt>Bill amount</dt>
+              <dt><LocalizedText text={"Bill amount"} /></dt>
               <dd>{formatCurrency(bill.amount, bill.currency)}</dd>
             </div>
             <div>
-              <dt>Late fee</dt>
+              <dt><LocalizedText text={"Late fee"} /></dt>
               <dd>
                 {formatCurrency(
                   bill.status === 'overdue' ? tariff.lateFee : 0,
@@ -192,19 +191,16 @@ export default function PaymentPage() {
               </dd>
             </div>
             <div className="payment-summary-total">
-              <dt>Amount to pay</dt>
+              <dt><LocalizedText text={"Amount to pay"} /></dt>
               <dd>{formatCurrency(amountDue, bill.currency)}</dd>
             </div>
           </dl>
           <p className="payment-demo-note">
-            Demo only: no real payment is made. Never enter real card details.
-            Card numbers are used only for local format validation; only the last
-            four digits reach the mock processor and they are not saved.
-          </p>
+            <LocalizedText text={"Demo only: no real payment is made. Never enter real card details. Card numbers are used only for local format validation; only the last four digits reach the mock processor and they are not saved."} /></p>
         </section>
 
         <section className="payment-form-card" aria-labelledby="payment-method-title">
-          <h2 id="payment-method-title">Payment method</h2>
+          <h2 id="payment-method-title"><LocalizedText text={"Payment method"} /></h2>
 
           <div className="payment-methods" role="radiogroup" aria-label="Payment method">
             {([
@@ -238,7 +234,7 @@ export default function PaymentPage() {
           <form id="payment-form" onSubmit={(event) => void submitPayment(event)} noValidate>
             {method === 'upi' && (
               <label className="payment-field">
-                <span>UPI ID</span>
+                <span><LocalizedText text={"UPI ID"} /></span>
                 <input
                   autoComplete="off"
                   disabled={processing || hasSucceeded}
@@ -248,7 +244,7 @@ export default function PaymentPage() {
                   aria-describedby={errors.upiId ? 'payment-upi-error' : 'payment-upi-help'}
                   placeholder="name@demo"
                 />
-                <small id="payment-upi-help">Use decline@demo to test a declined payment.</small>
+                <small id="payment-upi-help"><LocalizedText text={"Use decline@demo to test a declined payment."} /></small>
                 {errors.upiId && <small className="payment-field-error" id="payment-upi-error">{errors.upiId}</small>}
               </label>
             )}
@@ -256,7 +252,7 @@ export default function PaymentPage() {
             {method === 'card' && (
               <>
                 <label className="payment-field">
-                  <span>Demo card number</span>
+                  <span><LocalizedText text={"Demo card number"} /></span>
                   <input
                     autoComplete="off"
                     disabled={processing || hasSucceeded}
@@ -268,13 +264,13 @@ export default function PaymentPage() {
                     aria-describedby={errors.cardNumber ? 'payment-card-error' : 'payment-card-help'}
                     placeholder="9999 1234 5678 9012"
                   />
-                  <small id="payment-card-help">Use a fake number beginning 9999. Enter 9999 0000 0000 0000 to test decline.</small>
+                  <small id="payment-card-help"><LocalizedText text={"Use a fake number beginning 9999. Enter 9999 0000 0000 0000 to test decline."} /></small>
                   {errors.cardNumber && <small className="payment-field-error" id="payment-card-error">{errors.cardNumber}</small>}
                 </label>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <label className="payment-field">
-                    <span>Expiry (MM/YY)</span>
+                    <span><LocalizedText text={"Expiry (MM/YY)"} /></span>
                     <input
                       autoComplete="off"
                       disabled={processing || hasSucceeded}
@@ -293,7 +289,7 @@ export default function PaymentPage() {
                   </label>
 
                   <label className="payment-field">
-                    <span>CVV</span>
+                    <span><LocalizedText text={"CVV"} /></span>
                     <input
                       autoComplete="off"
                       disabled={processing || hasSucceeded}
@@ -314,7 +310,7 @@ export default function PaymentPage() {
 
             {method === 'netBanking' && (
               <label className="payment-field">
-                <span>Bank</span>
+                <span><LocalizedText text={"Bank"} /></span>
                 <select
                   disabled={processing || hasSucceeded}
                   value={bank}
@@ -322,7 +318,7 @@ export default function PaymentPage() {
                   aria-invalid={Boolean(errors.bank)}
                   aria-describedby={errors.bank ? 'payment-bank-error' : undefined}
                 >
-                  <option value="">Select a bank</option>
+                  <option value=""><LocalizedText text={"Select a bank"} /></option>
                   {DEMO_NET_BANKING_BANKS.map((option) => (
                     <option key={option.id} value={option.id}>
                       {option.label}
@@ -335,7 +331,7 @@ export default function PaymentPage() {
 
             {paymentError && (
               <div className="payment-failure" role="alert">
-                <strong>Payment failed</strong>
+                <strong><LocalizedText text={"Payment failed"} /></strong>
                 <p>{paymentError}</p>
                 <button
                   className="ui-button ui-button--secondary"
@@ -343,8 +339,7 @@ export default function PaymentPage() {
                   disabled={processing || hasSucceeded}
                   onClick={() => void submitPayment()}
                 >
-                  Retry payment
-                </button>
+                  <LocalizedText text={"Retry payment"} /></button>
               </div>
             )}
 
@@ -357,7 +352,7 @@ export default function PaymentPage() {
               type="submit"
               disabled={processing || hasSucceeded}
             >
-              {processing ? 'Processing...' : `Pay ${formatCurrency(amountDue, bill.currency)}`}
+              {processing ? <LocalizedText text={"Processing..."} /> : `Pay ${formatCurrency(amountDue, bill.currency)}`}
             </button>
           </form>
         </section>

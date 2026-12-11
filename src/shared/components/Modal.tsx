@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { translateCopy } from '../../i18n/translateCopy'
 import './SharedUi.css'
 
 export interface ModalProps {
@@ -20,6 +22,7 @@ export function Modal({
   footer,
   closeOnBackdrop = true,
 }: ModalProps) {
+  useTranslation()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -56,13 +59,13 @@ export function Modal({
       <section className="ui-modal-panel">
         <header className="ui-modal-header">
           <div>
-            <h2 id={titleId}>{title}</h2>
-            {description && <p id={descriptionId}>{description}</p>}
+            <h2 id={titleId}>{translateCopy(title)}</h2>
+            {description && <p id={descriptionId}>{translateCopy(description)}</p>}
           </div>
           <button
             type="button"
             className="ui-modal-close"
-            aria-label="Close dialog"
+            aria-label={translateCopy('Close dialog')}
             onClick={() => onOpenChange(false)}
           >
             ×

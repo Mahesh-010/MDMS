@@ -1,4 +1,6 @@
 import './SharedUi.css'
+import { useTranslation } from 'react-i18next'
+import { translateCopy } from '../../i18n/translateCopy'
 
 export interface PaginationProps {
   page: number
@@ -48,6 +50,7 @@ export function Pagination({
   siblingCount = 1,
   disabled = false,
 }: PaginationProps) {
+  useTranslation()
   const safePageSize = Number.isFinite(pageSize)
     ? Math.max(1, Math.floor(pageSize))
     : 1
@@ -64,26 +67,30 @@ export function Pagination({
 
   if (pageCount === 0) {
     return (
-      <nav className="ui-pagination" aria-label="Pagination">
-        <p className="ui-pagination-summary">0 records</p>
+      <nav className="ui-pagination" aria-label={translateCopy('Pagination')}>
+        <p className="ui-pagination-summary">{translateCopy('0 records')}</p>
       </nav>
     )
   }
 
   return (
-    <nav className="ui-pagination" aria-label="Pagination">
+    <nav className="ui-pagination" aria-label={translateCopy('Pagination')}>
       <p className="ui-pagination-summary">
-        Showing {firstItem}–{lastItem} of {safeTotal}
+        {translateCopy('Showing {{first}}–{{last}} of {{total}}', {
+          first: firstItem,
+          last: lastItem,
+          total: safeTotal,
+        })}
       </p>
       <div className="ui-pagination-controls">
         <button
           type="button"
           className="ui-pagination-button"
-          aria-label="Previous page"
+          aria-label={translateCopy('Previous page')}
           disabled={disabled || currentPage <= 1}
           onClick={() => onPageChange(currentPage - 1)}
         >
-          Previous
+          {translateCopy('Previous')}
         </button>
         {items.map((item) =>
           typeof item === 'number' ? (
@@ -91,7 +98,7 @@ export function Pagination({
               key={item}
               type="button"
               className={`ui-pagination-button ui-pagination-number${item === currentPage ? ' is-current' : ''}`}
-              aria-label={`Page ${item}`}
+              aria-label={`${translateCopy('Page')} ${item}`}
               aria-current={item === currentPage ? 'page' : undefined}
               disabled={disabled}
               onClick={() => onPageChange(item)}
@@ -107,11 +114,11 @@ export function Pagination({
         <button
           type="button"
           className="ui-pagination-button"
-          aria-label="Next page"
+          aria-label={translateCopy('Next page')}
           disabled={disabled || currentPage >= pageCount}
           onClick={() => onPageChange(currentPage + 1)}
         >
-          Next
+          {translateCopy('Next')}
         </button>
       </div>
     </nav>

@@ -11,6 +11,7 @@ import {
 } from "../services/zoneAdminService";
 import type { ZoneSettingsData } from "../services/zoneAdminService";
 import "./ZoneAdminPages.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 const DAILY_THRESHOLD_KEY = "alert.dailyUsageThresholdKwh";
 
@@ -139,18 +140,18 @@ export default function ZoneSettingsPage() {
       <section className="zone-panel">
         <div className="zone-panel-header">
           <div>
-            <h2>Zone Information</h2>
-            <p>Details of the zone assigned to this administrator.</p>
+            <h2><LocalizedText text={"Zone Information"} /></h2>
+            <p><LocalizedText text={"Details of the zone assigned to this administrator."} /></p>
           </div>
         </div>
 
         <div className="zone-settings-info">
           <div>
-            <span>Zone Name</span>
+            <span><LocalizedText text={"Zone Name"} /></span>
             <strong>{data?.zone.name ?? "—"}</strong>
           </div>
           <div>
-            <span>Zone Code</span>
+            <span><LocalizedText text={"Zone Code"} /></span>
             <strong>{data?.zone.code ?? "—"}</strong>
           </div>
         </div>
@@ -159,15 +160,15 @@ export default function ZoneSettingsPage() {
       <section className="zone-panel">
         <div className="zone-panel-header">
           <div>
-            <h2>Alert Configuration</h2>
-            <p>Configure the daily consumption alert threshold.</p>
+            <h2><LocalizedText text={"Alert Configuration"} /></h2>
+            <p><LocalizedText text={"Configure the daily consumption alert threshold."} /></p>
           </div>
         </div>
 
         {thresholdExists ? (
           <div className="zone-setting-field">
-            <label htmlFor="daily-threshold">Daily Usage Threshold (kWh)</label>
-            <p>An alert threshold value used for daily usage monitoring.</p>
+            <label htmlFor="daily-threshold"><LocalizedText text={"Daily Usage Threshold (kWh)"} /></label>
+            <p><LocalizedText text={"An alert threshold value used for daily usage monitoring."} /></p>
 
             <Input
               id="daily-threshold"
@@ -193,21 +194,20 @@ export default function ZoneSettingsPage() {
               disabled={saving || !thresholdExists}
               onClick={() => void handleSave()}
             >
-              {saving ? "Saving..." : "Save Settings"}
+              {saving ? <LocalizedText text={"Saving..."} /> : <LocalizedText text={"Save Settings"} />}
             </button>
           </div>
         ) : (
           <div className="zone-empty-state">
-            The daily usage threshold setting is not configured for this zone.
-          </div>
+            <LocalizedText text={"The daily usage threshold setting is not configured for this zone."} /></div>
         )}
       </section>
 
       <section className="zone-panel">
         <div className="zone-panel-header">
           <div>
-            <h2>Available Zone Settings</h2>
-            <p>Settings currently stored for this zone.</p>
+            <h2><LocalizedText text={"Available Zone Settings"} /></h2>
+            <p><LocalizedText text={"Settings currently stored for this zone."} /></p>
           </div>
         </div>
 
@@ -215,9 +215,9 @@ export default function ZoneSettingsPage() {
           <table className="zone-table">
             <thead>
               <tr>
-                <th>Setting</th>
-                <th>Value</th>
-                <th>Scope</th>
+                <th><LocalizedText text={"Setting"} /></th>
+                <th><LocalizedText text={"Value"} /></th>
+                <th><LocalizedText text={"Scope"} /></th>
               </tr>
             </thead>
             <tbody>
@@ -232,8 +232,7 @@ export default function ZoneSettingsPage() {
               {data?.settings.length === 0 && (
                 <tr>
                   <td colSpan={3} className="zone-empty-state">
-                    No zone settings available.
-                  </td>
+                    <LocalizedText text={"No zone settings available."} /></td>
                 </tr>
               )}
             </tbody>

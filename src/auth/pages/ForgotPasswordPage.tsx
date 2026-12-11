@@ -5,6 +5,7 @@ import { AuthAPI } from "../../services/http";
 import type { User } from "../../shared/types";
 import { queueMailPreview } from "../services/mailPreview";
 import "./AuthFlow.css";
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -78,12 +79,10 @@ export default function ForgotPasswordPage() {
         <div className="auth-flow-icon" aria-hidden="true">
           M
         </div>
-        <p className="auth-flow-eyebrow">Password recovery</p>
-        <h1 id="forgot-title">Forgot password?</h1>
+        <p className="auth-flow-eyebrow"><LocalizedText text={"Password recovery"} /></p>
+        <h1 id="forgot-title"><LocalizedText text={"Forgot password?"} /></h1>
         <p className="auth-flow-description">
-          Enter your registered email address to continue with password
-          recovery.
-        </p>
+          <LocalizedText text={"Enter your registered email address to continue with password recovery."} /></p>
 
         <form className="auth-flow-form" noValidate onSubmit={handleSubmit}>
           <Input
@@ -113,13 +112,12 @@ export default function ForgotPasswordPage() {
             className="auth-flow-primary"
             disabled={isLoading}
           >
-            {isLoading ? "Sending request..." : "Continue"}
+            {isLoading ? <LocalizedText text={"Sending request..."} /> : <LocalizedText text={"Continue"} />}
           </button>
         </form>
 
         <Link className="auth-flow-back-link" to="/login">
-          Back to Login
-        </Link>
+          <LocalizedText text={"Back to Login"} /></Link>
       </section>
     </main>
   );

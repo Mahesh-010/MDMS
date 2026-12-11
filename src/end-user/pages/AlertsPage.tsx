@@ -23,6 +23,7 @@ import {
 import type { CustomerAlertsData } from "../services/alertsService";
 import { useAuth } from "../../auth/context/useAuth";
 import "./AlertsPage.css";
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 type ActiveTab = "alerts" | "notifications";
 type SeverityFilter = "all" | AlertSeverity;
@@ -277,7 +278,7 @@ export default function AlertsPage() {
         />
 
         <div className="alerts-error" role="alert">
-          <h2>Unable to load alerts</h2>
+          <h2><LocalizedText text={"Unable to load alerts"} /></h2>
           <p>{error ?? "Alert information is unavailable."}</p>
 
           <button
@@ -298,8 +299,7 @@ export default function AlertsPage() {
                 .finally(() => setLoading(false));
             }}
           >
-            Try again
-          </button>
+            <LocalizedText text={"Try again"} /></button>
         </div>
       </div>
     );
@@ -341,8 +341,8 @@ export default function AlertsPage() {
       <section className="alerts-main-card">
         <div className="alerts-heading">
           <div>
-            <h2>Updates Centre</h2>
-            <p>Review alerts and account notifications</p>
+            <h2><LocalizedText text={"Updates Centre"} /></h2>
+            <p><LocalizedText text={"Review alerts and account notifications"} /></p>
           </div>
 
           <span className="alerts-zone-label">
@@ -358,8 +358,7 @@ export default function AlertsPage() {
             className={activeTab === "alerts" ? "is-active" : ""}
             onClick={() => setActiveTab("alerts")}
           >
-            Alerts
-            <span>{alerts.length}</span>
+            <LocalizedText text={"Alerts"} /><span>{alerts.length}</span>
           </button>
 
           <button
@@ -369,10 +368,9 @@ export default function AlertsPage() {
             className={activeTab === "notifications" ? "is-active" : ""}
             onClick={() => setActiveTab("notifications")}
           >
-            Notifications
-            <span>{notifications.length}</span>
+            <LocalizedText text={"Notifications"} /><span>{notifications.length}</span>
             {unreadCount > 0 && (
-              <span className="alerts-unread-count">{unreadCount} new</span>
+              <span className="alerts-unread-count">{unreadCount} <LocalizedText text={"new"} /></span>
             )}
           </button>
         </div>
@@ -402,10 +400,10 @@ export default function AlertsPage() {
                 }
                 aria-label="Filter by severity"
               >
-                <option value="all">All severities</option>
-                <option value="critical">Critical</option>
-                <option value="warning">Warning</option>
-                <option value="info">Info</option>
+                <option value="all"><LocalizedText text={"All severities"} /></option>
+                <option value="critical"><LocalizedText text={"Critical"} /></option>
+                <option value="warning"><LocalizedText text={"Warning"} /></option>
+                <option value="info"><LocalizedText text={"Info"} /></option>
               </select>
 
               <select
@@ -415,10 +413,10 @@ export default function AlertsPage() {
                 }
                 aria-label="Filter by alert status"
               >
-                <option value="all">All statuses</option>
-                <option value="open">Open</option>
-                <option value="acknowledged">Acknowledged</option>
-                <option value="resolved">Resolved</option>
+                <option value="all"><LocalizedText text={"All statuses"} /></option>
+                <option value="open"><LocalizedText text={"Open"} /></option>
+                <option value="acknowledged"><LocalizedText text={"Acknowledged"} /></option>
+                <option value="resolved"><LocalizedText text={"Resolved"} /></option>
               </select>
             </div>
           ) : (
@@ -433,8 +431,8 @@ export default function AlertsPage() {
                 disabled={loadingNotifications}
                 aria-label="Filter notifications"
               >
-                <option value="all">All notifications</option>
-                <option value="unread">Unread</option>
+                <option value="all"><LocalizedText text={"All notifications"} /></option>
+                <option value="unread"><LocalizedText text={"Unread"} /></option>
               </select>
             </div>
           )}
@@ -472,9 +470,9 @@ export default function AlertsPage() {
                     <p>{alert.message}</p>
 
                     <div className="alert-item-meta">
-                      <span>Alert ID: {alert.id}</span>
+                      <span><LocalizedText text={"Alert ID:"} />{' '}{alert.id}</span>
 
-                      {alert.meterId && <span>Meter: {alert.meterId}</span>}
+                      {alert.meterId && <span><LocalizedText text={"Meter:"} />{' '}{alert.meterId}</span>}
 
                       <span>{formatDateTime(alert.createdAt)}</span>
                     </div>
@@ -495,8 +493,7 @@ export default function AlertsPage() {
                       setStatusFilter("all");
                     }}
                   >
-                    Clear filters
-                  </button>
+                    <LocalizedText text={"Clear filters"} /></button>
                 }
               />
             )}
@@ -548,12 +545,12 @@ export default function AlertsPage() {
                         <h3>{selectedNotification.title}</h3>
                         <div className="notification-meta">
                           <span>
-                            Received {formatDateTime(selectedNotification.createdAt)}
+                            <LocalizedText text={"Received"} />{' '}{formatDateTime(selectedNotification.createdAt)}
                           </span>
                           <span>
                             {selectedNotification.readAt
                               ? `Read ${formatDateTime(selectedNotification.readAt)}`
-                              : "Unread"}
+                              : <LocalizedText text={"Unread"} />}
                           </span>
                         </div>
                       </div>
@@ -569,8 +566,8 @@ export default function AlertsPage() {
                           }
                         >
                           {markingNotificationIds.has(selectedNotification.id)
-                            ? "Saving..."
-                            : "Mark as Read"}
+                            ? <LocalizedText text={"Saving..."} />
+                            : <LocalizedText text={"Mark as Read"} />}
                         </button>
                       )}
                     </div>
@@ -585,8 +582,7 @@ export default function AlertsPage() {
                           className="ui-button ui-button--primary"
                           to={selectedNotificationBillLink}
                         >
-                          View bill
-                        </Link>
+                          <LocalizedText text={"View bill"} /></Link>
                       </div>
                     )}
                   </article>
@@ -607,8 +603,7 @@ export default function AlertsPage() {
                       className="ui-button ui-button--secondary"
                       onClick={() => setSearch("")}
                     >
-                      Clear search
-                    </button>
+                      <LocalizedText text={"Clear search"} /></button>
                   ) : undefined
                 }
               />
@@ -620,9 +615,7 @@ export default function AlertsPage() {
       <div className="alerts-readonly-note">
         <span>ⓘ</span>
         <p>
-          Alerts are read-only in this phase. You can mark individual
-          notifications as read.
-        </p>
+          <LocalizedText text={"Alerts are read-only in this phase. You can mark individual notifications as read."} /></p>
       </div>
     </div>
   );

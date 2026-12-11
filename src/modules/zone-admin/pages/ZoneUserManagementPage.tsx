@@ -28,6 +28,7 @@ import {
   type ZoneCustomerSortField,
 } from "../services/zoneUserService";
 import "./ZoneAdminPages.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 type StatusFilter = "all" | RecordStatus;
 interface CustomerTableRow {
@@ -362,8 +363,8 @@ export default function ZoneUserManagementPage() {
       <section className="zone-panel">
         <div className="zone-panel-header">
           <div>
-            <h2>Customers</h2>
-            <p>Search and manage customer accounts.</p>
+            <h2><LocalizedText text={"Customers"} /></h2>
+            <p><LocalizedText text={"Search and manage customer accounts."} /></p>
           </div>
           <div className="zone-user-toolbar-actions">
             <Select
@@ -389,15 +390,14 @@ export default function ZoneUserManagementPage() {
               onClick={() => setIsImportOpen(true)}
               disabled={loading}
             >
-              Import CSV
-            </button>
+              <LocalizedText text={"Import CSV"} /></button>
             <button
               type="button"
               className="ui-button ui-button--danger"
               onClick={() => setIsBulkConfirming(true)}
               disabled={loading || selectedActiveCount === 0}
             >
-              Deactivate selected ({selectedActiveCount})
+              <LocalizedText text={"Deactivate selected ("} />{selectedActiveCount})
             </button>
           </div>
         </div>

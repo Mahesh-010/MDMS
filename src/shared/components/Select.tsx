@@ -1,4 +1,6 @@
 import type { SelectHTMLAttributes } from 'react'
+import { useTranslation } from 'react-i18next'
+import { translateCopy } from '../../i18n/translateCopy'
 import './SharedUi.css'
 
 export interface SelectOption {
@@ -27,6 +29,7 @@ export function Select({
   className,
   ...selectProps
 }: SelectProps) {
+  useTranslation()
   const describedBy = [
     hint ? `${id}-hint` : undefined,
     error ? `${id}-error` : undefined,
@@ -37,7 +40,7 @@ export function Select({
   return (
     <div className="form-field">
       <label className="form-field-label" htmlFor={id}>
-        {label}
+        {translateCopy(label)}
         {selectProps.required && <span aria-hidden="true"> *</span>}
       </label>
       <select
@@ -47,15 +50,15 @@ export function Select({
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy}
       >
-        {placeholder && <option value="">{placeholder}</option>}
+        {placeholder && <option value="">{translateCopy(placeholder)}</option>}
         {options.map((option) => (
           <option key={option.value} value={option.value} disabled={option.disabled}>
-            {option.label}
+            {translateCopy(option.label)}
           </option>
         ))}
       </select>
-      {hint && !error && <p className="form-field-hint" id={`${id}-hint`}>{hint}</p>}
-      {error && <p className="form-field-error" id={`${id}-error`}>{error}</p>}
+      {hint && !error && <p className="form-field-hint" id={`${id}-hint`}>{translateCopy(hint)}</p>}
+      {error && <p className="form-field-error" id={`${id}-error`}>{translateCopy(error)}</p>}
     </div>
   )
 }

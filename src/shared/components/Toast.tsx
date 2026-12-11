@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
+import { translateCopy } from '../../i18n/translateCopy'
 import './SharedUi.css'
 
 export type ToastVariant = 'success' | 'error' | 'warning' | 'info'
@@ -18,6 +20,7 @@ export function Toast({
   onDismiss,
   durationMs = 5000,
 }: ToastProps) {
+  useTranslation()
   useEffect(() => {
     if (!onDismiss || durationMs <= 0) return
 
@@ -32,14 +35,14 @@ export function Toast({
       aria-live={variant === 'error' ? 'assertive' : 'polite'}
     >
       <div className="ui-toast-copy">
-        <strong>{title}</strong>
-        {message && <p>{message}</p>}
+        <strong>{translateCopy(title)}</strong>
+        {message && <p>{translateCopy(message)}</p>}
       </div>
       {onDismiss && (
         <button
           type="button"
           className="ui-toast-dismiss"
-          aria-label="Dismiss notification"
+          aria-label={translateCopy('Dismiss notification')}
           onClick={onDismiss}
         >
           ×

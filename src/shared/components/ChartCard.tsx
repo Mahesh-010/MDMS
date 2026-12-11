@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { translateCopy } from '../../i18n/translateCopy'
 import { TimeRangeToggle, type TimeRange } from './TimeRangeToggle'
 import './SharedUi.css'
 
@@ -19,12 +21,13 @@ export function ChartCard({
   subtitle,
   actions,
 }: ChartCardProps) {
+  useTranslation()
   return (
-    <section className="chart-card" aria-label={title}>
+    <section className="chart-card" aria-label={translateCopy(title)}>
       <header className="chart-card-header">
         <div>
-          <h2>{title}</h2>
-          {subtitle && <p>{subtitle}</p>}
+          <h2>{translateCopy(title)}</h2>
+          {subtitle && <p>{translateCopy(subtitle)}</p>}
         </div>
         <div className="chart-card-controls">
           <TimeRangeToggle value={timeRange} onChange={onTimeRangeChange} />

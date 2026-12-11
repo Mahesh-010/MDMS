@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "../../../shared/components/ConfirmDialog";
 import { Modal } from "../../../shared/components/Modal";
 import type { CsvImportOutcome, CsvPreviewRow } from "./csv";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 export interface CsvImportColumn<T> {
   key: keyof T;
@@ -121,10 +122,10 @@ function CsvImportModalContent<T>({
       >
         <div className="zone-csv-import">
           <p>
-            Required CSV headers: <code>{exampleHeaders}</code>
+            <LocalizedText text={"Required CSV headers:"} />{' '}<code>{exampleHeaders}</code>
           </p>
           <label className="zone-csv-file">
-            <span>Choose CSV file</span>
+            <span><LocalizedText text={"Choose CSV file"} /></span>
             <input
               type="file"
               accept=".csv,text/csv"
@@ -135,7 +136,7 @@ function CsvImportModalContent<T>({
             />
           </label>
           {fileName && <p className="zone-csv-filename">{fileName}</p>}
-          {reading && <p role="status">Reading and validating rows…</p>}
+          {reading && <p role="status"><LocalizedText text={"Reading and validating rows…"} /></p>}
           {error && (
             <div className="zone-message zone-message--error" role="alert">
               {error}
@@ -144,20 +145,19 @@ function CsvImportModalContent<T>({
           {rows.length > 0 && (
             <>
               <p role="status">
-                {validRows.length} valid, {rows.length - validRows.length}{" "}
-                invalid or already imported.
-              </p>
+                {validRows.length} <LocalizedText text={"valid,"} />{' '}{rows.length - validRows.length}{" "}
+                <LocalizedText text={"invalid or already imported."} /></p>
               <div className="zone-csv-preview">
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">CSV row</th>
+                      <th scope="col"><LocalizedText text={"CSV row"} /></th>
                       {columns.map((column) => (
                         <th key={String(column.key)} scope="col">
                           {column.label}
                         </th>
                       ))}
-                      <th scope="col">Validation</th>
+                      <th scope="col"><LocalizedText text={"Validation"} /></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -171,7 +171,7 @@ function CsvImportModalContent<T>({
                         ))}
                         <td>
                           {row.imported ? (
-                            <span>Imported</span>
+                            <span><LocalizedText text={"Imported"} /></span>
                           ) : row.errors.length > 0 ? (
                             <ul>
                               {row.errors.map((message, index) => (
@@ -181,7 +181,7 @@ function CsvImportModalContent<T>({
                               ))}
                             </ul>
                           ) : (
-                            <span>Valid</span>
+                            <span><LocalizedText text={"Valid"} /></span>
                           )}
                         </td>
                       </tr>
@@ -198,8 +198,7 @@ function CsvImportModalContent<T>({
               disabled={reading || importing || confirming}
               onClick={() => onOpenChange(false)}
             >
-              Close
-            </button>
+              <LocalizedText text={"Close"} /></button>
             <button
               type="button"
               className="ui-button ui-button--primary"
@@ -208,8 +207,7 @@ function CsvImportModalContent<T>({
               }
               onClick={() => setConfirming(true)}
             >
-              Import {validRows.length} valid rows
-            </button>
+              <LocalizedText text={"Import"} />{' '}{validRows.length} <LocalizedText text={"valid rows"} /></button>
           </div>
         </div>
       </Modal>

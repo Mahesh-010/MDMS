@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { translateCopy } from '../../i18n/translateCopy'
 import './DataTable.css'
 
 export type SortDirection = 'asc' | 'desc'
@@ -76,6 +78,7 @@ export function DataTable<T>({
   onSelectionChange,
   caption = 'Data table',
 }: DataTableProps<T>) {
+  useTranslation()
   const [internalSearchValue, setInternalSearchValue] = useState('')
   const selectVisibleRows = Boolean(getRowId && onSelectionChange)
   const selectedIds = new Set(selectedRowIds)
@@ -129,14 +132,14 @@ export function DataTable<T>({
   }
 
   return (
-    <section className="data-table" aria-label={caption}>
+    <section className="data-table" aria-label={translateCopy(caption)}>
       <div className="data-table-toolbar">
         <label className="data-table-search">
-          <span className="visually-hidden">Search table</span>
+          <span className="visually-hidden">{translateCopy('Search table')}</span>
           <input
             type="search"
             value={currentSearchValue}
-            placeholder={searchPlaceholder}
+            placeholder={translateCopy(searchPlaceholder)}
             onChange={(event) => {
               const nextValue = event.target.value
               if (searchValue === undefined) {
@@ -150,7 +153,7 @@ export function DataTable<T>({
 
       <div className="data-table-scroll">
         <table>
-          <caption className="visually-hidden">{caption}</caption>
+          <caption className="visually-hidden">{translateCopy(caption)}</caption>
           <thead>
             <tr>
               {selectVisibleRows && (
@@ -158,7 +161,7 @@ export function DataTable<T>({
                   <input
                     ref={selectAllRef}
                     type="checkbox"
-                    aria-label="Select all rows on this page"
+                    aria-label={translateCopy('Select all rows on this page')}
                     checked={allVisibleSelected}
                     onChange={(event) => toggleVisibleSelection(event.target.checked)}
                     disabled={data.length === 0 || isLoading}
@@ -189,7 +192,7 @@ export function DataTable<T>({
                         className="data-table-sort-button"
                         onClick={() => changeSort(column.key)}
                       >
-                        {column.header}
+                        {translateCopy(column.header)}
                         <span aria-hidden="true">
                           {sortDirection === 'asc'
                             ? ' ↑'
@@ -199,12 +202,12 @@ export function DataTable<T>({
                         </span>
                       </button>
                     ) : (
-                      column.header
+                      translateCopy(column.header)
                     )}
                   </th>
                 )
               })}
-              {rowActions && <th scope="col">Actions</th>}
+              {rowActions && <th scope="col">{translateCopy('Actions')}</th>}
             </tr>
           </thead>
           <tbody>
@@ -238,7 +241,7 @@ export function DataTable<T>({
                         <td className="data-table-selection-cell">
                           <input
                             type="checkbox"
-                            aria-label={`Select row ${rowIndex + 1}`}
+                            aria-label={translateCopy('Select row {{number}}', { number: rowIndex + 1 })}
                             checked={rowId ? selectedIds.has(rowId) : false}
                             onChange={(event) =>
                               toggleRowSelection(row, event.target.checked)
@@ -257,8 +260,8 @@ export function DataTable<T>({
                         <td>
                           {actions && actions.length > 0 ? (
                             <details className="data-table-actions">
-                              <summary aria-label={`Actions for row ${rowIndex + 1}`}>
-                                More
+                              <summary aria-label={translateCopy('Actions for row {{number}}', { number: rowIndex + 1 })}>
+                                {translateCopy('More')}
                               </summary>
                               <div className="data-table-actions-menu">
                                 {actions.map((action) => (
@@ -268,7 +271,7 @@ export function DataTable<T>({
                                     disabled={action.disabled}
                                     onClick={() => action.onSelect(row)}
                                   >
-                                    {action.label}
+                                    {translateCopy(action.label)}
                                   </button>
                                 ))}
                               </div>
@@ -291,7 +294,7 @@ export function DataTable<T>({
                     Number(Boolean(rowActions))
                   }
                 >
-                  {emptyMessage}
+                  {translateCopy(emptyMessage)}
                 </td>
               </tr>
             )}

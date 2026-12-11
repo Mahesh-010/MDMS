@@ -1,5 +1,7 @@
 import { Modal } from './Modal'
 import type { ModalProps } from './Modal'
+import { useTranslation } from 'react-i18next'
+import { translateCopy } from '../../i18n/translateCopy'
 
 export interface ConfirmDialogProps
   extends Pick<ModalProps, 'open' | 'onOpenChange' | 'title' | 'description'> {
@@ -21,6 +23,7 @@ export function ConfirmDialog({
   isConfirming = false,
   onConfirm,
 }: ConfirmDialogProps) {
+  useTranslation()
   return (
     <Modal
       open={open}
@@ -36,7 +39,7 @@ export function ConfirmDialog({
             disabled={isConfirming}
             onClick={() => onOpenChange(false)}
           >
-            {cancelLabel}
+            {translateCopy(cancelLabel)}
           </button>
           <button
             type="button"
@@ -44,7 +47,7 @@ export function ConfirmDialog({
             disabled={isConfirming}
             onClick={onConfirm}
           >
-            {isConfirming ? 'Please wait…' : confirmLabel}
+            {translateCopy(isConfirming ? 'Please wait…' : confirmLabel)}
           </button>
         </div>
       }

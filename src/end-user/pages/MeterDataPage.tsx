@@ -20,6 +20,7 @@ import {
 } from '../services/meterDataService'
 import type { MeterDataResponse } from '../services/meterDataService'
 import './MeterDataPage.css'
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 const periodMap: Record<TimeRange, ConsumptionPeriod> = {
   day: 'day',
@@ -212,7 +213,7 @@ export default function MeterDataPage() {
         />
 
         <div className="meter-error" role="alert">
-          <h2>Unable to load meter data</h2>
+          <h2><LocalizedText text={"Unable to load meter data"} /></h2>
           <p>{error ?? 'Meter information is unavailable.'}</p>
           <button
             className="ui-button ui-button--primary"
@@ -239,8 +240,7 @@ export default function MeterDataPage() {
                 .finally(() => setLoading(false))
             }}
           >
-            Try again
-          </button>
+            <LocalizedText text={"Try again"} /></button>
         </div>
       </div>
     )
@@ -291,13 +291,12 @@ export default function MeterDataPage() {
       <section className="meter-main-card">
         <div className="meter-section-heading">
           <div>
-            <h2>Your Registered Meters</h2>
-            <p>Meter information linked to your customer account</p>
+            <h2><LocalizedText text={"Your Registered Meters"} /></h2>
+            <p><LocalizedText text={"Meter information linked to your customer account"} /></p>
           </div>
 
           <span className="meter-count">
-            {data.meters.length} meter(s)
-            {lastSyncedAt ? ` · Last synced ${formatTime(lastSyncedAt)}` : ''}
+            {data.meters.length} <LocalizedText text={"meter(s)"} />{lastSyncedAt ? ` · Last synced ${formatTime(lastSyncedAt)}` : ''}
           </span>
         </div>
 
@@ -305,7 +304,7 @@ export default function MeterDataPage() {
           <>
             {data.meters.length > 1 && (
               <div className="meter-selector">
-                <label htmlFor="meter-select">Select meter</label>
+                <label htmlFor="meter-select"><LocalizedText text={"Select meter"} /></label>
                 <select
                   id="meter-select"
                   value={selectedMeter?.id ?? ''}
@@ -325,22 +324,22 @@ export default function MeterDataPage() {
             {selectedMeter && (
               <div className="meter-detail-grid">
                 <div className="meter-detail-item">
-                  <span>Meter ID</span>
+                  <span><LocalizedText text={"Meter ID"} /></span>
                   <strong>{selectedMeter.id}</strong>
                 </div>
 
                 <div className="meter-detail-item">
-                  <span>Serial Number</span>
+                  <span><LocalizedText text={"Serial Number"} /></span>
                   <strong>{selectedMeter.serialNumber}</strong>
                 </div>
 
                 <div className="meter-detail-item">
-                  <span>Installation Date</span>
+                  <span><LocalizedText text={"Installation Date"} /></span>
                   <strong>{formatDate(selectedMeter.installedAt)}</strong>
                 </div>
 
                 <div className="meter-detail-item">
-                  <span>Meter Status</span>
+                  <span><LocalizedText text={"Meter Status"} /></span>
                   <strong>
                     <span
                       className={`meter-status ${meterStatusClass(selectedMeter.status)}`}
@@ -351,14 +350,14 @@ export default function MeterDataPage() {
                 </div>
 
                 <div className="meter-detail-item">
-                  <span>Latest Recorded Meter Reading</span>
+                  <span><LocalizedText text={"Latest Recorded Meter Reading"} /></span>
                   <strong>
                     {formatNumber(selectedMeter.latestReadingKwh)} kWh
                   </strong>
                 </div>
 
                 <div className="meter-detail-item">
-                  <span>Customer</span>
+                  <span><LocalizedText text={"Customer"} /></span>
                   <strong>{data.customer.name}</strong>
                 </div>
               </div>
@@ -410,8 +409,8 @@ export default function MeterDataPage() {
       <section className="meter-main-card meter-history-card">
         <div className="meter-section-heading">
           <div>
-            <h2>Reading History</h2>
-            <p>Recorded consumption for the selected period</p>
+            <h2><LocalizedText text={"Reading History"} /></h2>
+            <p><LocalizedText text={"Recorded consumption for the selected period"} /></p>
           </div>
         </div>
 
@@ -420,9 +419,9 @@ export default function MeterDataPage() {
             <table className="meter-history-table">
               <thead>
                 <tr>
-                  <th>Period</th>
-                  <th>Start Date</th>
-                  <th>Consumption</th>
+                  <th><LocalizedText text={"Period"} /></th>
+                  <th><LocalizedText text={"Start Date"} /></th>
+                  <th><LocalizedText text={"Consumption"} /></th>
                 </tr>
               </thead>
 
@@ -450,9 +449,7 @@ export default function MeterDataPage() {
       <div className="meter-readonly-note">
         <span>ⓘ</span>
         <p>
-          Meter information and readings are displayed in read-only mode.
-          Meter configuration cannot be changed in Phase 1.
-        </p>
+          <LocalizedText text={"Meter information and readings are displayed in read-only mode. Meter configuration cannot be changed in Phase 1."} /></p>
       </div>
     </div>
   )

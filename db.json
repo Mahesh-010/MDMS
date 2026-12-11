@@ -245662,6 +245662,96 @@
       "entityId": "filtered",
       "details": "Exported 1 filtered audit entries as PDF.",
       "createdAt": "2026-12-10T14:00:40.425Z"
+    },
+    {
+      "id": "oY35GDvnA7w",
+      "userId": "customer-003",
+      "zoneId": "zone-mangalore",
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "customer-003",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T04:20:02.785Z"
+    },
+    {
+      "id": "InjVsvsCawc",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T04:32:33.525Z"
+    },
+    {
+      "id": "SGtRF3BWs8Q",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "logout",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed out.",
+      "createdAt": "2026-12-11T04:34:22.040Z"
+    },
+    {
+      "id": "XzgRwg0HGhM",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T04:34:33.049Z"
+    },
+    {
+      "id": "bYDEL_7mU1I",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T04:34:51.110Z"
+    },
+    {
+      "id": "qyqLM9DB4M4",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T04:38:36.318Z"
+    },
+    {
+      "id": "hr_8_3Kz-d4",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "session_expired",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "Session ended after expiry or inactivity timeout.",
+      "createdAt": "2026-12-11T05:09:47.759Z"
+    },
+    {
+      "id": "aNuMpZ3U39s",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "session_expired",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "Session ended after expiry or inactivity timeout.",
+      "createdAt": "2026-12-11T05:11:21.404Z"
+    },
+    {
+      "id": "qDACZfnphvE",
+      "userId": "enterprise-001",
+      "zoneId": null,
+      "action": "login_succeeded",
+      "entityType": "Session",
+      "entityId": "enterprise-001",
+      "details": "User signed in successfully.",
+      "createdAt": "2026-12-11T05:14:09.801Z"
     }
   ],
   "settings": [

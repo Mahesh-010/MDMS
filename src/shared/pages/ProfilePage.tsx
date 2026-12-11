@@ -13,6 +13,7 @@ import {
   type UserProfile,
 } from "../services/userProfileService";
 import "./ProfilePage.css";
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 interface ToastMessage {
   variant: "success" | "error";
@@ -197,8 +198,8 @@ export default function ProfilePage() {
 
       <section className="profile-card">
         <div className="profile-card-heading">
-          <h2>Personal Information</h2>
-          <p>Changes are saved to your signed-in account.</p>
+          <h2><LocalizedText text={"Personal Information"} /></h2>
+          <p><LocalizedText text={"Changes are saved to your signed-in account."} /></p>
         </div>
         <form className="profile-form" onSubmit={handleProfileSave} noValidate>
           <Input
@@ -234,13 +235,13 @@ export default function ProfilePage() {
             onChange={(event) => setPhone(event.target.value)}
           />
           <div className="profile-form-footer">
-            <span>Account ID: {profile.id}</span>
+            <span><LocalizedText text={"Account ID:"} />{' '}{profile.id}</span>
             <button
               className="ui-button ui-button--primary"
               type="submit"
               disabled={savingProfile}
             >
-              {savingProfile ? "Saving..." : "Save Profile"}
+              {savingProfile ? <LocalizedText text={"Saving..."} /> : "Save Profile"}
             </button>
           </div>
         </form>
@@ -248,8 +249,8 @@ export default function ProfilePage() {
 
       <section className="profile-card">
         <div className="profile-card-heading">
-          <h2>Change Password</h2>
-          <p>Verify your current password before choosing a new one.</p>
+          <h2><LocalizedText text={"Change Password"} /></h2>
+          <p><LocalizedText text={"Verify your current password before choosing a new one."} /></p>
         </div>
         <form
           className="profile-password-form"
@@ -285,13 +286,13 @@ export default function ProfilePage() {
             onChange={(event) => setConfirmPassword(event.target.value)}
           />
           <div className="profile-form-footer">
-            <span>Your password is stored as a salted hash.</span>
+            <span><LocalizedText text={"Your password is stored as a salted hash."} /></span>
             <button
               className="ui-button ui-button--primary"
               type="submit"
               disabled={savingPassword}
             >
-              {savingPassword ? "Saving..." : "Change Password"}
+              {savingPassword ? <LocalizedText text={"Saving..."} /> : <LocalizedText text={"Change Password"} />}
             </button>
           </div>
         </form>

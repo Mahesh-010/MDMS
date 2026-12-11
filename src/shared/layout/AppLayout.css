@@ -6,7 +6,7 @@
 
 .app-header {
   position: sticky;
-  z-index: 20;
+  z-index: 1100;
   top: 0;
   display: flex;
   min-height: 68px;

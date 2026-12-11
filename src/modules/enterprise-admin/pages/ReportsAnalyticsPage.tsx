@@ -14,6 +14,7 @@ import {
   type ReportsData,
 } from "../services/enterpriseOperationsService";
 import "./EnterpriseOperations.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 type ReportPeriod = ConsumptionAnalyticsPeriod;
 
@@ -193,15 +194,14 @@ export default function ReportsAnalyticsPage() {
                 .finally(() => setLoading(false));
             }}
           >
-            Retry
-          </button>
+            <LocalizedText text={"Retry"} /></button>
         </div>
       )}
 
       {loading ? (
-        <div className="enterprise-state">Loading enterprise reports...</div>
+        <div className="enterprise-state"><LocalizedText text={"Loading enterprise reports..."} /></div>
       ) : !report ? (
-        <div className="enterprise-state">Report data is unavailable.</div>
+        <div className="enterprise-state"><LocalizedText text={"Report data is unavailable."} /></div>
       ) : (
         <>
           <section className="enterprise-stats">
@@ -255,11 +255,9 @@ export default function ReportsAnalyticsPage() {
           <section className="enterprise-panel">
             <div className="enterprise-panel-heading">
               <div>
-                <h2>Meter-reading consumption</h2>
+                <h2><LocalizedText text={"Meter-reading consumption"} /></h2>
                 <p>
-                  Readings use consistent {period} buckets; the summary equals
-                  the values shown in the chart.
-                </p>
+                  <LocalizedText text={"Readings use consistent"} />{' '}{period} <LocalizedText text={"buckets; the summary equals the values shown in the chart."} /></p>
               </div>
 
               <TimeRangeToggle
@@ -272,8 +270,8 @@ export default function ReportsAnalyticsPage() {
             {report.buckets.length === 0 ? (
               <div className="enterprise-state">
                 {period === "day"
-                  ? "No hourly meter readings are available."
-                  : "No meter readings are available."}
+                  ? <LocalizedText text={"No hourly meter readings are available."} />
+                  : <LocalizedText text={"No meter readings are available."} />}
               </div>
             ) : (
               <div className="enterprise-chart">
@@ -306,16 +304,14 @@ export default function ReportsAnalyticsPage() {
           <section className="enterprise-panel">
             <div className="enterprise-panel-heading">
               <div>
-                <h2>Zone-wise meter readings</h2>
+                <h2><LocalizedText text={"Zone-wise meter readings"} /></h2>
                 <p>
-                  Sum of the same displayed {period} reading groups, by bill
-                  zone.
-                </p>
+                  <LocalizedText text={"Sum of the same displayed"} />{' '}{period} <LocalizedText text={"reading groups, by bill zone."} /></p>
               </div>
             </div>
 
             {report.zoneTotals.length === 0 ? (
-              <div className="enterprise-state">No zone data available.</div>
+              <div className="enterprise-state"><LocalizedText text={"No zone data available."} /></div>
             ) : (
               <div className="enterprise-zone-bars">
                 {report.zoneTotals.map((zone) => (
@@ -339,11 +335,9 @@ export default function ReportsAnalyticsPage() {
           <section className="enterprise-panel">
             <div className="enterprise-panel-heading">
               <div>
-                <h2>User account status</h2>
+                <h2><LocalizedText text={"User account status"} /></h2>
                 <p>
-                  Current active and deactivated user records, with lifecycle
-                  dates tracked for new accounts and status changes.
-                </p>
+                  <LocalizedText text={"Current active and deactivated user records, with lifecycle dates tracked for new accounts and status changes."} /></p>
               </div>
             </div>
 
@@ -358,24 +352,19 @@ export default function ReportsAnalyticsPage() {
               >
                 <span>
                   <strong>{userTotal}</strong>
-                  <small>users</small>
+                  <small><LocalizedText text={"users"} /></small>
                 </span>
               </div>
               <div className="enterprise-user-legend">
                 <p>
                   <span className="enterprise-user-legend-dot enterprise-user-legend-dot--active" />
-                  <strong>{report.activeUsers}</strong> Active
-                </p>
+                  <strong>{report.activeUsers}</strong> <LocalizedText text={"Active"} /></p>
                 <p>
                   <span className="enterprise-user-legend-dot enterprise-user-legend-dot--inactive" />
-                  <strong>{report.deactivatedUsers}</strong> Deactivated
-                </p>
+                  <strong>{report.deactivatedUsers}</strong> <LocalizedText text={"Deactivated"} /></p>
                 <p className="enterprise-muted">
-                  Lifecycle timestamps recorded for {report.datedUsers} of{" "}
-                  {report.totalUsers} user accounts. Existing accounts without
-                  recorded dates are included in status totals, not assigned
-                  invented dates.
-                </p>
+                  <LocalizedText text={"Lifecycle timestamps recorded for"} />{' '}{report.datedUsers} <LocalizedText text={"of"} />{" "}
+                  {report.totalUsers} <LocalizedText text={"user accounts. Existing accounts without recorded dates are included in status totals, not assigned invented dates."} /></p>
               </div>
             </div>
           </section>
@@ -383,8 +372,8 @@ export default function ReportsAnalyticsPage() {
           <section className="enterprise-panel">
             <div className="enterprise-panel-heading">
               <div>
-                <h2>Billing overview</h2>
-                <p>Distribution of generated bills by payment status</p>
+                <h2><LocalizedText text={"Billing overview"} /></h2>
+                <p><LocalizedText text={"Distribution of generated bills by payment status"} /></p>
               </div>
             </div>
 
@@ -413,9 +402,7 @@ export default function ReportsAnalyticsPage() {
           </section>
 
           <p className="enterprise-muted">
-            Reports are calculated from daily meter readings, billing records
-            and user records currently stored in JSON Server.
-          </p>
+            <LocalizedText text={"Reports are calculated from daily meter readings, billing records and user records currently stored in JSON Server."} /></p>
         </>
       )}
     </div>

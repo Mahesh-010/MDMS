@@ -16,6 +16,7 @@ import {
   type ZoneMeterInput,
 } from "../services/zoneMeterService";
 import "./ZoneAdminPages.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 const statusLabels: Record<MeterStatus, string> = {
   active: "Active",
@@ -131,7 +132,7 @@ export default function ZoneMeterDetailsPage() {
           {error ?? "Meter not found."}
         </div>
         <div className="zone-back-link">
-          <Link to="/zone/meters">← Back to meter management</Link>
+          <Link to="/zone/meters"><LocalizedText text={"← Back to meter management"} /></Link>
         </div>
       </div>
     );
@@ -171,15 +172,15 @@ export default function ZoneMeterDetailsPage() {
       )}
 
       <div className="zone-back-link">
-        <Link to="/zone/meters">← Back to meter management</Link>
+        <Link to="/zone/meters"><LocalizedText text={"← Back to meter management"} /></Link>
       </div>
 
       <section className="zone-panel">
         <div className="zone-detail-heading">
           <div>
-            <span className="zone-eyebrow">METER RECORD</span>
+            <span className="zone-eyebrow"><LocalizedText text={"METER RECORD"} /></span>
             <h2>{data.meter.serialNumber}</h2>
-            <p>Meter ID: {data.meter.id}</p>
+            <p><LocalizedText text={"Meter ID:"} />{' '}{data.meter.id}</p>
           </div>
           <span
             className={`zone-status-pill zone-status-pill--${data.meter.status}`}
@@ -190,41 +191,41 @@ export default function ZoneMeterDetailsPage() {
 
         <div className="zone-detail-grid">
           <div>
-            <span>Customer</span>
+            <span><LocalizedText text={"Customer"} /></span>
             <strong>{data.owner?.name ?? "Unknown customer"}</strong>
           </div>
           <div>
-            <span>Customer email</span>
+            <span><LocalizedText text={"Customer email"} /></span>
             <strong>{data.owner?.email ?? "—"}</strong>
           </div>
           <div>
-            <span>Zone</span>
+            <span><LocalizedText text={"Zone"} /></span>
             <strong>{data.zone.name} ({data.zone.code})</strong>
           </div>
           <div>
-            <span>Installed on</span>
+            <span><LocalizedText text={"Installed on"} /></span>
             <strong>{formatDate(data.meter.installedAt)}</strong>
           </div>
           <div>
-            <span>Tariff category</span>
+            <span><LocalizedText text={"Tariff category"} /></span>
             <strong>{data.meter.tariffCategory ?? "—"}</strong>
           </div>
           <div>
-            <span>Address</span>
+            <span><LocalizedText text={"Address"} /></span>
             <strong>{data.meter.address ?? "—"}</strong>
           </div>
           <div>
-            <span>Latest reading</span>
+            <span><LocalizedText text={"Latest reading"} /></span>
             <strong>{data.meter.latestReadingKwh.toLocaleString("en-IN")} kWh</strong>
           </div>
           <div>
-            <span>Customer status</span>
+            <span><LocalizedText text={"Customer status"} /></span>
             <strong>{data.owner?.status ?? "—"}</strong>
           </div>
         </div>
 
         <div className="zone-detail-status-control">
-          <label htmlFor="meter-status">Update meter status</label>
+          <label htmlFor="meter-status"><LocalizedText text={"Update meter status"} /></label>
           <select
             id="meter-status"
             value={data.meter.status}
@@ -233,9 +234,9 @@ export default function ZoneMeterDetailsPage() {
               setIsConfirmOpen(true);
             }}
           >
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-            <option value="underMaintenance">Under maintenance</option>
+            <option value="active"><LocalizedText text={"Active"} /></option>
+            <option value="inactive"><LocalizedText text={"Inactive"} /></option>
+            <option value="underMaintenance"><LocalizedText text={"Under maintenance"} /></option>
           </select>
         </div>
       </section>
@@ -243,23 +244,23 @@ export default function ZoneMeterDetailsPage() {
       <section className="zone-panel">
         <div className="zone-panel-heading">
           <div>
-            <h2>Billing history</h2>
-            <p>Bills associated with this meter.</p>
+            <h2><LocalizedText text={"Billing history"} /></h2>
+            <p><LocalizedText text={"Bills associated with this meter."} /></p>
           </div>
         </div>
         {data.bills.length === 0 ? (
-          <p className="zone-empty">No bills found for this meter.</p>
+          <p className="zone-empty"><LocalizedText text={"No bills found for this meter."} /></p>
         ) : (
           <div className="zone-table-wrap">
             <table className="zone-table">
               <thead>
                 <tr>
-                  <th>Billing period</th>
-                  <th>Issued</th>
-                  <th>Due date</th>
-                  <th>Units consumed</th>
-                  <th>Amount</th>
-                  <th>Status</th>
+                  <th><LocalizedText text={"Billing period"} /></th>
+                  <th><LocalizedText text={"Issued"} /></th>
+                  <th><LocalizedText text={"Due date"} /></th>
+                  <th><LocalizedText text={"Units consumed"} /></th>
+                  <th><LocalizedText text={"Amount"} /></th>
+                  <th><LocalizedText text={"Status"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -286,12 +287,12 @@ export default function ZoneMeterDetailsPage() {
       <section className="zone-panel">
         <div className="zone-panel-heading">
           <div>
-            <h2>Meter alerts</h2>
-            <p>Alerts associated with this meter.</p>
+            <h2><LocalizedText text={"Meter alerts"} /></h2>
+            <p><LocalizedText text={"Alerts associated with this meter."} /></p>
           </div>
         </div>
         {data.alerts.length === 0 ? (
-          <p className="zone-empty">No alerts found for this meter.</p>
+          <p className="zone-empty"><LocalizedText text={"No alerts found for this meter."} /></p>
         ) : (
           <div className="zone-alert-list">
             {data.alerts.map((alert) => (

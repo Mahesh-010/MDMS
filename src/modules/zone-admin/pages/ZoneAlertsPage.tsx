@@ -19,6 +19,7 @@ import {
 } from "../services/zoneAdminService";
 import type { ZoneAlertStats } from "../services/zoneAdminService";
 import "./ZoneAdminPages.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 type AlertFilter<T> = "all" | T;
 
@@ -176,8 +177,8 @@ export default function ZoneAlertsPage() {
       <section className="zone-panel">
         <div className="zone-panel-header">
           <div>
-            <h2>Zone Alerts</h2>
-            <p>Click a row to inspect the meter, or acknowledge/resolve an alert.</p>
+            <h2><LocalizedText text={"Zone Alerts"} /></h2>
+            <p><LocalizedText text={"Click a row to inspect the meter, or acknowledge/resolve an alert."} /></p>
           </div>
         </div>
 
@@ -216,19 +217,19 @@ export default function ZoneAlertsPage() {
             }}
             aria-label="Filter by status"
           />
-          <span className="zone-result-count">{totalItems} alerts</span>
+          <span className="zone-result-count">{totalItems} <LocalizedText text={"alerts"} /></span>
         </div>
 
         <div className="zone-table-wrap" aria-busy={loading}>
           <table className="zone-table">
             <thead>
               <tr>
-                <th>Time</th>
-                <th>Meter</th>
-                <th>Rule</th>
-                <th>Severity</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th><LocalizedText text={"Time"} /></th>
+                <th><LocalizedText text={"Meter"} /></th>
+                <th><LocalizedText text={"Rule"} /></th>
+                <th><LocalizedText text={"Severity"} /></th>
+                <th><LocalizedText text={"Status"} /></th>
+                <th><LocalizedText text={"Actions"} /></th>
               </tr>
             </thead>
             <tbody>
@@ -251,7 +252,7 @@ export default function ZoneAlertsPage() {
                       <small>{alert.message}</small>
                       {alert.note && (
                         <small>
-                          Note: {alert.note}
+                          <LocalizedText text={"Note:"} />{' '}{alert.note}
                           {alert.updatedBy ? ` (${alert.updatedBy})` : ""}
                         </small>
                       )}
@@ -278,8 +279,7 @@ export default function ZoneAlertsPage() {
                               openActionModal(alert, "acknowledged");
                             }}
                           >
-                            Acknowledge
-                          </button>
+                            <LocalizedText text={"Acknowledge"} /></button>
                         )}
                         {alert.status !== "resolved" && (
                           <button
@@ -291,8 +291,7 @@ export default function ZoneAlertsPage() {
                               openActionModal(alert, "resolved");
                             }}
                           >
-                            Resolve
-                          </button>
+                            <LocalizedText text={"Resolve"} /></button>
                         )}
                       </div>
                     </td>
@@ -304,8 +303,7 @@ export default function ZoneAlertsPage() {
                 <tr>
                   <td colSpan={6}>
                     <div className="zone-empty-state">
-                      No alerts found for these filters.
-                    </div>
+                      <LocalizedText text={"No alerts found for these filters."} /></div>
                   </td>
                 </tr>
               )}
@@ -332,13 +330,13 @@ export default function ZoneAlertsPage() {
             <p className="zone-alert-modal-summary">
               <strong>{pendingAction.alert.title}</strong>
               <span>
-                Meter: {pendingAction.alert.meterId ?? "Not specified"} ·{" "}
-                Severity: {pendingAction.alert.severity}
+                <LocalizedText text={"Meter:"} />{' '}{pendingAction.alert.meterId ?? "Not specified"} ·{" "}
+                <LocalizedText text={"Severity:"} />{' '}{pendingAction.alert.severity}
               </span>
             </p>
 
             <label className="zone-alert-note-field">
-              <span>Note</span>
+              <span><LocalizedText text={"Note"} /></span>
               <textarea
                 rows={4}
                 disabled={saving}
@@ -364,18 +362,17 @@ export default function ZoneAlertsPage() {
                 disabled={saving}
                 onClick={closeActionModal}
               >
-                Cancel
-              </button>
+                <LocalizedText text={"Cancel"} /></button>
               <button
                 type="submit"
                 className="ui-button ui-button--primary"
                 disabled={saving}
               >
                 {saving
-                  ? "Saving..."
+                  ? <LocalizedText text={"Saving..."} />
                   : pendingAction.nextStatus === "acknowledged"
-                    ? "Confirm acknowledge"
-                    : "Confirm resolve"}
+                    ? <LocalizedText text={"Confirm acknowledge"} />
+                    : <LocalizedText text={"Confirm resolve"} />}
               </button>
             </div>
           </form>

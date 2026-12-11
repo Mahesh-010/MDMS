@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import './DataTable.css'
+import { LocalizedText } from '../../../../i18n/LocalizedText'
 
 export type SortDirection = 'asc' | 'desc'
 
@@ -119,7 +120,7 @@ export function DataTable<T>({
       {searchable && (
         <div className="mdms-table__toolbar">
           <label className="mdms-table__search">
-            <span className="mdms-table__sr-only">Search table</span>
+            <span className="mdms-table__sr-only"><LocalizedText text={"Search table"} /></span>
             <input
               type="search"
               value={search}
@@ -214,13 +215,13 @@ export function DataTable<T>({
       <div className="mdms-table__footer">
         <span className="mdms-table__range">
           {sortedRows.length === 0
-            ? '0 records'
+            ? <LocalizedText text={"0 records"} />
             : `${startIndex + 1}-${Math.min(startIndex + rowsPerPage, sortedRows.length)} of ${sortedRows.length}`}
         </span>
         <div className="mdms-table__pagination">
           {sizeOptions.length > 0 && (
             <label className="mdms-table__page-size">
-              <span>Rows</span>
+              <span><LocalizedText text={"Rows"} /></span>
               <select
                 value={rowsPerPage}
                 onChange={(event) => {
@@ -241,18 +242,16 @@ export function DataTable<T>({
             onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
             disabled={safePage <= 1}
           >
-            Previous
-          </button>
+            <LocalizedText text={"Previous"} /></button>
           <span aria-live="polite">
-            Page {safePage} of {totalPages}
+            <LocalizedText text={"Page"} />{' '}{safePage} <LocalizedText text={"of"} />{' '}{totalPages}
           </span>
           <button
             type="button"
             onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
             disabled={safePage >= totalPages}
           >
-            Next
-          </button>
+            <LocalizedText text={"Next"} /></button>
         </div>
       </div>
     </div>

@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { translateCopy } from '../../i18n/translateCopy'
 import './SharedUi.css'
 
 interface PageHeaderActionBase {
@@ -21,11 +23,12 @@ export interface PageHeaderProps {
 }
 
 export function PageHeader({ title, subtitle, actions = [] }: PageHeaderProps) {
+  useTranslation()
   return (
     <header className="page-header">
       <div className="page-header-copy">
-        <h1>{title}</h1>
-        {subtitle && <p>{subtitle}</p>}
+        <h1>{translateCopy(title)}</h1>
+        {subtitle && <p>{translateCopy(subtitle)}</p>}
       </div>
       {actions.length > 0 && (
         <div className="page-header-actions">
@@ -34,7 +37,7 @@ export function PageHeader({ title, subtitle, actions = [] }: PageHeaderProps) {
             const contents = (
               <>
                 {action.icon}
-                <span>{action.label}</span>
+                <span>{translateCopy(action.label)}</span>
               </>
             )
 

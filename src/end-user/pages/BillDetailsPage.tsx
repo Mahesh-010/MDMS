@@ -17,6 +17,7 @@ import {
   getRoundedEnergySlabCharges,
 } from "../../shared/utils/billing";
 import "./BillDetailsPage.css";
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 function getStatusLabel(status: BillStatus): "Paid" | "Pending" | "Overdue" {
   if (status === "paid") return "Paid";
@@ -84,12 +85,11 @@ export default function BillDetailsPage() {
         />
 
         <div className="bill-details-error" role="alert">
-          <h2>Unable to display bill</h2>
+          <h2><LocalizedText text={"Unable to display bill"} /></h2>
           <p>{error ?? "The requested bill could not be found."}</p>
 
           <Link to="/user/bills" className="ui-button ui-button--primary">
-            Back to Bills
-          </Link>
+            <LocalizedText text={"Back to Bills"} /></Link>
         </div>
       </div>
     );
@@ -155,8 +155,7 @@ export default function BillDetailsPage() {
 
       <div className="bill-details-back" data-print-hidden>
         <Link to="/user/bills" className="bill-back-link">
-          ← Back to Billing History
-        </Link>
+          <LocalizedText text={"← Back to Billing History"} /></Link>
       </div>
 
       <div className="bill-action-buttons" data-print-hidden>
@@ -165,16 +164,14 @@ export default function BillDetailsPage() {
             className="ui-button ui-button--primary"
             to={`/user/bills/${encodeURIComponent(bill.id)}/pay`}
           >
-            Pay now
-          </Link>
+            <LocalizedText text={"Pay now"} /></Link>
         )}
         <button
           className="ui-button ui-button--secondary"
           type="button"
           onClick={() => window.print()}
         >
-          Print bill
-        </button>
+          <LocalizedText text={"Print bill"} /></button>
         <button
           className="ui-button ui-button--primary"
           type="button"
@@ -191,8 +188,7 @@ export default function BillDetailsPage() {
             }
           }}
         >
-          Download PDF
-        </button>
+          <LocalizedText text={"Download PDF"} /></button>
       </div>
 
       {pdfError && (
@@ -204,17 +200,17 @@ export default function BillDetailsPage() {
       {/* Bill overview */}
       <section className="bill-overview">
         <div>
-          <span className="bill-overview-label">BILL REFERENCE</span>
+          <span className="bill-overview-label"><LocalizedText text={"BILL REFERENCE"} /></span>
           <h2>{bill.id}</h2>
           <p>
-            Billing period: {formatDate(bill.periodStart)} –{" "}
+            <LocalizedText text={"Billing period:"} />{' '}{formatDate(bill.periodStart)} –{" "}
             {formatDate(bill.periodEnd)}
           </p>
         </div>
 
         <div className="bill-overview-status">
           <StatusBadge status={getStatusLabel(bill.status)} />
-          <span>Bill issued {formatDate(bill.issuedAt)}</span>
+          <span><LocalizedText text={"Bill issued"} />{' '}{formatDate(bill.issuedAt)}</span>
         </div>
       </section>
 
@@ -252,17 +248,17 @@ export default function BillDetailsPage() {
       <section className="bill-information-card bill-charge-breakdown">
         <div className="bill-section-heading">
           <div>
-            <h2>Charge Breakdown</h2>
-            <p>Energy charges use the configured progressive tariff slabs.</p>
+            <h2><LocalizedText text={"Charge Breakdown"} /></h2>
+            <p><LocalizedText text={"Energy charges use the configured progressive tariff slabs."} /></p>
           </div>
         </div>
         <div className="bill-daily-table-wrapper">
           <table className="bill-daily-table bill-charge-table">
             <thead>
               <tr>
-                <th>Charge</th>
-                <th>Calculation</th>
-                <th>Amount</th>
+                <th><LocalizedText text={"Charge"} /></th>
+                <th><LocalizedText text={"Calculation"} /></th>
+                <th><LocalizedText text={"Amount"} /></th>
               </tr>
             </thead>
             <tbody>
@@ -275,34 +271,33 @@ export default function BillDetailsPage() {
                       : `${slab.fromUnits + 1}–${slab.toUnits} units`;
                 return (
                   <tr key={`${slab.fromUnits}-${slab.toUnits ?? "open"}`}>
-                    <td>Energy — {slabLabel}</td>
+                    <td><LocalizedText text={"Energy —"} />{' '}{slabLabel}</td>
                     <td>
-                      {slab.units.toFixed(2)} kWh ×{" "}
-                      {formatCurrency(slab.rate, bill.currency)}/kWh
-                    </td>
+                      {slab.units.toFixed(2)} <LocalizedText text={"kWh ×"} />{" "}
+                      {formatCurrency(slab.rate, bill.currency)}<LocalizedText text={"/kWh"} /></td>
                     <td>{formatCurrency(slab.charge, bill.currency)}</td>
                   </tr>
                 );
               })}
               <tr>
-                <td>Fixed charge</td>
-                <td>Per bill</td>
+                <td><LocalizedText text={"Fixed charge"} /></td>
+                <td><LocalizedText text={"Per bill"} /></td>
                 <td>{formatCurrency(displayedFixedCharge, bill.currency)}</td>
               </tr>
               <tr>
-                <td>Tax</td>
-                <td>{tariff.taxRate * 100}% of energy and fixed charges</td>
+                <td><LocalizedText text={"Tax"} /></td>
+                <td>{tariff.taxRate * 100}<LocalizedText text={"% of energy and fixed charges"} /></td>
                 <td>{formatCurrency(displayedTax, bill.currency)}</td>
               </tr>
               {displayedLateFee > 0 && (
                 <tr>
-                  <td>Late fee</td>
-                  <td>Overdue bill</td>
+                  <td><LocalizedText text={"Late fee"} /></td>
+                  <td><LocalizedText text={"Overdue bill"} /></td>
                   <td>{formatCurrency(displayedLateFee, bill.currency)}</td>
                 </tr>
               )}
               <tr className="bill-charge-total">
-                <th scope="row" colSpan={2}>Total</th>
+                <th scope="row" colSpan={2}><LocalizedText text={"Total"} /></th>
                 <td>{formatCurrency(billCalculation.total, bill.currency)}</td>
               </tr>
             </tbody>
@@ -313,25 +308,25 @@ export default function BillDetailsPage() {
       {/* Customer and meter information */}
       <div className="bill-information-grid">
         <section className="bill-information-card">
-          <h2>Customer Information</h2>
+          <h2><LocalizedText text={"Customer Information"} /></h2>
 
           <div className="bill-information-row">
-            <span>Customer Name</span>
+            <span><LocalizedText text={"Customer Name"} /></span>
             <strong>{customer.name}</strong>
           </div>
 
           <div className="bill-information-row">
-            <span>Customer ID</span>
+            <span><LocalizedText text={"Customer ID"} /></span>
             <strong>{customer.id}</strong>
           </div>
 
           <div className="bill-information-row">
-            <span>Email</span>
+            <span><LocalizedText text={"Email"} /></span>
             <strong>{customer.email}</strong>
           </div>
 
           <div className="bill-information-row">
-            <span>Address</span>
+            <span><LocalizedText text={"Address"} /></span>
             <strong>
               {customer.address.street}, {customer.address.city},{" "}
               {customer.address.state} - {customer.address.postalCode}
@@ -340,30 +335,30 @@ export default function BillDetailsPage() {
         </section>
 
         <section className="bill-information-card">
-          <h2>Meter Information</h2>
+          <h2><LocalizedText text={"Meter Information"} /></h2>
 
           <div className="bill-information-row">
-            <span>Meter ID</span>
+            <span><LocalizedText text={"Meter ID"} /></span>
             <strong>{meter.id}</strong>
           </div>
 
           <div className="bill-information-row">
-            <span>Serial Number</span>
+            <span><LocalizedText text={"Serial Number"} /></span>
             <strong>{meter.serialNumber}</strong>
           </div>
 
           <div className="bill-information-row">
-            <span>Meter Status</span>
+            <span><LocalizedText text={"Meter Status"} /></span>
             <strong>{meter.status}</strong>
           </div>
 
           <div className="bill-information-row">
-            <span>Installation Date</span>
+            <span><LocalizedText text={"Installation Date"} /></span>
             <strong>{formatDate(meter.installedAt)}</strong>
           </div>
 
           <div className="bill-information-row">
-            <span>Zone</span>
+            <span><LocalizedText text={"Zone"} /></span>
             <strong>{zone.name}</strong>
           </div>
         </section>
@@ -371,30 +366,30 @@ export default function BillDetailsPage() {
 
       {/* Billing information */}
       <section className="bill-information-card bill-timeline-card">
-        <h2>Billing Information</h2>
+        <h2><LocalizedText text={"Billing Information"} /></h2>
 
         <div className="bill-timeline-grid">
           <div>
-            <span>Billing Period</span>
+            <span><LocalizedText text={"Billing Period"} /></span>
             <strong>
               {formatDate(bill.periodStart)} – {formatDate(bill.periodEnd)}
             </strong>
           </div>
 
           <div>
-            <span>Bill Generated</span>
+            <span><LocalizedText text={"Bill Generated"} /></span>
             <strong>{formatDate(bill.issuedAt)}</strong>
           </div>
 
           <div>
-            <span>Payment Due</span>
+            <span><LocalizedText text={"Payment Due"} /></span>
             <strong>{formatDate(bill.dueAt)}</strong>
           </div>
 
           <div>
-            <span>Payment Date</span>
+            <span><LocalizedText text={"Payment Date"} /></span>
             <strong>
-              {bill.paidAt ? formatDateTime(bill.paidAt) : "Not recorded"}
+              {bill.paidAt ? formatDateTime(bill.paidAt) : <LocalizedText text={"Not recorded"} />}
             </strong>
           </div>
         </div>
@@ -404,8 +399,8 @@ export default function BillDetailsPage() {
       <section className="bill-information-card bill-consumption-card">
         <div className="bill-section-heading">
           <div>
-            <h2>Daily Consumption Breakdown</h2>
-            <p>Electricity usage throughout the billing period</p>
+            <h2><LocalizedText text={"Daily Consumption Breakdown"} /></h2>
+            <p><LocalizedText text={"Electricity usage throughout the billing period"} /></p>
           </div>
 
           <span className="bill-unit-total">
@@ -418,11 +413,11 @@ export default function BillDetailsPage() {
             <table className="bill-daily-table">
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Consumption</th>
-                  <th>Energy cost</th>
-                  <th>Usage</th>
-                  <th>Hourly Data</th>
+                  <th><LocalizedText text={"Date"} /></th>
+                  <th><LocalizedText text={"Consumption"} /></th>
+                  <th><LocalizedText text={"Energy cost"} /></th>
+                  <th><LocalizedText text={"Usage"} /></th>
+                  <th><LocalizedText text={"Hourly Data"} /></th>
                 </tr>
               </thead>
 
@@ -469,8 +464,8 @@ export default function BillDetailsPage() {
                           aria-pressed={selected}
                         >
                           {day.hourlyReadings?.length
-                            ? "View hourly readings"
-                            : "Select day"}
+                            ? <LocalizedText text={"View hourly readings"} />
+                            : <LocalizedText text={"Select day"} />}
                         </button>
                       </td>
                     </tr>
@@ -479,21 +474,21 @@ export default function BillDetailsPage() {
               </tbody>
               <tfoot>
                 <tr>
-                  <th scope="row" colSpan={4}>Fixed charge</th>
+                  <th scope="row" colSpan={4}><LocalizedText text={"Fixed charge"} /></th>
                   <td>{formatCurrency(displayedFixedCharge, bill.currency)}</td>
                 </tr>
                 <tr>
-                  <th scope="row" colSpan={4}>Tax</th>
+                  <th scope="row" colSpan={4}><LocalizedText text={"Tax"} /></th>
                   <td>{formatCurrency(displayedTax, bill.currency)}</td>
                 </tr>
                 {displayedLateFee > 0 && (
                   <tr>
-                    <th scope="row" colSpan={4}>Late fee</th>
+                    <th scope="row" colSpan={4}><LocalizedText text={"Late fee"} /></th>
                     <td>{formatCurrency(displayedLateFee, bill.currency)}</td>
                   </tr>
                 )}
                 <tr className="bill-charge-total">
-                  <th scope="row" colSpan={4}>Total</th>
+                  <th scope="row" colSpan={4}><LocalizedText text={"Total"} /></th>
                   <td>{formatCurrency(billCalculation.total, bill.currency)}</td>
                 </tr>
               </tfoot>
@@ -501,8 +496,7 @@ export default function BillDetailsPage() {
           </div>
         ) : (
           <div className="bill-no-data">
-            Daily consumption records are not available for this bill.
-          </div>
+            <LocalizedText text={"Daily consumption records are not available for this bill."} /></div>
         )}
       </section>
 
@@ -510,11 +504,11 @@ export default function BillDetailsPage() {
       <section className="bill-information-card bill-hourly-card">
         <div className="bill-section-heading">
           <div>
-            <h2>Hourly Consumption</h2>
+            <h2><LocalizedText text={"Hourly Consumption"} /></h2>
             <p>
               {selectedDay
                 ? `Readings for ${formatDate(selectedDay.date)}`
-                : "Hourly meter readings"}
+                : <LocalizedText text={"Hourly meter readings"} />}
             </p>
           </div>
 
@@ -554,8 +548,8 @@ export default function BillDetailsPage() {
         ) : (
           <div className="bill-no-data">
             {selectedDay
-              ? "Hourly readings are not available for this day. Select another day to check its hourly data."
-              : "Hourly consumption data is not available for this bill."}
+              ? <LocalizedText text={"Hourly readings are not available for this day. Select another day to check its hourly data."} />
+              : <LocalizedText text={"Hourly consumption data is not available for this bill."} />}
           </div>
         )}
       </section>
@@ -563,8 +557,7 @@ export default function BillDetailsPage() {
       <div className="bill-readonly-note">
         <span>ⓘ</span>
         <p>
-          Payments use a local mock processor. Do not enter real card details.
-        </p>
+          <LocalizedText text={"Payments use a local mock processor. Do not enter real card details."} /></p>
       </div>
     </div>
   );

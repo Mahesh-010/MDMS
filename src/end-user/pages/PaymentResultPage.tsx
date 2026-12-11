@@ -9,6 +9,7 @@ import { getBillDetails } from '../services/billsService'
 import { getCustomerPayment } from '../services/paymentService'
 import { downloadPaymentReceipt } from '../services/paymentReceiptService'
 import './PaymentPage.css'
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 interface PaymentResult {
   payment: Payment
@@ -57,11 +58,10 @@ export default function PaymentResultPage() {
       <div className="payment-page">
         <PageHeader title="Payment result" subtitle="Your payment receipt." />
         <div className="payment-error" role="alert">
-          <h2>Unable to load payment result</h2>
+          <h2><LocalizedText text={"Unable to load payment result"} /></h2>
           <p>{error ?? 'Payment information is unavailable.'}</p>
           <Link className="ui-button ui-button--secondary" to="/user/bills">
-            Back to bills
-          </Link>
+            <LocalizedText text={"Back to bills"} /></Link>
         </div>
       </div>
     )
@@ -77,27 +77,27 @@ export default function PaymentResultPage() {
       />
       <section className="payment-result-card" aria-labelledby="payment-result-heading">
         <span className="payment-result-icon" aria-hidden="true">✓</span>
-        <h2 id="payment-result-heading">Payment complete</h2>
+        <h2 id="payment-result-heading"><LocalizedText text={"Payment complete"} /></h2>
         <dl>
           <div>
-            <dt>Transaction ID</dt>
+            <dt><LocalizedText text={"Transaction ID"} /></dt>
             <dd>{payment.transactionId}</dd>
           </div>
           <div>
-            <dt>Amount paid</dt>
+            <dt><LocalizedText text={"Amount paid"} /></dt>
             <dd>{formatCurrency(payment.amount, bill.currency)}</dd>
           </div>
           <div>
-            <dt>Date</dt>
+            <dt><LocalizedText text={"Date"} /></dt>
             <dd>{formatDateTime(payment.createdAt)}</dd>
           </div>
           <div>
-            <dt>Bill</dt>
+            <dt><LocalizedText text={"Bill"} /></dt>
             <dd>{bill.id}</dd>
           </div>
           <div>
-            <dt>Method</dt>
-            <dd>{payment.method === 'netBanking' ? 'Net banking' : payment.method.toUpperCase()}</dd>
+            <dt><LocalizedText text={"Method"} /></dt>
+            <dd>{payment.method === 'netBanking' ? <LocalizedText text={"Net banking"} /> : payment.method.toUpperCase()}</dd>
           </div>
         </dl>
         {receiptError && <p className="payment-field-error" role="alert">{receiptError}</p>}
@@ -118,11 +118,9 @@ export default function PaymentResultPage() {
               }
             }}
           >
-            Download receipt (PDF)
-          </button>
+            <LocalizedText text={"Download receipt (PDF)"} /></button>
           <Link className="ui-button ui-button--secondary" to="/user/bills">
-            Back to bills
-          </Link>
+            <LocalizedText text={"Back to bills"} /></Link>
         </div>
       </section>
     </div>

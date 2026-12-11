@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import L from "leaflet";
 import { CircleMarker, MapContainer, Popup, TileLayer, Tooltip as LeafletTooltip, useMap } from "react-leaflet";
 import {
@@ -39,6 +40,7 @@ import type {
 } from "../types/enterpriseDashboard";
 import "leaflet/dist/leaflet.css";
 import "./EnterpriseDashboardPage.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 interface ZoneMarkerDetails {
   id: string;
@@ -71,6 +73,7 @@ function ZoneMapViewport({ zones }: { zones: ZoneMarkerDetails[] }) {
 }
 
 const ZoneMap = memo(function ZoneMap({ zones }: { zones: ZoneMarkerDetails[] }) {
+  const { t } = useTranslation();
   const validZones = zones.filter(
     (zone) => Number.isFinite(zone.latitude) && Number.isFinite(zone.longitude),
   );
@@ -82,7 +85,7 @@ const ZoneMap = memo(function ZoneMap({ zones }: { zones: ZoneMarkerDetails[] })
         zoom={5}
         scrollWheelZoom={false}
         className="enterprise-map"
-        aria-label="Map of zones"
+        aria-label={t("enterprise.mapOfZones")}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -99,17 +102,17 @@ const ZoneMap = memo(function ZoneMap({ zones }: { zones: ZoneMarkerDetails[] })
             <LeafletTooltip direction="top" offset={[0, -6]}>
               <div className="enterprise-map-info">
                 <strong>{zone.name}</strong>
-                <span>Users: {formatNumber(zone.users)}</span>
-                <span>This month&apos;s consumption: {formatNumber(zone.consumption)} kWh</span>
-                <span>Open critical alerts: {formatNumber(zone.criticalAlerts)}</span>
+                <span>{t("enterprise.usersCount", { count: formatNumber(zone.users) })}</span>
+                <span>{t("enterprise.monthlyConsumption", { amount: formatNumber(zone.consumption) })} kWh</span>
+                <span>{t("enterprise.openCriticalCount", { count: formatNumber(zone.criticalAlerts) })}</span>
               </div>
             </LeafletTooltip>
             <Popup>
               <div className="enterprise-map-info">
                 <strong>{zone.name}</strong>
-                <span>Users: {formatNumber(zone.users)}</span>
-                <span>This month&apos;s consumption: {formatNumber(zone.consumption)} kWh</span>
-                <span>Open critical alerts: {formatNumber(zone.criticalAlerts)}</span>
+                <span>{t("enterprise.usersCount", { count: formatNumber(zone.users) })}</span>
+                <span>{t("enterprise.monthlyConsumption", { amount: formatNumber(zone.consumption) })} kWh</span>
+                <span>{t("enterprise.openCriticalCount", { count: formatNumber(zone.criticalAlerts) })}</span>
               </div>
             </Popup>
           </CircleMarker>
@@ -117,7 +120,7 @@ const ZoneMap = memo(function ZoneMap({ zones }: { zones: ZoneMarkerDetails[] })
       </MapContainer>
       {validZones.length === 0 && (
         <div className="enterprise-map-message" role="status">
-          Zone coordinates are not available yet.
+          {t("enterprise.zoneCoordinatesUnavailable")}
         </div>
       )}
     </div>
@@ -216,7 +219,7 @@ const MeterStatusChart = memo(function MeterStatusChart({
         </ResponsiveContainer>
         <div className="enterprise-pie-total">
           <strong>{formatNumber(totalMeters)}</strong>
-          <span>Total meters</span>
+          <span><LocalizedText text={"Total meters"} /></span>
         </div>
       </div>
 
@@ -265,6 +268,7 @@ function areZonePerformanceEqual(
 }
 
 export default function EnterpriseDashboardPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [data, setData] = useState<EnterpriseDashboardData | null>(null);
   const [summary, setSummary] = useState<EnterpriseDashboardSummary | null>(
@@ -333,12 +337,12 @@ export default function EnterpriseDashboardPage() {
     () =>
       summary
         ? [
-            { name: "Active", value: summary.activeMeters },
-            { name: "Inactive", value: summary.inactiveMeters },
-            { name: "Maintenance", value: summary.maintenanceMeters },
+            { name: t("enterprise.meterStatusActive"), value: summary.activeMeters },
+            { name: t("enterprise.meterStatusInactive"), value: summary.inactiveMeters },
+            { name: t("enterprise.meterStatusMaintenance"), value: summary.maintenanceMeters },
           ]
         : [],
-    [summary],
+    [summary, t],
   );
 
   const billingData = useMemo(
@@ -346,18 +350,18 @@ export default function EnterpriseDashboardPage() {
       summary
         ? [
             {
-              name: "Pending",
+              name: t("enterprise.billStatus.pending"),
               count: summary.pendingBills,
               amount: summary.pendingBillAmount,
             },
             {
-              name: "Overdue",
+              name: t("enterprise.billStatus.overdue"),
               count: summary.overdueBills,
               amount: summary.overdueBillAmount,
             },
           ]
         : [],
-    [summary],
+    [summary, t],
   );
 
   useEffect(() => {
@@ -411,7 +415,7 @@ export default function EnterpriseDashboardPage() {
   if (loading) {
     return (
       <div className="enterprise-dashboard-loading">
-        <Loader label="Loading enterprise dashboard..." size="large" />
+        <Loader label={t("enterprise.loadingDashboard")} size="large" />
       </div>
     );
   }
@@ -424,14 +428,14 @@ export default function EnterpriseDashboardPage() {
           subtitle="System-wide overview and performance."
         />
         <div className="enterprise-dashboard-error" role="alert">
-          <h2>Unable to load dashboard</h2>
-          <p>{error ?? "Dashboard data is unavailable."}</p>
+          <h2>{t("enterprise.unableToLoadDashboard")}</h2>
+          <p>{error ?? t("enterprise.dashboardUnavailable")}</p>
           <button
             type="button"
             className="ui-button ui-button--primary"
             onClick={() => window.location.reload()}
           >
-            Retry
+            {t("common.tryAgain")}
           </button>
         </div>
       </div>
@@ -448,15 +452,15 @@ export default function EnterpriseDashboardPage() {
       <section className="enterprise-panel" aria-labelledby="monthly-billing-title">
         <div className="enterprise-panel-heading">
           <div>
-            <h2 id="monthly-billing-title">Monthly billing</h2>
-            <p>Generate customer bills from collected meter readings.</p>
+            <h2 id="monthly-billing-title">{t("enterprise.monthlyBilling")}</h2>
+            <p>{t("enterprise.generateBillsDescription")}</p>
           </div>
         </div>
         <div className="enterprise-panel-heading">
-          <label htmlFor="billing-month">Billing month</label>
-          <Input id="billing-month" label="Billing month" type="month" value={billingMonth} max={previousBillingMonth()} onChange={(event) => setBillingMonth(event.target.value)} />
+          <label htmlFor="billing-month">{t("enterprise.billingMonth")}</label>
+          <Input id="billing-month" label={t("enterprise.billingMonth")} type="month" value={billingMonth} max={previousBillingMonth()} onChange={(event) => setBillingMonth(event.target.value)} />
           <button type="button" className="ui-button ui-button--primary" disabled={billingBusy || !billingMonth} onClick={() => void handleGenerateBills()}>
-            {billingBusy ? "Generating..." : "Generate bills"}
+            {billingBusy ? t("enterprise.generating") : t("enterprise.generateBills")}
           </button>
         </div>
         {billingMessage && <p role="status">{billingMessage}</p>}
@@ -466,13 +470,13 @@ export default function EnterpriseDashboardPage() {
       <section className="enterprise-dashboard-welcome">
         <div>
           <span className="enterprise-dashboard-eyebrow">
-            ENTERPRISE OVERVIEW
+            {t("enterprise.overview")}
           </span>
-          <h2>System performance at a glance</h2>
-          <p>A consolidated view of your MDMS operations across all zones.</p>
+          <h2>{t("enterprise.performanceAtGlance")}</h2>
+          <p>{t("enterprise.consolidatedOperationsView")}</p>
         </div>
         <div className="enterprise-dashboard-date">
-          <span>Last synced</span>
+          <span>{t("enterprise.lastSynced")}</span>
           <strong>
             {formatDateTime(lastSyncedAt ?? new Date())}
           </strong>
@@ -483,30 +487,30 @@ export default function EnterpriseDashboardPage() {
         <StatCard
           label="Total zones"
           value={formatNumber(summary.totalZones)}
-          hint={`${summary.activeZones} active zones`}
+          hint={t("enterprise.activeZones", { count: summary.activeZones })}
         />
         <StatCard
           label="Registered customers"
           value={formatNumber(summary.totalCustomers)}
-          hint={`${formatNumber(summary.activeCustomers)} active`}
+          hint={t("enterprise.activeCount", { count: formatNumber(summary.activeCustomers) })}
         />
         <StatCard
           label="Active meters"
           value={formatNumber(summary.activeMeters)}
-          hint={`${formatNumber(summary.totalMeters)} total registered meters`}
+          hint={t("enterprise.totalMetersCount", { count: formatNumber(summary.totalMeters) })}
         />
         <StatCard
-          label="Latest total consumption"
+          label={t("enterprise.latestTotalConsumption")}
           value={`${formatNumber(summary.totalConsumption)} kWh`}
-          hint="Latest enterprise-level reading"
+          hint={t("enterprise.latestEnterpriseReading")}
         />
       </section>
 
       <section className="enterprise-panel enterprise-zone-map-panel">
         <div className="enterprise-panel-heading">
           <div>
-            <h2>Zone locations</h2>
-            <p>Hover over or select a marker to view zone activity</p>
+            <h2>{t("enterprise.zoneLocations")}</h2>
+            <p>{t("enterprise.zoneMapHelp")}</p>
           </div>
         </div>
         <ZoneMap zones={zoneMarkers} />
@@ -516,13 +520,13 @@ export default function EnterpriseDashboardPage() {
         <article className="enterprise-panel">
           <div className="enterprise-panel-heading">
             <div>
-              <h2>Zone-wise performance</h2>
-              <p>Monthly consumption by zone</p>
+              <h2>{t("enterprise.zonePerformance")}</h2>
+              <p>{t("enterprise.monthlyConsumptionByZone")}</p>
             </div>
           </div>
 
           {chartZonePerformance.length === 0 ? (
-            <div className="enterprise-empty">No zone records available.</div>
+            <div className="enterprise-empty">{t("enterprise.noZoneRecords")}</div>
           ) : (
             <ZonePerformanceChart data={chartZonePerformance} />
           )}
@@ -531,13 +535,13 @@ export default function EnterpriseDashboardPage() {
         <article className="enterprise-panel">
           <div className="enterprise-panel-heading">
             <div>
-              <h2>Meter status</h2>
-              <p>Distribution of registered meters</p>
+              <h2>{t("enterprise.meterStatus")}</h2>
+              <p>{t("enterprise.meterDistribution")}</p>
             </div>
           </div>
 
           {summary.totalMeters === 0 ? (
-            <div className="enterprise-empty">No meter records available.</div>
+            <div className="enterprise-empty">{t("enterprise.noMeterRecords")}</div>
           ) : (
             <MeterStatusChart
               data={meterStatusData}
@@ -551,21 +555,21 @@ export default function EnterpriseDashboardPage() {
         <article className="enterprise-panel">
           <div className="enterprise-panel-heading">
             <div>
-              <h2>Billing overview</h2>
-              <p>Bill counts and calculated totals</p>
+              <h2>{t("enterprise.billingOverview")}</h2>
+              <p>{t("enterprise.billCountsAndTotals")}</p>
             </div>
           </div>
 
           <div className="enterprise-overview-list">
             {billingData.map((item) => (
               <div className="enterprise-overview-row" key={item.name}>
-                <span>{item.name} ({formatNumber(item.count)} bills)</span>
+                <span>{item.name} ({t("enterprise.billCount", { count: formatNumber(item.count) })})</span>
                 <strong>{formatCurrency(item.amount)}</strong>
               </div>
             ))}
             <div className="enterprise-overview-row enterprise-overview-total">
               <span>
-                Outstanding total ({formatNumber(summary.pendingBills + summary.overdueBills)} bills)
+                {t("enterprise.outstandingTotal")} ({t("enterprise.billCount", { count: formatNumber(summary.pendingBills + summary.overdueBills) })})
               </span>
               <strong>{formatCurrency(summary.outstandingBillAmount)}</strong>
             </div>
@@ -575,8 +579,8 @@ export default function EnterpriseDashboardPage() {
         <article className="enterprise-panel">
           <div className="enterprise-panel-heading">
             <div>
-              <h2>Alert overview</h2>
-              <p>Current system alerts</p>
+              <h2>{t("enterprise.alertOverview")}</h2>
+              <p>{t("enterprise.currentSystemAlerts")}</p>
             </div>
           </div>
 
@@ -585,13 +589,13 @@ export default function EnterpriseDashboardPage() {
               <span className="enterprise-alert-number">
                 {formatNumber(summary.openAlerts)}
               </span>
-              <span>Open alerts</span>
+              <span>{t("enterprise.openAlerts")}</span>
             </div>
             <div className="enterprise-alert-critical">
               <span className="enterprise-alert-number">
                 {formatNumber(summary.criticalAlerts)}
               </span>
-              <span>Open critical alerts</span>
+              <span>{t("enterprise.openCriticalAlerts")}</span>
             </div>
           </div>
         </article>
@@ -600,11 +604,11 @@ export default function EnterpriseDashboardPage() {
       <section className="enterprise-panel enterprise-zone-table">
         <div className="enterprise-panel-heading">
           <div>
-            <h2>Zone summary</h2>
-            <p>Active customers and meters shown with registered totals</p>
+            <h2>{t("enterprise.zoneSummary")}</h2>
+            <p>{t("enterprise.activeCustomersAndMeters")}</p>
           </div>
           <a className="enterprise-text-link" href="/enterprise/zones">
-            Manage zones →
+            {t("enterprise.manageZones")} →
           </a>
         </div>
 
@@ -612,10 +616,10 @@ export default function EnterpriseDashboardPage() {
           <table className="enterprise-table">
             <thead>
               <tr>
-                <th>Zone</th>
-                <th>Customers (active / total)</th>
-                <th>Meters (active / total)</th>
-                <th>Monthly consumption</th>
+                <th>{t("enterprise.zone")}</th>
+                <th>{t("enterprise.customersActiveTotal")}</th>
+                <th>{t("enterprise.metersActiveTotal")}</th>
+                <th>{t("enterprise.monthlyConsumptionLabel")}</th>
               </tr>
             </thead>
             <tbody>
@@ -629,7 +633,7 @@ export default function EnterpriseDashboardPage() {
               ))}
               {zonePerformance.length === 0 && (
                 <tr>
-                  <td colSpan={4}>No zones found.</td>
+                  <td colSpan={4}>{t("enterprise.noZonesFound")}</td>
                 </tr>
               )}
             </tbody>

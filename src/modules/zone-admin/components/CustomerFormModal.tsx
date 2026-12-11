@@ -3,6 +3,7 @@ import { Input } from "../../../shared/components/Input";
 import { Modal } from "../../../shared/components/Modal";
 import type { User } from "../../../shared/types";
 import type { ZoneCustomerInput } from "../services/zoneUserService";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 interface CustomerFormModalProps {
   open: boolean;
@@ -145,8 +146,7 @@ function CustomerFormContent({
       />
       {customer && (
         <p className="zone-customer-zone-note">
-          Zone assignment cannot be changed here.
-        </p>
+          <LocalizedText text={"Zone assignment cannot be changed here."} /></p>
       )}
       <div className="zone-customer-form-actions">
         <button
@@ -155,14 +155,13 @@ function CustomerFormContent({
           disabled={saving}
           onClick={onCancel}
         >
-          Cancel
-        </button>
+          <LocalizedText text={"Cancel"} /></button>
         <button
           type="submit"
           className="ui-button ui-button--primary"
           disabled={saving}
         >
-          {saving ? "Saving..." : customer ? "Save changes" : "Create customer"}
+          {saving ? <LocalizedText text={"Saving..."} /> : customer ? <LocalizedText text={"Save changes"} /> : <LocalizedText text={"Create customer"} />}
         </button>
       </div>
     </form>

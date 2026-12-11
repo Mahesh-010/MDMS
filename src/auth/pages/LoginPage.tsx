@@ -4,6 +4,7 @@ import { Input } from "../../shared/components/Input";
 import { PasswordField } from "../../shared/components/PasswordField";
 import { useAuth } from "../context/useAuth";
 import "./LoginPage.css";
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const minimumPasswordLength = 8;
@@ -117,16 +118,14 @@ export default function LoginPage() {
         <div className="login-brand-mark" aria-hidden="true">
           M
         </div>
-        <p className="login-eyebrow">Meter Data Management System</p>
-        <h1 id="login-title">Welcome back</h1>
+        <p className="login-eyebrow"><LocalizedText text={"Meter Data Management System"} /></p>
+        <h1 id="login-title"><LocalizedText text={"Welcome back"} /></h1>
         <p className="login-intro">
-          Sign in to continue to your MDMS workspace.
-        </p>
+          <LocalizedText text={"Sign in to continue to your MDMS workspace."} /></p>
 
         {searchParams.get("passwordReset") === "1" && (
           <div className="login-inline-message" role="status">
-            Your password was updated. Sign in with your new password.
-          </div>
+            <LocalizedText text={"Your password was updated. Sign in with your new password."} /></div>
         )}
 
         <form className="login-form" noValidate onSubmit={handleSubmit}>
@@ -164,8 +163,7 @@ export default function LoginPage() {
           />
 
           <Link to="/forgot-password" className="login-forgot-link">
-            Forgot password?
-          </Link>
+            <LocalizedText text={"Forgot password?"} /></Link>
 
           <label className="login-remember">
             <input
@@ -173,7 +171,7 @@ export default function LoginPage() {
               checked={rememberMe}
               onChange={(event) => setRememberMe(event.target.checked)}
             />
-            <span>Remember me</span>
+            <span><LocalizedText text={"Remember me"} /></span>
           </label>
 
           {formError && (
@@ -183,7 +181,11 @@ export default function LoginPage() {
           )}
 
           <button type="submit" className="login-submit" disabled={isLoading}>
-            {isLoading ? "Signing in..." : "Sign in"}
+            {isLoading ? (
+              <LocalizedText text="Signing in..." />
+            ) : (
+              <LocalizedText text="Sign in" />
+            )}
           </button>
         </form>
       </section>

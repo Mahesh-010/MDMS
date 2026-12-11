@@ -1,4 +1,6 @@
 import './SharedUi.css'
+import { useTranslation } from 'react-i18next'
+import { translateCopy } from '../../i18n/translateCopy'
 
 export type StatusBadgeStatus =
   | 'Active'
@@ -25,9 +27,10 @@ const statusClassNames: Record<StatusBadgeStatus, string> = {
 }
 
 export function StatusBadge({ status, className = '' }: StatusBadgeProps) {
+  useTranslation()
   const classes = ['status-badge', statusClassNames[status], className]
     .filter(Boolean)
     .join(' ')
 
-  return <span className={classes}>{status}</span>
+  return <span className={classes}>{translateCopy(status)}</span>
 }

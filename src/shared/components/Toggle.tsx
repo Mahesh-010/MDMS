@@ -1,4 +1,6 @@
 import type { InputHTMLAttributes } from 'react'
+import { useTranslation } from 'react-i18next'
+import { translateCopy } from '../../i18n/translateCopy'
 import './SharedUi.css'
 
 export interface ToggleProps
@@ -16,6 +18,7 @@ export function Toggle({
   error,
   ...inputProps
 }: ToggleProps) {
+  useTranslation()
   return (
     <div className="form-field">
       <label className="form-toggle" htmlFor={id}>
@@ -35,15 +38,15 @@ export function Toggle({
           <span className="form-toggle-thumb" />
         </span>
         <span className="form-toggle-copy">
-          <span className="form-field-label">{label}</span>
+          <span className="form-field-label">{translateCopy(label)}</span>
           {description && (
             <span className="form-field-hint" id={`${id}-description`}>
-              {description}
+              {translateCopy(description)}
             </span>
           )}
         </span>
       </label>
-      {error && <p className="form-field-error" id={`${id}-error`}>{error}</p>}
+      {error && <p className="form-field-error" id={`${id}-error`}>{translateCopy(error)}</p>}
     </div>
   )
 }

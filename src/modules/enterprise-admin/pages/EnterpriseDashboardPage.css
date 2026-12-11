@@ -87,6 +87,7 @@
 
 .enterprise-map-wrap {
   position: relative;
+  isolation: isolate;
   margin-top: 16px;
 }
 

@@ -8,6 +8,7 @@ import {
   saveEnterpriseSetting,
 } from "../services/enterpriseOperationsService";
 import "./EnterpriseOperations.css";
+import { LocalizedText } from '../../../i18n/LocalizedText'
 
 const settingDescriptions: Record<string, string> = {
   "consumption.unit": "Unit used when displaying electricity consumption.",
@@ -191,26 +192,24 @@ export default function EnterpriseSettingsPage() {
       <section className="enterprise-panel">
         <div className="enterprise-panel-heading">
           <div>
-            <h2>General configuration</h2>
-            <p>Update the configuration shared across the enterprise.</p>
+            <h2><LocalizedText text={"General configuration"} /></h2>
+            <p><LocalizedText text={"Update the configuration shared across the enterprise."} /></p>
           </div>
         </div>
 
         {loading ? (
-          <div className="enterprise-state">Loading enterprise settings...</div>
+          <div className="enterprise-state"><LocalizedText text={"Loading enterprise settings..."} /></div>
         ) : settings.length === 0 ? (
           <div className="enterprise-state">
-            <strong>No enterprise settings found</strong>
+            <strong><LocalizedText text={"No enterprise settings found"} /></strong>
             <span>
-              Check that the seed script has created the enterprise settings.
-            </span>
+              <LocalizedText text={"Check that the seed script has created the enterprise settings."} /></span>
             <button
               className="enterprise-small-button"
               type="button"
               onClick={() => void refreshSettings()}
             >
-              Retry
-            </button>
+              <LocalizedText text={"Retry"} /></button>
           </div>
         ) : (
           <form
@@ -243,7 +242,7 @@ export default function EnterpriseSettingsPage() {
                       updateValue(setting.key, event.target.value)
                     }
                   >
-                    <option value="INR">INR (Indian Rupee)</option>
+                    <option value="INR"><LocalizedText text={"INR (Indian Rupee)"} /></option>
                   </select>
                 ) : (
                   <input
@@ -277,7 +276,7 @@ export default function EnterpriseSettingsPage() {
                 type="submit"
                 disabled={saving}
               >
-                {saving ? "Saving..." : "Save settings"}
+                {saving ? <LocalizedText text={"Saving..."} /> : <LocalizedText text={"Save settings"} />}
               </button>
             </div>
           </form>
@@ -287,16 +286,13 @@ export default function EnterpriseSettingsPage() {
       <section className="enterprise-panel">
         <div className="enterprise-panel-heading">
           <div>
-            <h2>Configuration scope</h2>
+            <h2><LocalizedText text={"Configuration scope"} /></h2>
             <p>
-              These settings apply at enterprise level. Zone-specific alert
-              thresholds and individual user preferences are managed separately.
-            </p>
+              <LocalizedText text={"These settings apply at enterprise level. Zone-specific alert thresholds and individual user preferences are managed separately."} /></p>
           </div>
         </div>
         <span className="enterprise-pill enterprise-pill--info">
-          Enterprise scope
-        </span>
+          <LocalizedText text={"Enterprise scope"} /></span>
       </section>
     </div>
   );

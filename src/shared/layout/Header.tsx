@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/useAuth'
-import { roleLabels, type AppRole, type ThemeMode } from './menuConfig'
+import { type AppRole, type ThemeMode } from './menuConfig'
 import { usePolling } from '../hooks/usePolling'
 import { getDemoUser } from '../services/userProfileService'
 import type { Notification, UserRole } from '../types'
+import { formatDateTime } from '../utils/formatDate'
 import {
   getDemoUserUnreadNotificationCount,
   getLatestNotificationsForDemoUser,
@@ -211,23 +212,13 @@ export function Header({
     }
   }
 
-  const formatNotificationDate = (value: string) => {
-    const date = new Date(value)
-    return Number.isNaN(date.getTime())
-      ? 'Date unavailable'
-      : new Intl.DateTimeFormat(undefined, {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        }).format(date)
-  }
-
   return (
     <header className="app-header">
       <div className="header-brand-group">
         <button
           type="button"
           className="mobile-menu-button"
-          aria-label={isSidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-label={isSidebarOpen ? t('header.closeNavigation') : t('header.openNavigation')}
           aria-expanded={isSidebarOpen}
           onClick={onMenuToggle}
         >
@@ -236,7 +227,7 @@ export function Header({
         <Link to={`/${role === 'end-user' ? 'user' : role}/dashboard`} className="app-brand">
           MDMS
         </Link>
-        <span className="app-product-name">Meter Data Management System</span>
+        <span className="app-product-name">{t('header.productName')}</span>
       </div>
 
       <div className="header-actions">
@@ -246,8 +237,8 @@ export function Header({
             className="header-icon-button notification-button"
             aria-label={
               unreadCount === null
-                ? 'Notifications, unread count unavailable'
-                : `Notifications, ${unreadCount} unread`
+                ? t('header.unreadUnavailable')
+                : t('header.unreadCount', { count: unreadCount })
             }
             aria-expanded={notificationsOpen}
             aria-controls="header-notifications-panel"
@@ -275,7 +266,7 @@ export function Header({
             <section
               id="header-notifications-panel"
               className="header-notifications-panel"
-              aria-label="Notifications"
+              aria-label={t('header.notifications')}
               aria-busy={notificationsLoading}
             >
               <div className="header-notifications-heading">
@@ -283,8 +274,8 @@ export function Header({
                   <strong>{t('header.notifications')}</strong>
                   <span>
                     {unreadCount === null
-                      ? 'Recent updates'
-                      : `${unreadCount} unread`}
+                      ? t('header.recentUpdates')
+                      : t('header.unreadCount', { count: unreadCount })}
                   </span>
                 </div>
                 <div>
@@ -293,20 +284,20 @@ export function Header({
                     disabled={markingAll || !unreadCount}
                     onClick={() => void handleMarkAllRead()}
                   >
-                    {markingAll ? 'Saving...' : 'Mark all read'}
+                    {markingAll ? t('common.saving') : t('header.markAllRead')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setNotificationsOpen(false)}
-                    aria-label="Close notifications"
+                    aria-label={t('common.close')}
                   >
-                    Close
+                    {t('common.close')}
                   </button>
                 </div>
               </div>
               {notificationsLoading ? (
                 <p className="header-notifications-empty" role="status">
-                  Loading notifications...
+                  {t('header.loadingNotifications')}
                 </p>
               ) : notificationsError ? (
                 <div>
@@ -318,12 +309,12 @@ export function Header({
                     type="button"
                     onClick={() => void loadNotifications()}
                   >
-                    Try again
+                    {t('common.tryAgain')}
                   </button>
                 </div>
               ) : notifications.length === 0 ? (
                 <p className="header-notifications-empty">
-                  No notifications yet.
+                  {t('header.noNotifications')}
                 </p>
               ) : (
                 <ul className="header-notifications-list">
@@ -336,7 +327,7 @@ export function Header({
                         <strong>{notification.title}</strong>
                         <p>{notification.message}</p>
                         <time dateTime={notification.createdAt}>
-                          {formatNotificationDate(notification.createdAt)}
+                          {formatDateTime(notification.createdAt)}
                         </time>
                       </div>
                       {!notification.readAt && (
@@ -346,8 +337,8 @@ export function Header({
                           onClick={() => void handleMarkNotificationRead(notification)}
                         >
                           {markingNotificationId === notification.id
-                            ? 'Saving...'
-                            : 'Mark read'}
+                            ? t('common.saving')
+                            : t('header.markRead')}
                         </button>
                       )}
                     </li>
@@ -372,20 +363,20 @@ export function Header({
         </button>
 
         <label className="language-control">
-          <span className="visually-hidden">Language</span>
+          <span className="visually-hidden">{t('common.language')}</span>
           <select
-            aria-label="Language"
+            aria-label={t('common.language')}
             value={i18n.language}
             onChange={(event) => handleLanguageChange(event.target.value)}
           >
-            <option value="en">EN</option>
-            <option value="hi">हिं</option>
-            <option value="kn">ಕನ್ನಡ</option>
+            <option value="en">{t('languageSelector.english')}</option>
+            <option value="hi">{t('languageSelector.hindi')}</option>
+            <option value="kn">{t('languageSelector.kannada')}</option>
           </select>
         </label>
 
         <details className="profile-menu">
-          <summary aria-label="Open profile menu">
+          <summary aria-label={t('header.openProfileMenu')}>
             <span className="profile-avatar" aria-hidden="true">
               {profileName.charAt(0).toUpperCase() || 'U'}
             </span>
@@ -393,7 +384,7 @@ export function Header({
             <span aria-hidden="true">⌄</span>
           </summary>
           <div className="profile-menu-panel">
-            <p className="profile-menu-role">{roleLabels[role]}</p>
+            <p className="profile-menu-role">{t(`roles.${role}`)}</p>
             <Link to="/profile">{t('header.profile')}</Link>
             <Link to={`/${role === 'end-user' ? 'user' : role}/settings`}>
               {t('header.settings')}

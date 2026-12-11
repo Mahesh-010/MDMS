@@ -22,6 +22,7 @@ import {
 } from '../services/dashboardService'
 import type { DashboardChartPoint, DashboardData } from '../types/dashboard'
 import './DashboardPage.css'
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'An unexpected error occurred.'
@@ -175,8 +176,7 @@ export default function DashboardPage() {
         <div className="dashboard-error" role="alert">
           <p>{dashboardError ?? 'Dashboard data is not available.'}</p>
           <button className="ui-button ui-button--primary" onClick={handleRetry} type="button">
-            Try again
-          </button>
+            <LocalizedText text={"Try again"} /></button>
         </div>
       </div>
     )
@@ -196,23 +196,23 @@ export default function DashboardPage() {
 
       <section className="dashboard-welcome" aria-label="Welcome">
         <div className="dashboard-welcome-copy">
-          <span className="dashboard-eyebrow">CUSTOMER OVERVIEW</span>
-          <h2>Welcome back, {profile.name}</h2>
+          <span className="dashboard-eyebrow"><LocalizedText text={"CUSTOMER OVERVIEW"} /></span>
+          <h2><LocalizedText text={"Welcome back,"} />{' '}{profile.name}</h2>
           <p>
             {formatDate(new Date())}
           </p>
         </div>
         <div className="dashboard-welcome-meta">
           <span>
-            <strong>Zone</strong>
+            <strong><LocalizedText text={"Zone"} /></strong>
             {zone?.name ?? 'Not assigned'}
           </span>
           <span>
-            <strong>Meter</strong>
+            <strong><LocalizedText text={"Meter"} /></strong>
             {meter?.serialNumber ?? 'No meter assigned'}
           </span>
           <span>
-            <strong>Last synced</strong>
+            <strong><LocalizedText text={"Last synced"} /></strong>
             {formatTime(dashboard.lastSyncedAt)}
           </span>
         </div>
@@ -280,29 +280,29 @@ export default function DashboardPage() {
       <section className="dashboard-quick-actions" aria-labelledby="quick-actions-title">
         <div className="dashboard-section-heading">
           <div>
-            <h2 id="quick-actions-title">Quick actions</h2>
-            <p>Common tasks for your account</p>
+            <h2 id="quick-actions-title"><LocalizedText text={"Quick actions"} /></h2>
+            <p><LocalizedText text={"Common tasks for your account"} /></p>
           </div>
         </div>
         <div className="dashboard-actions-grid">
           <Link className="dashboard-action" to="/user/bills">
-            <span className="dashboard-action-icon" aria-hidden="true" />
-            <span><strong>View bills</strong><small>Check your latest bill and due date</small></span>
+            <span className="dashboard-action-icon" aria-hidden="true">📄</span>
+            <span><strong><LocalizedText text={"View bills"} /></strong><small><LocalizedText text={"Check your latest bill and due date"} /></small></span>
             <span className="dashboard-action-arrow" aria-hidden="true">→</span>
           </Link>
           <Link className="dashboard-action" to="/user/bills?view=history">
             <span className="dashboard-action-icon" aria-hidden="true">▤</span>
-            <span><strong>Bill history</strong><small>Browse previous bills and payments</small></span>
+            <span><strong><LocalizedText text={"Bill history"} /></strong><small><LocalizedText text={"Browse previous bills and payments"} /></small></span>
             <span className="dashboard-action-arrow" aria-hidden="true">→</span>
           </Link>
           <Link className="dashboard-action" to="/user/meter-data">
             <span className="dashboard-action-icon" aria-hidden="true">⌁</span>
-            <span><strong>Meter data</strong><small>Review your consumption readings</small></span>
+            <span><strong><LocalizedText text={"Meter data"} /></strong><small><LocalizedText text={"Review your consumption readings"} /></small></span>
             <span className="dashboard-action-arrow" aria-hidden="true">→</span>
           </Link>
           <Link className="dashboard-action" to="/user/settings">
             <span className="dashboard-action-icon" aria-hidden="true">⚙</span>
-            <span><strong>Notification settings</strong><small>Manage your notification preferences</small></span>
+            <span><strong><LocalizedText text={"Notification settings"} /></strong><small><LocalizedText text={"Manage your notification preferences"} /></small></span>
             <span className="dashboard-action-arrow" aria-hidden="true">→</span>
           </Link>
         </div>

@@ -15,6 +15,7 @@ import type {
   CustomerSettingsData,
 } from "../services/settingsService";
 import "./SettingsPage.css";
+import { LocalizedText } from '../../i18n/LocalizedText'
 
 const initialAddress: IndianAddress = {
   street: "",
@@ -244,8 +245,7 @@ export default function SettingsPage() {
                 .finally(() => setLoading(false));
             }}
           >
-            Try again
-          </button>
+            <LocalizedText text={"Try again"} /></button>
         </div>
       </div>
     );
@@ -276,15 +276,15 @@ export default function SettingsPage() {
         <div className="settings-card-heading">
           <div className="settings-heading-icon">♙</div>
           <div>
-            <h2>Personal Information</h2>
-            <p>Manage your registered customer details.</p>
+            <h2><LocalizedText text={"Personal Information"} /></h2>
+            <p><LocalizedText text={"Manage your registered customer details."} /></p>
           </div>
         </div>
 
         <form onSubmit={handleProfileSave}>
           <div className="settings-form-grid">
             <label className="settings-field">
-              <span>Full Name</span>
+              <span><LocalizedText text={"Full Name"} /></span>
               <input
                 required
                 maxLength={100}
@@ -299,7 +299,7 @@ export default function SettingsPage() {
             </label>
 
             <label className="settings-field">
-              <span>Email Address</span>
+              <span><LocalizedText text={"Email Address"} /></span>
               <input
                 required
                 type="email"
@@ -315,7 +315,7 @@ export default function SettingsPage() {
             </label>
 
             <label className="settings-field">
-              <span>Phone Number</span>
+              <span><LocalizedText text={"Phone Number"} /></span>
               <input
                 required
                 type="tel"
@@ -332,7 +332,7 @@ export default function SettingsPage() {
             </label>
 
             <label className="settings-field settings-field--full">
-              <span>Street Address</span>
+              <span><LocalizedText text={"Street Address"} /></span>
               <input
                 required
                 maxLength={200}
@@ -344,7 +344,7 @@ export default function SettingsPage() {
             </label>
 
             <label className="settings-field">
-              <span>City</span>
+              <span><LocalizedText text={"City"} /></span>
               <input
                 required
                 maxLength={80}
@@ -354,7 +354,7 @@ export default function SettingsPage() {
             </label>
 
             <label className="settings-field">
-              <span>State</span>
+              <span><LocalizedText text={"State"} /></span>
               <input
                 required
                 maxLength={80}
@@ -364,7 +364,7 @@ export default function SettingsPage() {
             </label>
 
             <label className="settings-field">
-              <span>Postal Code</span>
+              <span><LocalizedText text={"Postal Code"} /></span>
               <input
                 required
                 pattern="[0-9]{6}"
@@ -381,20 +381,20 @@ export default function SettingsPage() {
             </label>
 
             <label className="settings-field">
-              <span>Country</span>
+              <span><LocalizedText text={"Country"} /></span>
               <input value="India" disabled />
             </label>
           </div>
 
           <div className="settings-form-footer">
-            <span>Customer ID: {data.profile.id}</span>
+            <span><LocalizedText text={"Customer ID:"} />{' '}{data.profile.id}</span>
 
             <button
               className="ui-button ui-button--primary"
               type="submit"
               disabled={savingProfile}
             >
-              {savingProfile ? "Saving..." : "Save Profile"}
+              {savingProfile ? <LocalizedText text={"Saving..."} /> : "Save Profile"}
             </button>
           </div>
         </form>
@@ -404,8 +404,8 @@ export default function SettingsPage() {
         <div className="settings-card-heading">
           <div className="settings-heading-icon">♧</div>
           <div>
-            <h2>Notification Preferences</h2>
-            <p>Choose how you receive account updates.</p>
+            <h2><LocalizedText text={"Notification Preferences"} /></h2>
+            <p><LocalizedText text={"Choose how you receive account updates."} /></p>
           </div>
         </div>
 
@@ -437,13 +437,13 @@ export default function SettingsPage() {
         <div className="settings-card-heading">
           <div className="settings-heading-icon">文</div>
           <div>
-            <h2>Language Preferences</h2>
-            <p>Select your preferred display language.</p>
+            <h2><LocalizedText text={"Language Preferences"} /></h2>
+            <p><LocalizedText text={"Select your preferred display language."} /></p>
           </div>
         </div>
 
         <label className="settings-field settings-language-field">
-          <span>Display Language</span>
+          <span><LocalizedText text={"Display Language"} /></span>
 
           <select
             value={preferences.language}
@@ -452,13 +452,13 @@ export default function SettingsPage() {
             }
           >
             <option value="en">English</option>
-            <option value="hi">Hindi</option>
-            <option value="kn">Kannada</option>
+            <option value="hi"><LocalizedText text={"Hindi"} /></option>
+            <option value="kn"><LocalizedText text={"Kannada"} /></option>
           </select>
         </label>
 
         <div className="settings-form-footer">
-          <span>Preferences are saved to your customer account.</span>
+          <span><LocalizedText text={"Preferences are saved to your customer account."} /></span>
 
           <button
             className="ui-button ui-button--primary"
@@ -466,30 +466,30 @@ export default function SettingsPage() {
             disabled={savingPreferences}
             onClick={() => void handlePreferencesSave()}
           >
-            {savingPreferences ? "Saving..." : "Save Preferences"}
+            {savingPreferences ? <LocalizedText text={"Saving..."} /> : <LocalizedText text={"Save Preferences"} />}
           </button>
         </div>
       </section>
 
       <section className="settings-card settings-account-card">
         <div>
-          <h2>Account Information</h2>
-          <p>Additional details associated with your MDMS account.</p>
+          <h2><LocalizedText text={"Account Information"} /></h2>
+          <p><LocalizedText text={"Additional details associated with your MDMS account."} /></p>
         </div>
 
         <div className="settings-account-details">
           <div>
-            <span>Account Role</span>
-            <strong>End-user / Customer</strong>
+            <span><LocalizedText text={"Account Role"} /></span>
+            <strong><LocalizedText text={"End-user / Customer"} /></strong>
           </div>
 
           <div>
-            <span>Zone ID</span>
+            <span><LocalizedText text={"Zone ID"} /></span>
             <strong>{data.profile.zoneId ?? "Not assigned"}</strong>
           </div>
 
           <div>
-            <span>Account Status</span>
+            <span><LocalizedText text={"Account Status"} /></span>
             <strong>{data.profile.status}</strong>
           </div>
         </div>
